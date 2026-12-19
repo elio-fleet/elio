@@ -5,7 +5,7 @@ gem "rails", "~> 8.1.4"
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]
 gem "propshaft"
 # Use postgresql as the database for Active Record
-gem "pg", "~> 1.1"
+gem "pg", "~> 1.7"
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", ">= 5.0"
 # Use JavaScript with ESM import maps [https://github.com/rails/importmap-rails]
@@ -69,7 +69,7 @@ gem "ed25519", "~> 1.3"
 gem "bcrypt_pbkdf", "~> 1.1"
 
 # French translations (dates, validation errors, Devise)
-gem "rails-i18n", "~> 8.0"
+gem "rails-i18n", "~> 8.1"
 gem "devise-i18n", "~> 1.13"
 
 # Two-factor authentication (TOTP) with QR codes
@@ -78,7 +78,7 @@ gem "rqrcode", "~> 3.1"
 # CSV import of servers (no longer a default gem since Ruby 3.4)
 gem "csv"
 # Ubuntu vulnerability feed (OSV archive, read entry by entry)
-gem "rubyzip", "~> 3.0", require: "zip"
+gem "rubyzip", "~> 3.7", require: "zip"
 
 gem "mission_control-jobs", "~> 1.3"
 
