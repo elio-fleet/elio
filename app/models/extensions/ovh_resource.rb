@@ -16,5 +16,18 @@ class OvhResource < ApplicationRecord
   def service? = SERVICE_KINDS.include?(kind)
   def link_key = "#{kind}:#{external_id}"
 
+  # Attached to this server (nil: to none) whatever its addresses say, now
+  # and at the next synchronizations (IntegrationLink).
+  def attach_by_hand!(server, user:, integration:)
+    integration.links.find_or_initialize_by(external_id: link_key).update!(server: server, user: user)
+    update!(server: server, matched_by: server ? "manual" : nil, matched_address: nil)
+  end
+
+  # Where a service answers, to add it to the fleet: its first public IPv4, else its first address.
+  def public_address
+    candidates = addresses.map { |address| address.to_s.delete_suffix("/32") }.select { |address| Inventory::IpScope.ip?(address) }
+    candidates.find { |address| address.include?(".") && Inventory::Collectors::Ports.scope(address) == "public" } || candidates.first
+  end
+
   def days_left = expires_at && (expires_at - Date.current).to_i
 end

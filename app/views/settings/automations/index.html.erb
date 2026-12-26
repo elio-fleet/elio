@@ -94,5 +94,27 @@
   <%= form_with url: run_settings_automation_path(automation), method: :post, id: dom_id(automation, :run), class: "hidden" do %><% end %>
 <% end %>
 
+<section id="job-queues" class="card overflow-x-auto">
+  <div class="card-header flex-wrap">
+    <div class="min-w-0 flex-1 basis-64">
+      <h2 class="text-sm font-semibold"><%= t(".queues") %></h2>
+      <p class="mt-0.5 text-xs text-ink-3"><%= t(".queues_hint") %></p>
+    </div>
+    <%= link_to t("command_palette.jobs"), "/jobs", data: { turbo: false }, class: "text-xs font-medium text-accent hover:underline" %>
+  </div>
+  <table class="table-dense">
+    <thead><tr><th class="pl-4"><%= t(".queue") %></th><th><%= t(".queue_running") %></th><th class="pr-4"><%= t(".queue_waiting") %></th></tr></thead>
+    <tbody>
+      <% @queues.each do |queue| %>
+        <tr class="job-queue" data-queue="<%= queue.name %>">
+          <td class="pl-4"><span class="font-medium"><%= queue.label %></span><p class="text-xs text-ink-3"><%= queue.description %></p></td>
+          <td class="tabular-nums"><%= queue.running || "—" %></td>
+          <td class="pr-4 tabular-nums"><%= queue.waiting || "—" %><% if queue.waiting_since %> <span class="text-xs text-ink-3"><%= relative_time_tag queue.waiting_since, prefix: t(".queue_since") %></span><% end %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</section>
+
 <% end %>
 <%= render "settings/frame", page: page %>

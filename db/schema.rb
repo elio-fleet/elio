@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_240000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -80,6 +80,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
     t.text "fleet_note"
     t.jsonb "dns_known_addresses", default: [], null: false
     t.boolean "dns_alert_dangling", default: false, null: false
+    t.integer "parallel_servers"
+    t.string "ufw_ipv6_ports"
   end
 
   create_table "automations", force: :cascade do |t|
@@ -129,8 +131,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
     t.string "active_job_id"
     t.string "localized_label"
     t.text "localized_result"
+    t.bigint "integration_id"
     t.index ["automation_id"], name: "index_background_tasks_on_automation_id"
     t.index ["created_at"], name: "index_background_tasks_on_created_at"
+    t.index ["integration_id"], name: "index_background_tasks_on_integration_id"
     t.index ["kind", "created_at"], name: "index_background_tasks_on_kind_and_created_at"
     t.index ["status", "created_at"], name: "index_background_tasks_on_status_and_created_at"
     t.index ["user_id"], name: "index_background_tasks_on_user_id"
@@ -421,6 +425,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
     t.string "matched_address"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["expires_at"], name: "index_ovh_resources_on_expires_at"
     t.index ["kind", "external_id"], name: "index_ovh_resources_on_kind_and_external_id", unique: true
     t.index ["server_id"], name: "index_ovh_resources_on_server_id"
   end
@@ -479,6 +484,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
     t.string "vulnerability_alert_severity"
     t.text "note"
     t.text "prompt_instructions"
+    t.string "ufw_ipv6"
+    t.string "ufw_ipv6_ports"
     t.index "lower((name)::text)", name: "index_server_groups_on_lower_name", unique: true
   end
 
@@ -685,6 +692,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
     t.jsonb "download_validators", default: {}, null: false
     t.datetime "stale_alerted_at"
     t.boolean "matching", default: false, null: false
+    t.datetime "file_date"
     t.index ["source"], name: "index_vulnerability_feeds_on_source", unique: true
   end
 
@@ -695,6 +703,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
   add_foreign_key "background_task_items", "background_tasks", on_delete: :cascade
   add_foreign_key "background_task_items", "servers", on_delete: :nullify
   add_foreign_key "background_tasks", "automations", on_delete: :nullify
+  add_foreign_key "background_tasks", "integrations", on_delete: :nullify
   add_foreign_key "background_tasks", "users", on_delete: :nullify
   add_foreign_key "coolify_resources", "integration_connections", on_delete: :cascade
   add_foreign_key "coolify_resources", "servers", on_delete: :nullify

@@ -60,6 +60,9 @@
                   <% if coolify %>
                     <span class="coolify-container font-medium" title="<%= container["name"] %>"><%= coolify_container_label(coolify, container) %></span>
                     <span class="block text-[11px] text-ink-3"><%= safe_join([ source_tag("Coolify"), " ", [ coolify.kind_label, coolify.data["project"], coolify.data["environment"] ].compact.join(" · ") ]) %></span>
+                    <% if (deployment = coolify.deployment_of(container)) %>
+                      <span class="container-deployment block text-[11px] text-ink-3"><%= t(".deployed_html", commit: tag.span(deployment["commit"].to_s.first(7), class: "font-mono"), at: relative_time_tag(Time.zone.parse(deployment["at"]))) %></span>
+                    <% end %>
                   <% else %>
                     <span class="font-mono text-xs"><%= container["name"] %></span>
                   <% end %>
@@ -98,7 +101,8 @@
               <tr class="docker-image" data-reference="<%= image["reference"] %>">
                 <td class="pl-4"><span class="font-mono text-xs"><%= image["tags"].presence&.join(", ") || tag.span(t(".tag"), class: "text-ink-3") %></span>
                   <% if Array(image["tags"]).any? { |tag| tag.end_with?(":latest") } %><%= status_badge :neutral, "latest", class: "ml-1", title: t(".moving_tag_real_version") %><% end %>
-                  <span class="block font-mono text-[11px] text-ink-3"><%= image["id"].delete_prefix("sha256:").first(12) %><% if image.dig("os", "name") %> · <%= image.dig("os", "name") %><% end %></span></td>
+                  <span class="block font-mono text-[11px] text-ink-3"><%= image["id"].delete_prefix("sha256:").first(12) %><% if image.dig("os", "name") %> · <%= image.dig("os", "name") %><% end %></span>
+                  <% if coolify_enabled? && (names = coolify_container_names(server, containers.select { |container| container["image"] == image["reference"] })).any? %><span class="image-resources block text-[11px] text-ink-3"><%= t("docker.cves.used_by") %> <%= names.join(", ") %></span><% end %></td>
                 <td class="text-xs whitespace-nowrap"><%= image["created_at"] ? relative_time_tag(Time.zone.parse(image["created_at"])) : "—" %></td>
                 <td class="text-right text-xs tabular-nums"><%= human_bytes(image["size"]) %></td>
                 <td class="text-xs"><%= image["used"] ? t("words.yes") : tag.span(t("words.no"), class: "text-warn-ink") %></td>

@@ -9,6 +9,7 @@ module Settings
     def index
       @automations = Automation.available
       @groups = ServerGroup.order(:name)
+      @queues = JobQueues.states
     end
 
     def update

@@ -124,6 +124,13 @@
     </p>
   <% end %>
 
+  <%= form_section t(".parallel_servers"), t(".parallel_servers_hint"), id: "parallel-servers" do %>
+    <div class="max-w-xs">
+      <%= f.label :parallel_servers, t(".parallel_servers_label"), class: "label text-xs" %>
+      <%= f.number_field :parallel_servers, in: 1..AppSetting::MAX_PARALLEL_SERVERS, step: 1, placeholder: Elio::Env.integer("ELIO_PARALLEL_LIMIT"), class: "input mt-1" %>
+    </div>
+  <% end %>
+
   <%= form_section t(".prompt_instructions"), safe_join([ t(".prompt_instructions_hint"), " ", t(".prompt_instructions_footer", count: AppSetting::PROMPT_INSTRUCTIONS_MAX) ]), id: "prompt-instructions" do %>
     <% AppSetting::PROMPT_KINDS.each do |kind| %>
       <% next if kind == "monitors" && !Integration.enabled?(:uptime_kuma) && setting.prompt_instruction(kind).nil? %>

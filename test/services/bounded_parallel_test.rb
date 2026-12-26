@@ -24,6 +24,17 @@ class BoundedParallelTest < ActiveSupport::TestCase
     assert_equal 3, peak.value
   end
 
+  test "without a limit, that of the settings applies" do
+    work, peak = track_concurrency
+    AppSetting.current.update!(parallel_servers: 2)
+    BoundedParallel.map(1..8, &work)
+    assert_equal 2, peak.value
+
+    AppSetting.current.update!(parallel_servers: nil)
+    assert_equal 4, AppSetting.current.parallel_limit
+    assert_not AppSetting.new(parallel_servers: 21).valid?
+  end
+
   test "runs inline with a limit of 1 or a single item" do
     work, peak = track_concurrency
 

@@ -123,6 +123,7 @@ Rails.application.routes.draw do
       post :run, on: :member
     end
     patch "automations", to: "automations#update_all", as: :automations_update
+    resources :manual_dns_records, only: %i[index new create edit update destroy], path: "extensions/manual_dns/connections/:connection_id/records", constraints: { id: /\d+-\h{8}/ }
     resources :integrations, only: %i[index edit update], param: :kind, path: "extensions" do
       member do
         match :test, via: %i[post patch] # (the button shares the settings form, sent as PATCH)
@@ -161,6 +162,7 @@ Rails.application.routes.draw do
   end
   get "hosting", to: "ovh#index", as: :ovh
   get "coolify", to: "coolify#index", as: :coolify
+  resource :ovh_link_batch, only: :create, path: "hosting/links"
   resources :ovh_resources, only: [], path: "hosting/resources" do
     resource :link, only: %i[create destroy], controller: "ovh_links"
   end
