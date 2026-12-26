@@ -35,10 +35,11 @@ class AttentionList
   VULNERABILITY_REASONS = %w[health.vulnerability health.vulnerabilities].freeze
   IMAGE_VULNERABILITY_REASONS = %w[health.image_vulnerabilities].freeze
 
-  def initialize(servers, insights:, summary:, routes: Rails.application.routes.url_helpers)
+  def initialize(servers, insights:, summary:, administrator: false, routes: Rails.application.routes.url_helpers)
     @servers = servers.to_a
     @insights = insights
     @summary = summary
+    @administrator = administrator
     @routes = routes
     @since = ProblemSince.new(@servers)
   end
@@ -106,7 +107,7 @@ class AttentionList
   end
 
   def fleet_items
-    [ security_updates_item, vulnerabilities_item, exploited_item, *ending_support_items ].compact
+    [ security_updates_item, vulnerabilities_item, exploited_item, *ending_support_items, key_rotation_item ].compact
   end
 
   def docker_server_items
@@ -128,6 +129,16 @@ class AttentionList
     servers = @servers.select { |server| server.inventory("health")&.data&.dig("updates", "security").to_i.positive? }
     Item.new("warn", :shield_check, I18n.t("count.servers", count: servers.size), I18n.t("attention_list.security_updates", count: @summary.security_updates),
              I18n.t("attention_list.see_packages"), @routes.packages_path, servers.map { |server| server_ref(server) })
+  end
+
+  # Elio's own key is old: a leak nobody noticed stays usable as long as it
+  # does. For the administrators, the only ones who can rotate it.
+  def key_rotation_item
+    return unless @administrator && (key = SshKey.current)&.rotation_due? && KeyRotation.in_progress.nil?
+
+    now, since = Time.current, key.created_at
+    months = (now.year * 12 + now.month) - (since.year * 12 + since.month) - (now.day < since.day ? 1 : 0)
+    Item.new("info", :key, I18n.t("attention_list.elio_key"), I18n.t("attention_list.key_rotation", count: months), I18n.t("attention_list.actions.rotate_key"), @routes.settings_path(anchor: "key-rotation"))
   end
 
   # A release whose support ends within 6 months: to plan, a warning in the

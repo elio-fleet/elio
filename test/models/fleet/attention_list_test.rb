@@ -155,4 +155,14 @@ class AttentionListTest < ActiveSupport::TestCase
     Server.update_all(reachable: true, ssh_ok: true, inventoried_at: Time.current)
     assert_not list.any?
   end
+
+  test "Elio's own key past a year: a reminder for the administrators only" do
+    reminder = ->(**options) { AttentionList.new([], insights: KeyInsights.new, summary: FleetSummary.new([]), **options).items.select { |item| item.subject == "Clé SSH d'Elio" } }
+    assert_empty reminder.call(administrator: true)
+
+    SshKey.current.update_columns(created_at: 14.months.ago)
+    assert_empty reminder.call
+    item = reminder.call(administrator: true).sole
+    assert_equal [ "info", "utilisée depuis 14 mois : à remplacer", "/settings#key-rotation" ], [ item.tone, item.text, item.path ]
+  end
 end

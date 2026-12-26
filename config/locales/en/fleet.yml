@@ -437,7 +437,12 @@ en:
     notifications: "Set up the notifications"
     notifications_text: "Slack, Discord, email or a webhook: be told about a problem without opening Elio."
   attention_list:
+    elio_key: "Elio's SSH key"
+    key_rotation:
+      one: "in use for %{count} month: rotate it"
+      other: "in use for %{count} months: rotate it"
     actions:
+      rotate_key: "Rotate the key"
       probes: See the probes
       dns: See the DNS
       hosting: See the hosting

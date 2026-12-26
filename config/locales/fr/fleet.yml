@@ -437,7 +437,12 @@ fr:
     notifications: "Configurer les notifications"
     notifications_text: "Slack, Discord, email ou webhook : être prévenu d'un problème sans ouvrir Elio."
   attention_list:
+    elio_key: "Clé SSH d'Elio"
+    key_rotation:
+      one: "utilisée depuis %{count} mois : à remplacer"
+      other: "utilisée depuis %{count} mois : à remplacer"
     actions:
+      rotate_key: "Remplacer la clé"
       probes: Voir les sondes
       dns: Voir le DNS
       hosting: Voir l'hébergement

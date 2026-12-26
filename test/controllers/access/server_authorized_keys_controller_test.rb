@@ -529,4 +529,19 @@ class ServerAuthorizedKeysControllerTest < ActionDispatch::IntegrationTest
       assert_select ".dormant-account", 2
     end
   end
+
+  test "says whether the server also takes passwords, only when sshd told" do
+    sign_in users(:viewer)
+    reader = Keys::AuthorizedKeysReader
+    accounts = [ reader::AccountKeys.new(account: AuthorizedKeysAccount.login(servers(:web)), keys: []) ]
+    show = lambda do |sshd|
+      stub_method(reader, :call_all, ->(*, **) { reader::All.new(privileged: true, accounts: accounts, sshd: sshd) }) { get server_authorized_keys_path(servers(:web)) }
+    end
+
+    show.call("permitrootlogin" => "yes", "passwordauthentication" => "yes")
+    assert_equal [ "Mots de passe acceptés", "root avec un mot de passe" ], css_select(".ssh-login-review .ssh-login-point").map { |badge| badge.text.squish }
+
+    show.call({})
+    assert_select ".ssh-login-review", 0
+  end
 end
