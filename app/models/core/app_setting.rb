@@ -68,7 +68,7 @@ class AppSetting < ApplicationRecord
 
   def critical_activity_days = critical_retention_days || activity_days
 
-  # "registry user token" lines (ImageRegistry::UpdateCheck.credentials).
+  # "registry user token" lines (ImageRegistry::Credentials).
   encrypts :docker_registry_credentials
 
   def self.current = first || create!
