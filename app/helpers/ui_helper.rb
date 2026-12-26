@@ -118,13 +118,17 @@ module UiHelper
   # Inventory::HealthHistory::PERIODS for the axis labels), stretched to the
   # width of its container: grid at 0/50/100 %, optional dashed threshold, and
   # one hover zone per point with its time and value (native tooltip). Labels
-  # are HTML around the drawing so they keep their size.
-  def history_chart(points, label:, threshold: nil, color: "var(--color-accent)", from: 24.hours.ago, to: Time.current, height: 96, period: "24h")
+  # are HTML around the drawing so they keep their size. A third value in the
+  # points is a maximum (thin line); events: Inventory::ChartEvents, drawn as
+  # vertical lines and explained by chart_legend.
+  def history_chart(points, label:, threshold: nil, color: "var(--color-accent)", from: 24.hours.ago, to: Time.current, height: 96, period: "24h", events: [])
     points = points.select { |time, value| value && time >= from }
     span = (to - from).to_f
     x = ->(time) { ((time - from) / span * 100).clamp(0, 100).round(2) }
     y = ->(value) { (100 - value.to_f.clamp(0, 100)).round(2) }
-    line = points.map.with_index { |(time, value), i| "#{i.zero? ? "M" : "L"}#{x.(time)},#{y.(value)}" }.join(" ")
+    path = ->(pairs) { pairs.map.with_index { |(time, value), i| "#{i.zero? ? "M" : "L"}#{x.(time)},#{y.(value)}" }.join(" ") }
+    line = path.(points)
+    maxima = points.filter_map { |time, _, maximum| [ time, maximum ] if maximum }
     zones = points.each_cons(2).map { |(a, _), (b, _)| (x.(b) - x.(a)) / 2 }
     zones = [ 0, *zones, 0 ]
 
@@ -134,11 +138,23 @@ module UiHelper
         *[ 0, 50, 100 ].map { |v| tag.line(x1: 0, x2: 100, y1: y.(v), y2: y.(v), stroke: "var(--color-line)", "vector-effect" => "non-scaling-stroke") },
         (tag.line(x1: 0, x2: 100, y1: y.(threshold), y2: y.(threshold), stroke: "var(--color-warn)", "stroke-dasharray" => "4 3",
                   "vector-effect" => "non-scaling-stroke", class: "chart-threshold") if threshold),
+        (tag.path(d: path.(maxima), fill: "none", stroke: color, "stroke-width" => 1, "stroke-opacity" => 0.55, "vector-effect" => "non-scaling-stroke", class: "chart-maxima") if maxima.size > 1),
         (tag.path(d: line, fill: "none", stroke: color, "stroke-width" => 2, "stroke-linejoin" => "round", "vector-effect" => "non-scaling-stroke") if points.size > 1),
-        *points.each_with_index.map do |(time, value), i|
+        *points.each_with_index.map do |(time, value, maximum), i|
           left = x.(time) - zones[i]
           tag.rect(x: left, y: 0, width: [ zones[i] + zones[i + 1], 0.5 ].max, height: 100, fill: "transparent", class: "chart-point") do
-            tag.title("#{l(time, format: period == "24h" ? :hour_minute : :short)} — #{number_to_percentage(value, precision: 0)}")
+            detail = maximum ? t("ui.average_and_maximum", average: number_to_percentage(value, precision: 0), maximum: number_to_percentage(maximum, precision: 0)) : number_to_percentage(value, precision: 0)
+            tag.title("#{l(time, format: period == "24h" ? :hour_minute : :short)} — #{detail}")
+          end
+        end,
+        # Those on the same spot share one line and one tooltip.
+        *events.group_by { |event| x.(event.at).round }.map do |position, group|
+          type = CHART_EVENTS.keys.reverse.find { |key| group.any? { |event| event.type == key } }
+          tag.g(class: "chart-event", data: { type: type }) do
+            safe_join([ tag.line(x1: position, x2: position, y1: 0, y2: 100, **CHART_EVENTS.fetch(type), "stroke-width" => 1.5, "vector-effect" => "non-scaling-stroke"),
+                        tag.rect(x: position - 0.6, y: 0, width: 1.2, height: 100, fill: "transparent") do
+                          tag.title(group.first(8).map { |event| "#{l(event.at, format: :short)} — #{event.text}" }.join("\n"))
+                        end ])
           end
         end
       ].compact)
@@ -148,7 +164,7 @@ module UiHelper
       safe_join([
         tag.figcaption(class: "flex items-baseline justify-between text-xs") do
           safe_join([ tag.span(label, class: "font-medium text-ink-2"),
-                      tag.span(points.any? ? t("ui.now", value: number_to_percentage(points.last.last, precision: 0)) : t("ui.no_measure"), class: "text-ink-3") ])
+                      tag.span(points.any? ? t("ui.now", value: number_to_percentage(points.last.second, precision: 0)) : t("ui.no_measure"), class: "text-ink-3") ])
         end,
         tag.div(class: "relative mt-1.5 pl-7") do
           safe_join([
@@ -158,6 +174,29 @@ module UiHelper
         end,
         tag.div(class: "mt-1 flex justify-between pl-7 text-[10px] text-ink-3") { safe_join([ tag.span(t("ui.chart_periods.#{period}.start")), tag.span(t("ui.chart_periods.#{period}.middle")), tag.span(t("ui.now_axis")) ]) }
       ])
+    end
+  end
+
+  # The line of each type of event on the charts, the most serious last; the
+  # dashes tell them apart without the colours.
+  CHART_EVENTS = {
+    deployment: { stroke: "var(--color-ink-3)", "stroke-dasharray" => "1 3" },
+    reboot: { stroke: "var(--color-ink)" },
+    deploy_failed: { stroke: "var(--color-crit)", "stroke-dasharray" => "5 2" }
+  }.freeze
+
+  # What the lines of the charts mean; only those that are drawn.
+  def chart_legend(events, maxima: false)
+    counts = events.group_by(&:type).transform_values(&:size)
+    entries = CHART_EVENTS.slice(*counts.keys).map { |type, line| [ line, t("ui.chart_events.#{type}", count: counts[type]) ] }
+    entries.unshift([ { stroke: "var(--color-accent)", "stroke-opacity" => 0.55 }, t("ui.chart_maxima") ]) if maxima
+    return if entries.empty?
+
+    tag.p(class: "chart-legend flex flex-wrap gap-x-4 gap-y-1 px-4 pb-4 text-xs text-ink-3") do
+      safe_join(entries.map do |line, label|
+        sample = tag.svg(width: 14, height: 10, "aria-hidden" => true) { tag.line(x1: 0, x2: 14, y1: 5, y2: 5, "stroke-width" => 1.5, **line) }
+        tag.span(safe_join([ sample, label ]), class: "inline-flex items-center gap-1.5")
+      end)
     end
   end
 end

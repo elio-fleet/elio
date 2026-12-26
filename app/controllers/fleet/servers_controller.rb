@@ -80,6 +80,7 @@ class ServersController < ApplicationController
   def show_overview
     @chart_history = Inventory::HealthHistory.new(@server, period: params[:period])
     @health_history = (@chart_history.period.key == Inventory::HealthHistory::DEFAULT ? @chart_history : Inventory::HealthHistory.new(@server)).points
+    @chart_events = Inventory::ChartEvents.between(@server, @chart_history.from, @chart_history.to)
     @disk_trend = Inventory::DiskTrend.new(@server)
     @restarts = Activity.recent.where(server: @server, kind: %w[server_rebooted os_upgraded]).includes(:server).limit(RESTARTS).to_a
     @latest_events = Activity.recent.where(server: @server).includes(:user, :server, :public_key).limit(LATEST_EVENTS)

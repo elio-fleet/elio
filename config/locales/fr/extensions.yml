@@ -770,6 +770,11 @@ fr:
     permit: autoriser
     deny: refuser
   uptime_kuma_helper:
+    days:
+      one: "%{count} jour"
+      other: "%{count} jours"
+    expired: expiré
+    response_over_24_h: "Temps de réponse sur 24 heures : %{low} à %{high} ms"
     states:
       up: En ligne
       down: Hors ligne
