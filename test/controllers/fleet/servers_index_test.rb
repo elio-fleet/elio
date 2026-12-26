@@ -152,7 +152,8 @@ class ServersIndexTest < ActionDispatch::IntegrationTest
 
     assert_select "##{ActionView::RecordIdentifier.dom_id(servers(:web))} .server-os span[title^='Debian GNU/Linux 12 (bookworm)']", text: "Debian 12"
     assert_select "##{ActionView::RecordIdentifier.dom_id(servers(:db))}" do
-      assert_select ".server-os .badge", text: "plus supporté"
+      assert_select ".server-os svg.os-support"
+      assert_select ".server-os .sr-only", "plus supporté"
       assert_select ".server-address", "admin@db.example.com:2222"
     end
   end
@@ -192,7 +193,7 @@ class ServersIndexTest < ActionDispatch::IntegrationTest
 
     assert_select "#stat-online .stat-value", "2/3"
     assert_select "#stat-to-watch .stat-value.text-warn-ink", "1"
-    assert_select "#stat-critical .stat-value.text-crit-ink", "2"
+    assert_select "#stat-critical .stat-value.text-crit-ink", "1"
     assert_select "#stat-online", text: /1 injoignable/
     assert_select "a#stat-critical[href=?]", servers_path(state: "crit")
     assert_select "a#stat-security[href=?]", packages_path

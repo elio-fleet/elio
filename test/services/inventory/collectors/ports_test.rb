@@ -108,6 +108,22 @@ class Inventory::Collectors::PortsTest < ActiveSupport::TestCase
                  Collector.changes(previous, data)
   end
 
+  test "rules written by iptables-nft, or next to fail2ban's chain, are still a firewall" do
+    chain = "\tchain INPUT {\n\t\ttype filter hook input priority filter; policy drop;\n\t\ttcp dport 22 counter packets 3 bytes 180 accept\n\t}\n"
+    nft = "table ip filter {\n#{chain}}\n"
+    assert_equal [ "nftables", "deny", [ { "rule" => "22/tcp", "family" => "ipv4" } ] ], Collector.parse_nft(nft).values_at("tool", "default_incoming", "allowed")
+
+    iptables = "-P INPUT DROP\n-A INPUT -s 10.0.0.0/8 -p tcp -m tcp --dport 22 -j ACCEPT\n"
+    firewall = ->(nft_text, iptables_text) { Collector.parse_firewall("ufw" => "absent", "firewalld" => "absent", "nft" => nft_text, "iptables" => iptables_text, "ip6tables" => "-P INPUT DROP\n") }
+    assert_equal [ "iptables", "10.0.0.0/8" ], firewall.(nft, iptables).then { |found| [ found["tool"], found["allowed"].sole["from"] ] }, "iptables says the sources"
+
+    fail2ban = "table inet f2b-table {\n\tset addr-set-sshd {\n\t\ttype ipv4_addr\n\t\telements = { 203.0.113.9 }\n\t}\n\n\tchain f2b-chain {\n\t\ttype filter hook input priority filter - 1; policy accept;\n\t\ttcp dport { 22 } ip saddr @addr-set-sshd reject\n\t}\n}\n"
+    assert_equal "iptables", firewall.(fail2ban, iptables)["tool"]
+    assert_equal false, firewall.(fail2ban, "-P INPUT ACCEPT\n")["active"], "fail2ban alone only bans addresses"
+    native = "table inet filter {\n#{chain.sub("INPUT", "input")}}\n"
+    assert_equal "nftables", firewall.(native + fail2ban, "-P INPUT ACCEPT\n")["tool"]
+  end
+
   test "an iptables or nftables that accepts everything without any rule is no firewall" do
     accept_all = "-P INPUT ACCEPT\n-P FORWARD ACCEPT\n-P OUTPUT ACCEPT\n"
     assert_equal({ "tool" => "none", "active" => false }, Collector.parse_firewall("ufw" => "absent", "nft" => "absent", "iptables" => accept_all))

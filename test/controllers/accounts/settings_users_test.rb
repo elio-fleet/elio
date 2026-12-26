@@ -342,7 +342,7 @@ class SettingsUsersTest < ActionDispatch::IntegrationTest
     assert_equal "Double authentification facultative pour tous.", flash[:notice]
   end
 
-  test "operators must set up 2FA when it is mandatory for them, viewers never (AUDIT.md S20)" do
+  test "operators must set up 2FA when it is mandatory for them, viewers never" do
     AppSetting.current.update!(require_operator_two_factor: true)
     sign_in users(:operator)
     get servers_path

@@ -51,7 +51,7 @@
   </ul>
   <p class="border-t border-line px-4 py-2.5 text-xs text-ink-3">
     <%= t(".automation_html", label: @automation.label) %> <%= @automation.enabled? ? t("settings.automation_active", interval: Automation.interval_label(@automation.interval_minutes).downcase) : t("settings.docker.show.automation_off") %>
-    — <%= link_to t(".automations"), settings_automations_path, class: "text-accent hover:underline" %><%= t(".sources") %> <span class="font-mono break-all"><%= Vulnerabilities::DebianTracker::URL %></span>, <span class="font-mono break-all"><%= Vulnerabilities::UbuntuOsv::URL %></span>.
+    — <%= link_to t(".automations"), settings_automations_path, class: "text-accent hover:underline" %><%= t(".sources") %> <span class="font-mono break-all"><%= Vulnerabilities::DebianTracker::URL %></span>, <span class="font-mono break-all"><%= sample_url(Vulnerabilities::UbuntuOsv::URL) %></span>.
   </p>
 </section>
 
@@ -60,7 +60,7 @@
     <div class="min-w-0 flex-1 basis-64">
       <h2 class="font-semibold"><%= t(".score_providers") %></h2>
       <p class="mt-0.5 text-xs text-ink-3">
-        <%= t(".scores_intro_html", fleet_cves: @fleet_cves, label: @scores_automation.label) %> <%= @scores_automation.enabled? ? Automation.interval_label(@scores_automation.interval_minutes).downcase : t("settings.docker.show.automation_off") %>.
+        <%= t(".scores_intro_html", fleet_cves: @fleet_cves, label: @scores_automation.label) %> <%= @scores_automation.enabled? ? Automation.interval_label(@scores_automation.interval_minutes).downcase : t("settings.docker.show.automation_off") %>
       </p>
     </div>
     <div class="flex shrink-0 gap-2">
@@ -75,14 +75,14 @@
           <%= button_to move_settings_score_provider_path(provider, direction: "up"), method: :patch, disabled: index.zero?, class: "btn btn-ghost btn-icon h-5", title: t(".up"), aria: { label: t(".move_up", provider_name: provider.name) } do %><%= icon :chevron_up, class: "h-3.5 w-3.5" %><% end %>
           <%= button_to move_settings_score_provider_path(provider, direction: "down"), method: :patch, disabled: index == @providers.size - 1, class: "btn btn-ghost btn-icon h-5", title: t(".down"), aria: { label: t(".move_down", provider_name: provider.name) } do %><%= icon :chevron_down, class: "h-3.5 w-3.5" %><% end %>
         </div>
-        <div class="min-w-0 flex-1">
+        <div class="min-w-0 flex-1 basis-60">
           <p class="font-medium"><%= provider.name %>
             <span class="badge <%= provider.cvss? ? "bg-subtle text-ink-2" : "bg-accent-soft text-accent" %>"><%= provider.cvss? ? t("words.cvss_score") : t("words.exploitation") %></span>
             <% unless provider.enabled? %><span class="badge bg-subtle text-ink-3"><%= t(".off") %></span><% end %></p>
           <p class="text-xs text-ink-3"><%= provider.description %></p>
           <p class="provider-state text-xs">
             <% coverage = @coverage[provider.key] %>
-            <span class="text-ink-2"><%= number_with_delimiter(coverage.scored) %> CVE <%= provider.cvss? ? t(".scored") : (provider.kind == "kev" ? t(".exploited") : t(".epss")) %></span>
+            <span class="text-ink-2"><%= number_with_delimiter(coverage.scored) %> CVE <%= provider.cvss? ? t(".scored", count: coverage.scored) : (provider.kind == "kev" ? t(".exploited", count: coverage.scored) : t(".epss")) %></span>
             <% if coverage.total.positive? && provider.kind != "kev" %><span class="provider-coverage text-ink-2"><%= t(".coverage", percent: coverage.percent) %></span><% end %>
             <% if provider.enabled? && coverage.never_asked.positive? %><span class="provider-never-asked text-ink-3">· <%= t(".never_asked", count: coverage.never_asked, formatted: number_with_delimiter(coverage.never_asked)) %></span><% end %>
             <% if provider.last_run_at %><span class="text-ink-3"><%= t(".run_html", last_run_at: (relative_time_tag provider.last_run_at)) %></span><% end %>
@@ -156,10 +156,10 @@
   <dl class="import-files mt-3 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-[auto_1fr]">
     <% { t(".debian") => Vulnerabilities::DebianTracker::URL, t(".ubuntu") => Vulnerabilities::UbuntuOsv::URL, "EPSS" => Vulnerabilities::Scores::Epss::FEED,
          "CISA KEV" => Vulnerabilities::Scores::Kev::FEED, "NVD" => Vulnerabilities::Scores::Nvd::FEED }.each do |label, url| %>
-      <dt class="text-ink-2"><%= label %></dt><dd class="font-mono break-all text-ink-3"><%= url %></dd>
+      <dt class="text-ink-2"><%= label %></dt><dd class="font-mono break-all text-ink-3"><%= sample_url(url) %></dd>
     <% end %>
   </dl>
-  <p class="mt-2 text-xs text-ink-3"><%= t(".placeholders", ecosystem: "%{ecosystem}", name: "%{name}") %></p>
+  <p class="mt-2 text-xs text-ink-3"><%= t(".placeholders", ecosystem: sample_url("%{ecosystem}"), name: sample_url("%{name}")) %></p>
   <div class="mt-4 grid gap-4 md:grid-cols-2">
     <%= form_with url: import_settings_vulnerabilities_path, multipart: true, data: { turbo: false, controller: "file-date" } do |f| %>
       <%= f.label :file, t(".feed_file"), class: "label text-xs" %>

@@ -3,7 +3,7 @@ require "test_helper"
 # Signed packages (Secure Boot) have a version of their own, not the one of
 # the code they sign: compared as such with the fixed version of the feeds,
 # grub-efi-amd64-signed 1+2.12+9+deb13u2 looked older than grub2's fix 2.12-6
-# (Yanis's false "not up to date", phase 13.3).
+# (a false "not up to date").
 class Vulnerabilities::SignedPackagesTest < ActiveSupport::TestCase
   include VulnerabilityHelpers
   include PackageHelpers

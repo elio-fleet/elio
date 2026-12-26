@@ -1,3 +1,4 @@
+<%# How a receiver checks the signature of a webhook (Notifications::Webhook), as a Python example shown in the settings. %>
 import hashlib, hmac, time
 
 def from_elio(secret, headers, body):  # body: the raw bytes received

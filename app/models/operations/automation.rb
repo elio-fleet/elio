@@ -123,6 +123,13 @@ class Automation < ApplicationRecord
 
   def interval = interval_minutes.minutes
 
+  # Counted from the start of the last run, to the minute like the tick that
+  # starts them: a daily run stays at the same time, however long it takes,
+  # and when the clocks change (a day, not 24 hours).
+  def next_due_at
+    last_run_at && last_run_at.in_time_zone.beginning_of_minute + (interval_minutes == 1440 ? 1.day : interval)
+  end
+
   def window? = !window_start_hour.nil? && !window_end_hour.nil?
 
   def window_label
@@ -148,11 +155,11 @@ class Automation < ApplicationRecord
   def next_run_at
     return unless enabled?
 
-    after = last_run_at ? last_run_at + interval : Time.current
+    after = next_due_at || Time.current
     window? ? next_time_in_window([ after, Time.current ].max) : after
   end
 
-  def due?(now = Time.current) = enabled? && available? && in_window?(now) && (last_run_at.nil? || last_run_at + interval <= now)
+  def due?(now = Time.current) = enabled? && available? && in_window?(now) && (last_run_at.nil? || next_due_at <= now)
 
   def last_duration = run_durations.last
 
@@ -166,6 +173,7 @@ class Automation < ApplicationRecord
       label = LocalizedText.part("automation.triggered_label", label: label, reason: reason) if reason
       task = BackgroundTask.enqueue!(kind: "automation", label: label, servers: [], user: user, automation: self)
     end
+    update!(last_run_at: Time.current)
     RunAutomationJob.perform_later(self, task)
     task
   end
@@ -183,6 +191,7 @@ class Automation < ApplicationRecord
   # scheduled one runs): the second run is skipped and says so.
   def run!(task: nil)
     @task = task
+    started_at = Time.current
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     result = AdvisoryLock.try("automation:#{kind}") do
       if inventory? then run_inventory
@@ -199,12 +208,16 @@ class Automation < ApplicationRecord
     @task&.refresh!(result: result)
 
     duration = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).round(1)
-    update!(last_run_at: Time.current, last_result: result, run_durations: (run_durations + [ duration ]).last(DURATIONS_KEPT))
+    update!(last_run_at: run_start(started_at), last_result: result, run_durations: (run_durations + [ duration ]).last(DURATIONS_KEPT))
     Activity.record!(:automation_run, user: nil, automation: kind, automation_label: label, result: result) unless definition.quiet
     LocalizedText.render(result)
   end
 
   private
+
+  # When this run was started (enqueue!), not when its job got its turn: the
+  # next runs would be later every day. Now for a run without a job.
+  def run_start(now) = last_run_at&.after?(now - interval) ? last_run_at : now
 
   def window_complete
     return if window_start_hour.nil? && window_end_hour.nil?

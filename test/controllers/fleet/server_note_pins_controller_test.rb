@@ -17,6 +17,7 @@ class ServerNotePinsControllerTest < ActionDispatch::IntegrationTest
     assert_not note.edited?
     %w[overview packages journal].each do |tab|
       get server_path(servers(:web), tab: tab)
+      assert_select "details.folded-notes:not([open])", (tab == "overview" ? 0 : 1), "read once on the overview, folded elsewhere"
       assert_select "#pinned-notes li.pinned-note[data-note=?]", note.id.to_s do
         assert_select ".note-body strong", "only"
         assert_select "a[href=?]", server_path(servers(:web), tab: "journal", anchor: "server_note_#{note.id}")

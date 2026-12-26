@@ -11,11 +11,11 @@ class DeliverNotificationBatchJob < ApplicationJob
     channel = batch.channel
     return unless batch.close!
     return batch.update!(failed_at: Time.current) unless channel.enabled?
-    return batch.postpone!(channel.retry_at) unless channel.claim_attempt!
+    return batch.postpone!(channel.retry_at || Time.current) unless channel.claim_attempt!
 
     batch.deliver!
   rescue Notifications::DeliveryError => e
     channel.record_delivery!(error: e.message)
-    batch.postpone!(channel.retry_at) if channel.enabled?
+    batch.postpone!(channel.retry_at || Time.current) if channel.enabled?
   end
 end

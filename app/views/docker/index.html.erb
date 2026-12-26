@@ -51,7 +51,7 @@
   <div class="card overflow-x-auto">
     <table id="docker-images" data-controller="table-cards" class="table-dense table-cards">
       <% sort_path = ->(sort) { docker_path(request.query_parameters.except("page", "sort").merge("sort" => (sort unless @sort == sort))) } %>
-      <thead><tr><th class="pl-4">Image</th><th><%= t("words.tag") %></th><th><%= t(".servers") %></th>
+      <thead><tr><th class="pl-4"><%= t("words.image") %></th><th><%= t("words.tag") %></th><th><%= t(".servers") %></th>
         <%= sort_header t(".created"), sort_path.("age"), direction: ("asc" if @sort == "age"), sorted_on: t(".age"), class: "col-secondary" %>
         <%= sort_header t("words.size"), sort_path.("size"), direction: ("desc" if @sort == "size"), class: "col-num col-secondary" %>
         <th><%= t("words.registry") %></th>

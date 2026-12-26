@@ -113,7 +113,7 @@ class VulnerabilitiesTest < ActionDispatch::IntegrationTest
     sign_in users(:viewer)
     get server_path(servers(:web), tab: "vulnerabilities")
 
-    assert_select ".vulnerability-view-toggle a[data-view=packages][aria-pressed=true]"
+    assert_select ".vulnerability-view-toggle a[data-view=packages][aria-current=true]"
     assert_select ".package-summary", /2 paquets à mettre à jour\s+corrigeraient 3 CVE/
     assert_select "li.vulnerability-package", 2
     assert_select "li.vulnerability-package:first-child[data-package=openssh][data-state=pending]" do
@@ -129,10 +129,10 @@ class VulnerabilitiesTest < ActionDispatch::IntegrationTest
     assert_select ".package-filter", /openssh/
     assert_select "tr.server-vulnerability", 2
     get server_path(servers(:web), tab: "vulnerabilities")
-    assert_select ".vulnerability-view-toggle a[data-view=packages][aria-pressed=true]", 1, "the CVEs of one package are not a choice of the CVE view"
+    assert_select ".vulnerability-view-toggle a[data-view=packages][aria-current=true]", 1, "the CVEs of one package are not a choice of the CVE view"
     get server_path(servers(:web), tab: "vulnerabilities", view: "cves")
     get server_path(servers(:web), tab: "vulnerabilities")
-    assert_select ".vulnerability-view-toggle a[data-view=cves][aria-pressed=true]", 1, "the choice is remembered"
+    assert_select ".vulnerability-view-toggle a[data-view=cves][aria-current=true]", 1, "the choice is remembered"
   end
 
   test "the fleet page by package lists the servers touched" do

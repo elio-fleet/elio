@@ -128,7 +128,7 @@ en:
     progress:
       progress: Progress
     workers_warning:
-      worker_processing_tasks: No worker is processing the tasks
+      worker_processing_tasks: No worker is processing the runs
       text_html: Tasks stay “queued” as long as no Solid Queue process runs. Start the application with %{dev} or start %{jobs} (in production, check the jobs container).
     index:
       all: All
@@ -136,7 +136,7 @@ en:
       running: Running
       done: Done
       failed: Failed
-      tasks: tasks
+      tasks: runs
       manage: Manage
       next_minute: at the next minute
       inventories_key_scans_automations_html: Inventories, key scans and automations run in the background, kept %{in_days_to_i} days.
@@ -146,10 +146,10 @@ en:
       started_2: Started
       duration: Duration
       next_automations: Next automations
-      quiet_not_listed_tasks: "· quiet (not listed in the tasks)"
+      quiet_not_listed_tasks: "· quiet (not listed in the runs)"
       automation_turned: No automation turned on.
-      none: No task
-      none_in_category: No task in this category
+      none: No run
+      none_in_category: No run in this category
       kind: Kind
       all_kinds: All kinds
     show:
@@ -190,8 +190,8 @@ en:
         "on": "On"
         enable: Turn on “%{label}”
         never: never
-        activity: the activity
-        tasks: the tasks
+        activity: the journal
+        tasks: the runs
         text: 'On'
         'off': 'Off'
         next_minute: at the next minute
@@ -225,7 +225,7 @@ en:
   jobs_dashboard_controller:
     forbidden: Your role (%{role_label}) does not allow opening the technical job monitoring.
   flash:
-    already_running: 'Already running: here is the running task.'
+    already_running: 'Already running: here is the run in progress.'
   task_reruns_controller:
     started: "“%{label}” started."
     not_rerunnable: This run cannot be started again.

@@ -5,7 +5,8 @@ class GroupOverview
   ORDER = %w[off crit warn].freeze
 
   Row = Data.define(:group, :servers) do
-    def critical = servers.count { |server| %w[crit off].include?(server.health_state) }
+    def unreachable = servers.count { |server| server.health_state == "off" }
+    def critical = servers.count { |server| server.health_state == "crit" }
     def to_watch = servers.count { |server| server.health_state == "warn" }
   end
 

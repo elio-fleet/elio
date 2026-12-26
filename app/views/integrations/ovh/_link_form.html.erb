@@ -2,7 +2,7 @@
 <div class="flex items-center justify-end gap-1">
   <%= form_with url: ovh_resource_link_path(resource), method: :post, class: "ovh-link-form", data: { controller: "auto-submit" } do |f| %>
     <%= f.select :server_id, [ [ t(".server"), "" ], *server_options ], { selected: resource.server_id },
-          aria: { label: t(".server_2", resource_name: resource.name) }, data: { action: "change->auto-submit#submit" }, class: "input w-auto max-w-40 py-1 text-xs" %>
+          id: nil, aria: { label: t(".server_2", resource_name: resource.name) }, data: { action: "change->auto-submit#submit" }, class: "input w-auto max-w-40 py-1 text-xs" %>
     <noscript><%= f.submit t(".attach"), class: "btn btn-secondary" %></noscript>
   <% end %>
   <% if resource.matched_by == "manual" %>

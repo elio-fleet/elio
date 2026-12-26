@@ -36,8 +36,8 @@
       <thead>
         <tr>
           <% if bulk %><th class="w-8 pl-4"><button type="button" data-action="check-all#toggle" class="cursor-pointer text-xs font-medium text-accent"><%= t("dns_records.index.all") %></button></th><% end %>
-          <% if @tab == "services" %><th class="pl-4"><%= t("words.service") %></th><th>Type</th><th><%= t("words.offer") %></th><th>Datacenter</th><th><%= t("words.expiry") %></th>
-          <% else %><th class="pl-4"><%= t(".ip_block") %></th><th>Type</th><th><%= t(".ovh_service") %></th><th><%= t("words.firewall") %></th>
+          <% if @tab == "services" %><th class="pl-4"><%= t("words.service") %></th><th><%= t("words.type") %></th><th><%= t("words.offer") %></th><th>Datacenter</th><th><%= t("words.expiry") %></th>
+          <% else %><th class="pl-4"><%= t(".ip_block") %></th><th><%= t("words.type") %></th><th><%= t(".ovh_service") %></th><th><%= t("words.firewall") %></th>
           <% end %>
           <th><%= t(".server") %></th>
           <% if can?(:operate) %><th class="pr-4 text-right"><%= t(".attach") %></th><% end %>

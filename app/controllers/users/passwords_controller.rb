@@ -1,7 +1,7 @@
 # Password reset: the request always gets the same answer, so it never tells
 # whether an email has an account (Devise's paranoid mode is not used
 # globally, it would hide the lockable warnings of the sign-in form). The
-# email is sent in the background (User#send_devise_notification): the answer
+# email is sent in the background (SendPasswordResetJob): the answer
 # takes the same time whether the account exists or not, and an SMTP error
 # never reaches the page. Without an email server, asking for a link is
 # pointless: the page says so.

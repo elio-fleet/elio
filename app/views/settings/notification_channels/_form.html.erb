@@ -56,7 +56,7 @@
   <fieldset>
     <legend class="text-sm font-medium text-ink-2"><%= t(".activities_notify") %></legend>
     <%= hidden_field_tag "notification_channel[activity_kinds][]", "" %>
-    <div class="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <div class="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2 *:min-w-0">
       <% Activity::KINDS.values.group_by(&:category).each do |category, kinds| %>
         <div class="activity-kind-group rounded-md border border-line p-3" data-controller="check-all">
           <div class="flex items-center justify-between">
@@ -68,7 +68,7 @@
               <label class="flex cursor-pointer items-start gap-2 text-sm text-ink-2" title="<%= kind.description %>">
                 <%= check_box_tag "notification_channel[activity_kinds][]", kind.key, channel.subscribed_to?(kind.key),
                       id: "activity_kind_#{kind.key}", data: { check_all_target: "checkbox" }, class: "mt-0.5 h-4 w-4 rounded border-line text-accent" %>
-                <span class="flex items-center gap-1.5"><%= render "activities/severity", severity: kind.severity %><%= kind.label %></span>
+                <span class="flex min-w-0 items-start gap-1.5"><span class="mt-1.5"><%= render "activities/severity", severity: kind.severity %></span><span class="min-w-0 wrap-anywhere"><%= kind.label %></span></span>
               </label>
             <% end %>
           </div>

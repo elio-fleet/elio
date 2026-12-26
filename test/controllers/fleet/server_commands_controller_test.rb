@@ -37,6 +37,17 @@ class ServerCommandsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#commands-keys .command-writes", css_select(".command-writes").size
   end
 
+  test "the descriptions are in the reader's language, the commands themselves folded" do
+    { "fr" => "Lit ~/.ssh/authorized_keys", "en" => "Reads ~/.ssh/authorized_keys" }.each do |locale, text|
+      users(:viewer).update!(locale: locale)
+      sign_in users(:viewer)
+      get server_commands_path(@server)
+
+      assert_select "#command-keys-read p", text: /\A#{Regexp.escape(text)}/
+      assert_select "#command-keys-read details:not([open]) .command-template"
+    end
+  end
+
   test "a command registered later appears without touching the page" do
     sign_in users(:viewer)
     Ssh::Commands.extra = { "inventory" => { "new_probe" => { "description" => "A new probe.", "default" => "cat /etc/new-probe" } } }

@@ -117,6 +117,16 @@ class User < ApplicationRecord
     super unless two_factor_enabled?
   end
 
+  # Devise: the reset link is made and sent in the background. The request does
+  # not wait for the SMTP server and takes the same time whether the account
+  # exists or not, and the token is never an argument of a job (they are
+  # logged, stored in the queue and shown in /jobs).
+  def self.send_reset_password_instructions(attributes = {})
+    find_or_initialize_with_errors(reset_password_keys, attributes, :not_found).tap do |user|
+      SendPasswordResetJob.perform_later(user, I18n.locale.to_s) if user.persisted?
+    end
+  end
+
   # Devise: a deactivated account cannot sign in, and is signed out on its next request.
   def active_for_authentication? = super && !deactivated?
 
@@ -124,13 +134,9 @@ class User < ApplicationRecord
 
   protected
 
-  # Devise emails (password reset link) in the background: the request does
-  # not wait for the SMTP server, and takes the same time whether the account
-  # exists or not. In the language of the user, else of the request.
+  # In the language of the user, else the current one.
   def send_devise_notification(notification, *args)
-    I18n.with_locale(locale.presence || I18n.locale) do
-      devise_mailer.send(notification, self, *args).deliver_later
-    end
+    I18n.with_locale(locale.presence || I18n.locale) { super }
   end
 
   private

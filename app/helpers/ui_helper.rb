@@ -80,7 +80,7 @@ module UiHelper
     content = safe_join([
       tag.p(class: "flex items-center gap-1.5 text-xs text-ink-3") { safe_join([ (icon(icon, class: "h-3.5 w-3.5") if icon), label ].compact) },
       tag.p(value, class: "stat-value mt-1 text-2xl font-semibold tabular-nums #{value_class}"),
-      (tag.p(caption, class: "truncate text-xs text-ink-3") if caption)
+      (tag.p(caption, class: "truncate text-xs text-ink-3", title: caption) if caption)
     ].compact)
     classes = "stat-tile card block min-w-0 px-4 py-3"
     return tag.div(content, class: classes, id: id) unless href

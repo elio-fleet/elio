@@ -108,6 +108,9 @@ fr:
       see_keys: Clés SSH du serveur
       search_whole_fleet: Chercher sur tout le parc
       refresh_inventory: Actualiser l'inventaire
+      notes:
+        one: "%{count} note"
+        other: "%{count} notes"
       edit: Modifier
       authorized_ssh_keys: Clés SSH autorisées
       public_keys_can_log: Clés publiques qui peuvent se connecter à ce serveur, sur chaque compte qu'Elio peut lire. Les clés s'ajoutent au compte de connexion d'Elio, ou à un autre compte si Elio a root.
@@ -229,7 +232,7 @@ fr:
       unreachable:
         one: "%{count} injoignable"
         other: "%{count} injoignables"
-      critical_caption: seuils critiques, injoignables
+      critical_caption: seuils critiques dépassés
       serious_vulnerabilities: Vulnérabilités graves
       fixable: corrigeables, sur le système des serveurs
       fixable_more:
@@ -277,6 +280,7 @@ fr:
       nothing_report_servers_reachable: 'Rien à signaler : serveurs joignables, santé normale, toutes les clés sont dans le trousseau.'
       key_deleted: Clé supprimée
       expired_being_removed: expiré, suppression en cours
+      expires_prefix: "expire "
       inventory_html: "· inventaire %{last_inventory_at}"
       scan_keys: Scanner les clés
       do: À traiter
@@ -442,6 +446,8 @@ fr:
       one: "utilisée depuis %{count} mois : à remplacer"
       other: "utilisée depuis %{count} mois : à remplacer"
     actions:
+      updates: Voir les mises à jour
+      system: Voir le système
       rotate_key: "Remplacer la clé"
       probes: Voir les sondes
       dns: Voir le DNS
@@ -583,6 +589,7 @@ fr:
     index:
       title: Commandes lancées par Elio
       distribution: "Variantes pour la distribution de ce serveur : %{distros}."
+      show: Voir la commande
       distribution_unknown: Distribution encore inconnue (pas d'inventaire) ; les variantes par défaut sont affichées, Elio choisit la bonne à la connexion.
       intro_html: Toutes les commandes qu'Elio peut lancer sur ce serveur, telles qu'écrites dans <code class="font-mono">config/ssh_commands.yml</code>, le seul endroit où des commandes sont écrites. Elles ne font que lire, sauf celles des clés SSH, lancées seulement quand vous ajoutez ou retirez une clé. Les valeurs notées <code class="font-mono">@{nom}</code> sont remplies au lancement, toujours échappées pour le shell.
       count:

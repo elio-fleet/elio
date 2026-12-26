@@ -26,6 +26,8 @@ class AttentionList
     "service_failed" => [ :services, "services" ], "services_failed" => [ :services, "services" ],
     "units_failed" => [ :services, "services" ], "units_failed_more" => [ :services, "services" ],
     "timer_failed" => [ :schedules, "schedules" ], "timers_failed" => [ :schedules, "schedules" ], "timer_late" => [ :schedules, "schedules" ], "timers_late" => [ :schedules, "schedules" ],
+    "reboot_required" => [ :updates, "packages" ], "clock" => [ :health, nil, "server-health-details" ], "unsupported" => [ :system, nil, "server-system" ],
+    "key_refused" => [ :connection, nil, "server-health" ],
     "port_unexpected" => [ :ports, "ports" ], "ports_unexpected" => [ :ports, "ports" ]
   }.freeze
 
@@ -50,10 +52,11 @@ class AttentionList
     key = reason["key"].to_s
     return [ I18n.t("attention_list.see_docker"), routes.server_path(server, tab: "docker") ] if key.start_with?("health.container", "health.image")
 
+    # Without a tab in its address, the page of a server opens the last one read.
     label, tab, anchor, params = REASON_ACTIONS[key.delete_prefix("health.")] || EXTENSION_ACTIONS.find { |prefix, _| key.start_with?(prefix) }&.last
-    return [ I18n.t("attention_list.see"), routes.server_path(server) ] unless label
+    return [ I18n.t("attention_list.see"), routes.server_path(server, tab: "overview", anchor: "server-attention") ] unless label
 
-    [ I18n.t("attention_list.actions.#{label}"), routes.server_path(server, tab: tab, anchor: anchor, **params.to_h) ]
+    [ I18n.t("attention_list.actions.#{label}"), routes.server_path(server, tab: tab || "overview", anchor: anchor, **params.to_h) ]
   end
 
   def items
@@ -84,7 +87,7 @@ class AttentionList
     @servers.flat_map do |server|
       items = []
       if server.health_state == "off"
-        items << Item.new("crit", :signal_slash, server.name, I18n.t("attention_list.unreachable"), I18n.t("attention_list.actions.connection"), @routes.server_path(server), [ server_ref(server) ],
+        items << Item.new("crit", :signal_slash, server.name, I18n.t("attention_list.unreachable"), I18n.t("attention_list.actions.connection"), @routes.server_path(server, tab: "overview", anchor: "server-health"), [ server_ref(server) ],
                           @since.unreachable(server))
       elsif (reasons = without_fleet_reasons(server.health_reasons, VULNERABILITY_REASONS, vulnerabilities_item || exploited_item)).any?
         first = reasons.first
@@ -93,14 +96,14 @@ class AttentionList
         items << Item.new(first["tone"], first["tone"] == "crit" ? :x_mark : :exclamation_triangle, server.name, "#{Inventory::HealthStatus.text(first)}#{more}", label, path, [ server_ref(server) ],
                           @since.reason(server, first, :health))
       elsif server.ssh_ok == false
-        items << Item.new("crit", :key, server.name, I18n.t("attention_list.key_refused"), I18n.t("attention_list.install_key"), @routes.server_path(server), [ server_ref(server) ],
+        items << Item.new("crit", :key, server.name, I18n.t("attention_list.key_refused"), I18n.t("attention_list.install_key"), @routes.server_path(server, tab: "overview", anchor: "server-health"), [ server_ref(server) ],
                           @since.key_refused(server))
       end
       if (orphans = @insights.orphans_by_server_id[server.id]).present?
         items << Item.new("warn", :key, server.name, I18n.t("attention_list.unknown_keys", count: orphans.size), I18n.t("attention_list.see_keys"), @routes.server_path(server, tab: "keys"), [ server_ref(server) ])
       end
       if server.inventoried_at.nil? && server.ssh_ok
-        items << Item.new("info", :pulse, server.name, I18n.t("attention_list.no_inventory"), I18n.t("attention_list.actions.inventory"), @routes.server_path(server), [ server_ref(server) ],
+        items << Item.new("info", :pulse, server.name, I18n.t("attention_list.no_inventory"), I18n.t("attention_list.actions.inventory"), @routes.server_path(server, tab: "overview"), [ server_ref(server) ],
                           server.created_at)
       end
       items

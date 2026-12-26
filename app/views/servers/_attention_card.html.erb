@@ -1,10 +1,14 @@
 <%# "To handle" on a server's overview: its health reasons then its Docker reasons, most serious first, each with its named action and since when (ProblemSince), and for operators a menu to set it aside; then what is set aside (MutedProblem). Locals: server. %>
 <% reasons = (Array(server.health_reasons).map { |reason| [ reason, :health ] } + Array(server.docker_reasons).map { |reason| [ reason, :docker ] }).sort_by { |reason, _| reason["tone"] == "crit" ? 0 : 1 } %>
 <% since = ProblemSince.new([ server ]) %>
-<%= panel t(".do"), meta: (t(".points", count: reasons.size) if reasons.any?), id: "server-attention", clip: false do %>
-  <% if server.health_state == "off" %>
-    <%= attention_list do %>
-      <%= attention_item :crit, t("attention_list.unreachable"), icon: :signal_slash, since: since.unreachable(server), action: [ t("attention_list.actions.connection"), server_ping_path(server) ] %>
+<% off = server.health_state == "off" %>
+<% points = reasons.size + (off ? 1 : 0) %>
+<%# Step by step, in the SSH item of the bar above. %>
+<% diagnosis = [ t("attention_list.actions.connection"), server_ssh_diagnosis_path(server), { turbo_frame: dom_id(server, :ssh_check) } ] %>
+<%= panel t(".do"), meta: (t(".points", count: points) if points.positive?), id: "server-attention", clip: false do %>
+  <% if off %>
+    <%= attention_list class: "border-b border-line last:border-b-0" do %>
+      <%= attention_item :crit, t("attention_list.unreachable"), icon: :signal_slash, since: since.unreachable(server), action: diagnosis %>
     <% end %>
   <% end %>
   <% if reasons.any? %>
@@ -12,10 +16,10 @@
       <% reasons.each do |reason, family| %>
         <% label, path = AttentionList.action_for(server, reason) %>
         <% menu = render("muted_problems/menu", server: server, reference: { problem: MutedProblem.token(reason) }) if can?(:operate) && MutedProblem.mutable?(reason) %>
-        <%= attention_item reason["tone"] == "crit" ? :crit : :warn, Inventory::HealthStatus.text(reason), since: since.reason(server, reason, family), action: [ label, path ], menu: menu %>
+        <%= attention_item reason["tone"] == "crit" ? :crit : :warn, Inventory::HealthStatus.text(reason), since: since.reason(server, reason, family), action: (reason["key"] == "health.key_refused" ? diagnosis : [ label, path ]), menu: menu %>
       <% end %>
     <% end %>
-  <% elsif server.health_state != "off" %>
+  <% elsif !off %>
     <p class="flex items-center gap-2 px-4 py-3 text-sm text-good-ink"><%= icon :check_circle %> <%= t("servers.health_card.nothing_report") %></p>
   <% end %>
   <% if (muted = server.muted_problems.active.recent.includes(:user).to_a).any? %>

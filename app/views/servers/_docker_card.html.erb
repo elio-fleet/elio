@@ -49,7 +49,7 @@
     <% if containers.any? %>
       <div class="overflow-x-auto">
         <table class="table-dense">
-          <thead><tr><th class="pl-4"><%= t(".state") %></th><th><%= t("words.container") %></th><th>Image</th><th class="text-right"><%= t(".restarts") %></th><th class="text-right">CPU</th><th class="text-right"><%= t(".memory") %></th><th class="pr-4"><%= t(".since") %></th></tr></thead>
+          <thead><tr><th class="pl-4"><%= t(".state") %></th><th><%= t("words.container") %></th><th><%= t("words.image") %></th><th class="text-right"><%= t(".restarts") %></th><th class="text-right">CPU</th><th class="text-right"><%= t(".memory") %></th><th class="pr-4"><%= t(".since") %></th></tr></thead>
           <tbody>
             <% coolify_for = Integration.enabled?(:coolify) ? coolify_resource_finder(server) : ->(_container) { nil } %>
             <% containers.sort_by { |container| [ container["looping"] || container["health"] == "unhealthy" ? 0 : container["state"] == "running" ? 1 : 2, container["name"] ] }.each do |container| %>
@@ -93,7 +93,7 @@
     <% if images.any? %>
       <div class="overflow-x-auto">
         <table class="table-dense">
-          <thead><tr><th class="pl-4">Image</th><th><%= t(".created") %></th><th class="text-right"><%= t("words.size") %></th><th><%= t(".used") %></th><th><%= t("words.registry") %></th><th><%= t(".vulnerabilities") %></th><th class="pr-4"></th></tr></thead>
+          <thead><tr><th class="pl-4"><%= t("words.image") %></th><th><%= t(".created") %></th><th class="text-right"><%= t("words.size") %></th><th><%= t(".used") %></th><th><%= t("words.registry") %></th><th><%= t(".vulnerabilities") %></th><th class="pr-4"></th></tr></thead>
           <tbody>
             <% images.sort_by { |image| [ image["used"] ? 0 : 1, image["reference"].to_s ] }.each do |image| %>
               <% scan = data.dig("scans", image["id"]) || {} %>
@@ -113,7 +113,7 @@
                   <% elsif scan["error"] %><span class="text-warn-ink" title="<%= scan["error"] %>"><%= scan["error"].truncate(60) %></span>
                   <% elsif scan["count"] %><span class="text-good-ink"><%= t(".none") %></span>
                   <% else %><span class="text-ink-3"><%= scan_label(scan["method"]) %></span><% end %>
-                  <% if scan["at"] && scan["method"] != "none" %><span class="block text-[11px] text-ink-3"><%= scan_label(scan["method"]) %> · <%= relative_time_tag Time.zone.parse(scan["at"]) %><% if scan["shared_from"] %> · <span class="scan-shared"><%= t(".shared_from", server: scan["shared_from"]) %></span><% end %></span><% end %>
+                  <% if scan["at"] && scan["method"] != "none" %><span class="block text-[11px] text-ink-3"><%= scan_label(scan["method"]) %> · <%= relative_time_tag Time.zone.parse(scan["at"]) %></span><% end %>
                 </td>
                 <td class="pr-4 text-right text-xs">
                   <% if (problem = muted[MutedProblem.item_subject("image", image["reference"])]) %>

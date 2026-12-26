@@ -352,6 +352,18 @@ class ServersControllerTest < ActionDispatch::IntegrationTest
     assert_equal "« Alice » ajoutée sur « Web »", previous.reload.summary
   end
 
+  test "only an administrator forgets a host key that changed by deleting the server" do
+    [ [ :operator, 0 ], [ :one, 1 ] ].each do |user, count|
+      server = Server.create!(name: "Swapped", host: "192.168.1.77", port: 22, username: "root")
+      server.record_host_key_mismatch!("SHA256:new")
+      sign_in users(user)
+      forgotten = []
+      stub_method(Ssh::KnownHosts, :forget, ->(*args, **) { forgotten << args }) { delete server_path(server) }
+      assert_not Server.exists?(server.id)
+      assert_equal count, forgotten.size, user
+    end
+  end
+
   test "destroy keeps the host key when another server uses the same address" do
     sign_in users(:one)
     Server.create!(name: "Web bis", host: "192.168.1.10", port: 22, username: "root")

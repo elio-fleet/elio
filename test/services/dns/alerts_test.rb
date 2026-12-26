@@ -1,6 +1,6 @@
 require "test_helper"
 
-# The DNS alerts common to every source (phase 14.3).
+# The DNS alerts common to every source.
 class Dns::AlertsTest < ActiveSupport::TestCase
   include IntegrationHelpers
 

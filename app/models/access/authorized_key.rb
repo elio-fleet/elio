@@ -33,14 +33,30 @@ class AuthorizedKey
     end
   end
 
-  # The base64 blob must decode and start with its own key type.
+  # The base64 blob must decode and start with its own key type; an RSA key
+  # must be whole (sshd ignores a line cut short, its size cannot be read).
   def self.valid_blob?(type, key)
     blob = Base64.strict_decode64(key)
-    Net::SSH::Buffer.new(blob).read_string == type
+    return false unless Net::SSH::Buffer.new(blob).read_string == type
+
+    type != "ssh-rsa" || rsa_modulus(blob).present?
   rescue ArgumentError, Net::SSH::Exception
     false
   end
   private_class_method :valid_blob?
+
+  # nil when the blob does not hold a whole RSA key.
+  def self.rsa_modulus(blob)
+    fields = 0
+    offset = 0
+    while offset < blob.bytesize # type, exponent, modulus: each preceded by its length
+      offset += 4 + blob.byteslice(offset, 4).unpack1("N").to_i
+      fields += 1
+    end
+    Net::SSH::Buffer.new(blob).read_key&.n if fields == 3 && offset == blob.bytesize
+  rescue ArgumentError, TypeError, NoMethodError, Net::SSH::Exception, OpenSSL::OpenSSLError
+    nil
+  end
 
   def initialize(type:, key:, comment: nil, options: nil, line_number: nil)
     @type = type
@@ -80,7 +96,7 @@ class AuthorizedKey
   def rsa_bits
     return unless type == "ssh-rsa"
 
-    @rsa_bits ||= Net::SSH::Buffer.new(Base64.strict_decode64(key)).read_key.n.num_bits
+    @rsa_bits ||= self.class.rsa_modulus(Base64.strict_decode64(key))&.num_bits
   end
 
   # True when this is the public key of the given SshKey, or of one of them

@@ -21,7 +21,9 @@
 #
 # Values are inserted with @{name}, always shell-escaped (Shellwords) by
 # Ssh::Commands: a value can never break out of its word.
-# Output sections are separated by "@@elio <name>" lines, read by the parsers.
+# Output sections are separated by "@@elio <name>" lines, read by the parsers. Text
+# written by the users of the server (crontabs, process names, labels) is
+# indented when it starts with "@@": it cannot forge a section and hide the rest.
 
 connection:
   sudo_probe:
@@ -167,7 +169,7 @@ inventory:
       if [ -z "$version" ]; then docker version 2>&1 | grep -i -m 1 -E 'denied|cannot|error' || echo unreadable; exit 0; fi
       echo "$version"
       echo "@@elio containers"; ids=$(docker ps -aq --no-trunc 2>/dev/null)
-      if [ -n "$ids" ]; then docker inspect --format '{{.Id}}	{{.Name}}	{{.Config.Image}}	{{.Image}}	{{.State.Status}}	{{.RestartCount}}	{{with index .State "Health"}}{{index . "Status"}}{{end}}	{{.State.StartedAt}}	{{.State.FinishedAt}}	{{.State.ExitCode}}	{{.HostConfig.RestartPolicy.Name}}	{{.Created}}	{{with .Config.Labels}}{{index . "com.docker.compose.project"}}{{end}}	{{with .Config.Labels}}{{index . "com.docker.compose.service"}}{{end}}	{{.HostConfig.Privileged}}	{{json .Mounts}}	{{range $name, $network := .NetworkSettings.Networks}}{{$name}} {{end}}	{{json .NetworkSettings.Ports}}' $ids 2>/dev/null; fi
+      if [ -n "$ids" ]; then docker inspect --format '{{.Id}}	{{.Name}}	{{.Config.Image}}	{{.Image}}	{{.State.Status}}	{{.RestartCount}}	{{with index .State "Health"}}{{index . "Status"}}{{end}}	{{.State.StartedAt}}	{{.State.FinishedAt}}	{{.State.ExitCode}}	{{.HostConfig.RestartPolicy.Name}}	{{.Created}}	{{with .Config.Labels}}{{index . "com.docker.compose.project"}}{{end}}	{{with .Config.Labels}}{{index . "com.docker.compose.service"}}{{end}}	{{.HostConfig.Privileged}}	{{json .Mounts}}	{{range $name, $network := .NetworkSettings.Networks}}{{$name}} {{end}}	{{json .NetworkSettings.Ports}}' $ids 2>/dev/null | sed 's/^@@/ &/'; fi
       echo "@@elio stats"; if [ -n "$ids" ]; then docker stats --no-stream --no-trunc --format '{{.ID}}	{{.CPUPerc}}	{{.MemUsage}}	{{.MemPerc}}' 2>/dev/null; fi
       echo "@@elio images"; images=$(docker image ls -q --no-trunc 2>/dev/null | sort -u)
       if [ -n "$images" ]; then docker image inspect --format '{{.Id}}	{{json .RepoTags}}	{{json .RepoDigests}}	{{.Created}}	{{.Size}}	{{.Os}}/{{.Architecture}}' $images 2>/dev/null; fi
@@ -210,13 +212,13 @@ inventory:
     shell: true
     default: |
       echo "@@elio uptime"; cat /proc/uptime 2>/dev/null
-      echo "@@elio crontab"; cat /etc/crontab 2>/dev/null || true
-      echo "@@elio cron.d"; for f in /etc/cron.d/*; do [ -f "$f" ] || continue; echo "@@file $f"; cat "$f" 2>/dev/null; done
+      echo "@@elio crontab"; cat /etc/crontab 2>/dev/null | sed 's/^@@/ &/'
+      echo "@@elio cron.d"; for f in /etc/cron.d/*; do [ -f "$f" ] || continue; echo "@@file $f"; cat "$f" 2>/dev/null | sed 's/^@@/ &/'; done
       echo "@@elio periodic"; for d in hourly daily weekly monthly; do for f in /etc/cron.$d/*; do if [ -f "$f" ] && [ -x "$f" ]; then echo "$d ${f##*/}"; fi; done; done
       echo "@@elio users"; for dir in /var/spool/cron/crontabs /var/spool/cron; do
         [ -d "$dir" ] || continue
         if ! ls "$dir" >/dev/null 2>&1; then echo unreadable; break; fi
-        for f in "$dir"/*; do [ -f "$f" ] || continue; echo "@@file ${f##*/}"; cat "$f" 2>/dev/null; done; break
+        for f in "$dir"/*; do [ -f "$f" ] || continue; echo "@@file ${f##*/}"; cat "$f" 2>/dev/null | sed 's/^@@/ &/'; done; break
       done
       echo "@@elio timers"; if command -v systemctl >/dev/null 2>&1; then
         for t in $(systemctl list-units --type=timer --all --no-legend --plain --no-pager 2>/dev/null | awk '{print $1}'); do
@@ -233,7 +235,7 @@ inventory:
     run_as: root
     shell: true
     default: |
-      echo "@@elio ss"; ss -H -tulpn 2>/dev/null || ss -H -tuln 2>/dev/null || echo unsupported
+      echo "@@elio ss"; { ss -H -tulpn 2>/dev/null || ss -H -tuln 2>/dev/null || echo unsupported; } | sed 's/^@@/ &/'
       echo "@@elio cgroups"; for pid in $(ss -H -tulpn 2>/dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do printf '%s ' "$pid"; head -n 1 "/proc/$pid/cgroup" 2>/dev/null || echo; done
       echo "@@elio ufw"; if command -v ufw >/dev/null 2>&1; then ufw status verbose 2>&1; else echo absent; fi
       echo "@@elio nft"; if command -v nft >/dev/null 2>&1; then nft list ruleset 2>&1 | head -c 200000; else echo absent; fi
@@ -400,8 +402,9 @@ keys:
         set -e
         home=$(getent passwd @{user} | cut -d: -f6)
         if [ -z "$home" ] || [ ! -d "$home" ]; then echo "unknown user" >&2; exit 3; fi
-        # ~/.ssh created by root only in a home the account cannot write to (it cannot swap anything there).
-        if [ ! -e "$home/.ssh" ] && [ ! -L "$home/.ssh" ] && ! runuser -u @{user} -- test -w "$home"; then mkdir -m 700 "$home/.ssh"; chown @{user}: "$home/.ssh"; fi
+        # ~/.ssh created by root only in a home that belongs to root and that nobody else can write to: the owner
+        # of a home could make it writable again and swap the new directory for a link before chown.
+        if [ ! -e "$home/.ssh" ] && [ ! -L "$home/.ssh" ] && [ -n "$(find "$home" -prune -user 0 ! -perm /022)" ]; then mkdir -m 700 "$home/.ssh"; chown -h @{user}: "$home/.ssh"; fi
         runuser -u @{user} -- sh -s -- "$home" @{user} @{line} @{blob} <<'ELIO'
         set -e
         home=$1 user=$2
@@ -429,8 +432,9 @@ keys:
         set -e
         home=$(getent passwd @{user} | cut -d: -f6)
         if [ -z "$home" ] || [ ! -d "$home" ]; then echo "unknown user" >&2; exit 3; fi
-        # ~/.ssh created by root only in a home the account cannot write to (it cannot swap anything there).
-        if [ ! -e "$home/.ssh" ] && [ ! -L "$home/.ssh" ] && ! runuser -u @{user} -- test -w "$home"; then mkdir -m 700 "$home/.ssh"; chown @{user}: "$home/.ssh"; fi
+        # ~/.ssh created by root only in a home that belongs to root and that nobody else can write to: the owner
+        # of a home could make it writable again and swap the new directory for a link before chown.
+        if [ ! -e "$home/.ssh" ] && [ ! -L "$home/.ssh" ] && [ -n "$(find "$home" -prune -user 0 ! -perm /022)" ]; then mkdir -m 700 "$home/.ssh"; chown -h @{user}: "$home/.ssh"; fi
         runuser -u @{user} -- sh -s -- "$home" @{user} @{line} @{blob} <<'ELIO'
         set -e
         home=$1 user=$2

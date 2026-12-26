@@ -1,4 +1,4 @@
-# DNS records read from a Technitium DNS Server (extension, phase 13.8):
+# DNS records read from a Technitium DNS Server (extension):
 # A, AAAA and CNAME, attached to the servers they point to.
 class CreateTechnitiumRecords < ActiveRecord::Migration[8.1]
   def change

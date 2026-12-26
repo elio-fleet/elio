@@ -16,8 +16,8 @@ class ScoreProvidersTest < ActionDispatch::IntegrationTest
     get settings_vulnerabilities_path
 
     assert_select "#score-providers li.score-provider", 5
-    assert_select "#score-providers li.score-provider:first-child[data-key=nvd]", text: /NVD \(NIST\).*note CVSS.*0 CVE notées.*HTTP 503/m
-    assert_select "li.score-provider[data-key=redhat]", text: /1 CVE notées\s+\(50 % du parc\)\s+· 1 pas encore demandée/
+    assert_select "#score-providers li.score-provider:first-child[data-key=nvd]", text: /NVD \(NIST\).*note CVSS.*0 CVE notée .*HTTP 503/m
+    assert_select "li.score-provider[data-key=redhat]", text: /1 CVE notée\s+\(50 % du parc\)\s+· 1 pas encore demandée/
     assert_select "li.score-provider[data-key=kev]", text: /exploitation/
     assert_select "li.score-provider[data-key=nvd] form[action=?]", test_settings_score_provider_path(provider("nvd"))
     assert_select "li.score-provider[data-key=nvd] button[disabled][aria-label='Monter NVD (NIST)']"

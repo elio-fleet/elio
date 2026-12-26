@@ -82,6 +82,14 @@ class ImageRegistry::ClientTest < ActiveSupport::TestCase
     assert_match "injoignable", assert_raises(ImageRegistry::Error) { ImageRegistry::Client.new.digest(reference("127.0.0.1:#{closed_port}")) }.message
   end
 
+  test "an answer without end is not read into memory" do
+    handler = ->(_method, _path, _headers) { http_response("200 OK", "x" * (ImageRegistry::Client::MAX_BODY + 1)) }
+    with_https_server(ImageRegistry::Client, handler: handler) do |host|
+      error = assert_raises(ImageRegistry::Error) { ImageRegistry::Client.new.details(reference(host, "acme/app")) }
+      assert_match "trop volumineuse", error.message
+    end
+  end
+
   test "reads when an image was built and its sources, from the amd64 image; the storage never gets the token" do
     seen = []
     config = { created: "2026-12-20T10:00:00.123Z", config: { Labels: { "org.opencontainers.image.source" => "https://github.com/acme/app" } } }

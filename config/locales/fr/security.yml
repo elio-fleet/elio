@@ -292,7 +292,6 @@ fr:
       vulnerabilities: Vulnérabilités
       including_fixable_html: dont %{fixable} corrigeables
       none: aucune
-      shared_from: même image analysée sur %{server}
       image: Aucune image.
       docker_inventory_yet: Pas encore d'inventaire Docker.
   docker:
@@ -436,8 +435,12 @@ fr:
         move_up: Monter %{provider_name}
         down: Descendre
         move_down: Descendre %{provider_name}
-        scored: notées
-        exploited: exploitées
+        scored:
+          one: notée
+          other: notées
+        exploited:
+          one: exploitée
+          other: exploitées
         epss: avec EPSS
         coverage: "(%{percent} % du parc)"
         never_asked:
@@ -553,6 +556,7 @@ fr:
       gray: Gris
   image_registry:
     client:
+      too_large: La réponse du registre est trop volumineuse.
       no_digest: Le registre ne donne pas d'empreinte
       tag_not_found: Tag introuvable sur le registre
       access_refused: Accès refusé par le registre (image privée ? identifiants dans Paramètres → Docker)

@@ -59,7 +59,7 @@
           <%= text_field_tag "public_key[name]", public_key.name, id: "#{dom_id(server, :add_key)}_name", required: true, placeholder: t(".alice"), class: "input mt-1 w-full" %>
         </div>
         <fieldset>
-          <legend class="label">Type</legend>
+          <legend class="label"><%= t("words.type") %></legend>
           <div class="mt-1.5 flex gap-4">
             <% PublicKey::KINDS.each do |value| %>
               <% label = PublicKey.kind_label(value) %>

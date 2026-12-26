@@ -8,7 +8,7 @@ All notable changes to Elio. The format follows [Keep a Changelog](https://keepa
 
 ### Upgrading from 0.5.0-beta
 
-- **50 migrations**, run on start as usual: back up the database first (`pg_dump`, see *Backups* in the README), since going back to 0.5.0-beta means restoring that backup. The health and the Docker state of every server are computed again on the first automation tick after the update.
+- **51 migrations**, run on start as usual: back up the database first (`pg_dump`, see *Backups* in the README), since going back to 0.5.0-beta means restoring that backup. The health and the Docker state of every server are computed again on the first automation tick after the update.
 - **Before updating, check `ELIO_ACTIVITY_RETENTION_DAYS`**, `ELIO_PARALLEL_LIMIT` and `SMTP_PORT`: a value that is not a whole number (`1y`) now stops Elio at start, with a message naming the variable (it was read as `0` before, keeping the activity log forever).
 - **Your automations keep their settings.** The inventories, the reachability check and the key scan are on by default for new installations only: if yours were never turned on, enable them in *Settings → Automations*, otherwise the packages, and so the vulnerabilities, are only read when you run an inventory by hand.
 - **Two servers with the same host, port and user**: the migration keeps them and skips the unique index, naming them in its output. Delete the duplicate, then run `bin/rails db:migrate:redo:primary VERSION=20261115100000` to add the index.
@@ -22,8 +22,8 @@ All notable changes to Elio. The format follows [Keep a Changelog](https://keepa
 
 #### Overview and health
 
-- **Since when**: each problem of a server, in *To do* on the overview and in *To handle* on the server page, shows when it started (read from the journal: unreachable, key refused, health and Docker alerts), with the exact date as tooltip.
-- **Exploited vulnerabilities on the overview**: the fixable CVEs that CISA lists as exploited (KEV) have a critical line of their own in *To do*, whatever their severity; those of the Docker images too, when the Docker alerts ask for them.
+- **Since when**: each problem of a server, in *To handle* on the overview and on the server page, shows when it started (read from the journal: unreachable, key refused, health and Docker alerts), with the exact date as tooltip.
+- **Exploited vulnerabilities on the overview**: the fixable CVEs that CISA lists as exploited (KEV) have a critical line of their own in *To handle*, whatever their severity; those of the Docker images too, when the Docker alerts ask for them.
 - **Vulnerabilities by CVE**: an EPSS column, which sorts the list from the most to the least likely to be exploited; the page of a CVE says in one sentence what the EPSS is.
 - **Overview**: each group unfolds to show its servers, the most serious first with the reason (unreachable, critical, to watch), and a link to the group in the server list.
 - **Overview**: the failed and partly failed runs of the last 24 hours, each linking to its run, with a link to every failed run in the journal.
@@ -266,13 +266,16 @@ All notable changes to Elio. The format follows [Keep a Changelog](https://keepa
 
 #### Overview and health
 
-- ***To do* on the overview** shows the 8 most serious items first; "See all" lists the others.
+- **The *To do* list of the overview is now named *To handle***, as on the server page. It shows the 8 most serious items first; "See all" lists the others.
 - **Vulnerability actions open the fix commands**: a server's vulnerability reason, and the fleet item when a single server is concerned, open its packages to update, each one with the command to copy.
 - The EPSS and CISA KEV files are downloaded again only when they changed.
 - The health check runs the apt simulation (pending updates) only when the package database or the package lists changed since the last one, or after 6 hours: it was the costly part of a check that runs every 15 minutes.
 - The health charts are averaged in the database (one point per 5 minutes over 24 hours), so the page stays light whatever the collection interval.
 - The health history older than 30 days is kept as one line per day (averages and maxima): a year of history takes far less room.
 - **Unreachable servers**: a server is declared unreachable (journal and notifications) after two failed checks in a row, not at the first lost connection. A server never seen answering (just added with a wrong port, address being changed) no longer logs "unreachable" or "back online"; its badge still shows the last check.
+- **Overview**: a server that does not answer is counted once, with the servers online, no longer among the critical ones too (figures and groups). The recent activity is shorter and comes after the groups.
+- Each problem opens the tab where it is handled: a reboot required opens the updates, a clock or a system no longer supported opens its card, whatever tab was read last.
+- The notes of a server and of its groups stay open on its overview and are folded on its other tabs.
 
 #### Servers
 
@@ -290,6 +293,7 @@ All notable changes to Elio. The format follows [Keep a Changelog](https://keepa
 - When the addresses of a server change, its DNS records, monitors and hosting resources are attached again within a minute or two, instead of at the next synchronization.
 - The tunnel interfaces that are off and have no address are no longer kept in the network inventory.
 - The journal of a server loads only the page shown, however old it is.
+- ***Commands run by Elio*** says what each command does in the language of the reader, and shows the command itself when you open it.
 
 #### Updates and vulnerabilities
 
@@ -306,7 +310,7 @@ All notable changes to Elio. The format follows [Keep a Changelog](https://keepa
 - The Docker disk usage (`docker system df`, slow on hosts with many images and volumes) is read every 6 hours instead of at every collection; the last figures are kept in between.
 - The images of the Docker page show their creation date and size, and sort by CVEs, age or size; an image no container uses names the servers that keep it.
 - Registries get fewer requests: the tags of a repository are read once per check, and a full version such as `1.27.3` is checked once a day instead of every 6 hours.
-- **An image is scanned once for the whole fleet**: the same image (same ID) on several servers is no longer scanned by Trivy or Grype on each of them; a fresh scan of another server is copied with its CVEs (noted "same image scanned on …" in the images of the server). Without a scanner, Elio matches an image again only after an update of the vulnerability feed of its system, not at every inventory.
+- Without a scanner, Elio matches an image again only after an update of the vulnerability feed of its system, not at every inventory.
 - *Settings → Docker*: the CVEs of the images have an alert severity of their own (the one of the servers by default), in place of a switch. A switch turned off becomes “Never”: these CVEs are then no longer notified either.
 - **Private Docker registries**: each registry has its own account, added, tested and deleted apart, instead of a text field to fill in again as a whole. The saved ones are kept.
 
@@ -388,11 +392,12 @@ All notable changes to Elio. The format follows [Keep a Changelog](https://keepa
 
 #### Overview and health
 
-- **Overview, *To do***: the fixable vulnerabilities were listed twice, once for the fleet ("110 serious fixable vulnerabilities" with its servers) and again on the line of each server, the same for the Docker images. They now appear once, for the fleet; a server's line shows its other reasons, if any.
+- **Overview, *To handle***: the fixable vulnerabilities were listed twice, once for the fleet ("110 serious fixable vulnerabilities" with its servers) and again on the line of each server, the same for the Docker images. They now appear once, for the fleet; a server's line shows its other reasons, if any.
 - The export entries of the "⋯" menus had lost their look.
 - The files a container runtime mounts from the host (`/etc/hosts`, `/etc/resolv.conf`…) are no longer listed as disks: inside a container, the "fullest disk" could be `/etc/hosts`.
 - **New problems on a server already to watch are notified**: a server to watch (or critical) that gains another reason — reboot required on top of a full disk, a second disk, a reason that becomes critical — logs a new “to watch” / “critical” event naming only the new problem (“New problem on “web”, still to watch: reboot required”). Before, nothing was logged until the state itself changed. A measure that moves (a disk from 91 to 92 %) is not a new problem; the same applies to the Docker state.
 - Ubuntu 26.10 is known, and the ends of support of Ubuntu 22.04 (31 May 2027) and 25.10 (9 July 2026) are the official ones.
+- **Repeated alerts**: fixing one of several problems no longer reports the remaining ones as new, and a problem whose count changes (failed services, unexpected ports) is not reported again. Another container, scheduled task or port with a problem is a new one, and is.
 
 #### Servers
 
@@ -401,6 +406,8 @@ All notable changes to Elio. The format follows [Keep a Changelog](https://keepa
 - **Fleet list: the table fits its card on a desktop screen.** At 1,400 px wide the last column (refresh and edit) was cut: the notes now take the room left and are shortened (the full text on hover), long addresses too, and the System column shows from 1,536 px.
 - The state of a running service was shown in French in the English interface.
 - The restart of an LXC or Docker container that shows its host's uptime is now seen, with its own start time.
+- A firewall written by `iptables-nft`, or an nftables chain with another name than `input`, is no longer shown as no firewall at all.
+- Handling many servers at once no longer runs out of database connections.
 
 #### Updates and vulnerabilities
 
@@ -409,6 +416,7 @@ All notable changes to Elio. The format follows [Keep a Changelog](https://keepa
 - Opening the CVEs of one package from the Vulnerabilities tab no longer switches the remembered view to "By CVE" for good: the package view stays the default until the toggle is used.
 - With Elio in English, a few CVEs in a row unknown to Red Hat or CVE.org stopped that provider for the whole run.
 - **CVEs of the Docker images on another release than the servers** (a Debian 12 image on a Debian 13 fleet): they waited for the next daily download of the feeds, then for a new Docker inventory (off by default), so they could stay unknown. The release of each image now triggers the download right after the inventory, and the images that waited for it are scanned again as soon as it arrives. A release the feed does not hold (an image older than the Debian tracker) is remembered, so it no longer triggers a download at every inventory.
+- An error on one release no longer stops the download of the feeds of the others, and an outdated feed is tried again every hour, not at every check.
 
 #### Docker
 
@@ -419,6 +427,9 @@ All notable changes to Elio. The format follows [Keep a Changelog](https://keepa
 
 - **A changed server fingerprint was reported as "SSH access lost: the server refuses Elio's key"** (critical notification), and a closed SSH port showed "Key refused". Only a refused key now marks the access as lost.
 - Trusting a new host key that the server no longer presented (or when the server did not answer) removed the old pin, so the next connection accepted any key. The old pin now stays and the server stays blocked.
+- Adding or removing a key on several servers goes on when one of them fails, and says which one.
+- A key line cut short in an `authorized_keys` file is told apart instead of breaking the page of the keys.
+- The rotation of Elio's key no longer waits for a server deleted meanwhile.
 
 #### Extensions
 
@@ -432,6 +443,8 @@ All notable changes to Elio. The format follows [Keep a Changelog](https://keepa
 
 - The result of an automation run ("8/8 servers inventoried") is now shown in the reader's language on the run page, not in the language of the installation.
 - The error of a job that crashed on a server was in French whatever the language.
+- **Runs that stayed "in progress"**: a run whose job was lost (a container restarted) is closed within minutes instead of three hours, and one run again no longer lists its servers twice.
+- **A daily automation keeps its hour**: it could drift a little later each day, and skip a day when the clocks change. One failing check no longer keeps the others from running.
 
 #### Notifications
 
@@ -445,6 +458,9 @@ All notable changes to Elio. The format follows [Keep a Changelog](https://keepa
 - The French placeholder of the ⌘K search read "key"; it now hints at what can be searched.
 - On a phone, the vulnerability settings no longer scroll sideways: the buttons go under the title when there is no room.
 - **English texts and formats**: the daily digest wrote its highlights with the French “ : ” and its CVE counts without thousands separators; the Uptime Kuma response times always used a decimal comma; the health chart tooltips over 7 and 30 days put the day before the month in English. Two error messages (custom score provider address, unreadable registry authentication) were only in French.
+- An action the role does not allow is explained in the language of the reader.
+- The page of a CVE, the packages, the keys left outside the fleet, the thresholds and the forms of the channels fit narrow screens and phones; the settings menu opens on the current page.
+- Keyboard and screen readers: the current view and filter are announced, a dangerous confirmation starts on *Cancel*, menus open upwards with the arrow key, and fields repeated in a list have no duplicate id.
 
 #### Installing and running Elio
 
@@ -455,7 +471,6 @@ All notable changes to Elio. The format follows [Keep a Changelog](https://keepa
 ### Security
 
 - A line of an `authorized_keys` file can no longer pass for a section of the output Elio parses when it reads every account.
-
 - Typing the right password again no longer resets the failed attempts of an account with two-factor authentication: wrong codes keep counting until a code is right, so the lock really limits the guesses of the code.
 - **Password reset rate limit per email too**: at most 5 requests per email within 10 minutes, whatever the IP, on top of the 5 per IP.
 - **Rotation of the database encryption key**: put the former key in `ACTIVE_RECORD_ENCRYPTION_PREVIOUS_PRIMARY_KEYS`, a new one in `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY`, then run `bin/rails elio:reencrypt` (procedure in the README, "Security" section).
@@ -464,6 +479,10 @@ All notable changes to Elio. The format follows [Keep a Changelog](https://keepa
 - Administrators see a notice, which they can hide, when Elio is reached over plain HTTP in production.
 - A test checks that the lists of users, extensions, servers and SSH keys never decrypt a secret.
 - **Ruby 3.4.13** (3.4.12 has a critical remote code execution vulnerability, CVE-2026-132825) and updates of the gems with a known vulnerability: puma, rack, websocket-driver, websocket-extensions, net-ssh, action_text-trix, addressable, crass, rubyzip, bootsnap, kamal and rdoc.
+- **What a server answers** is limited in size, cannot pass for a section of the output Elio parses, and the identifiers of its scans are checked. Each server scans its own images: a result is no longer copied from one server to another.
+- With root, the `.ssh` folder of another account is created as that account, or by root only where nobody else can write.
+- Checking a password or a two-factor code is also limited per user, the link of a password reset is never stored with the job that sends it, and giving an extension a new address asks for its secret again.
+- Only an administrator can forget the fingerprint of a server that changed.
 
 ## [0.5.0-beta] — 2026-11-14
 

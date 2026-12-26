@@ -59,9 +59,9 @@ class AttentionListTest < ActiveSupport::TestCase
     servers(:backup).update_columns(health_status: "warn", health_reasons: [ Inventory::HealthStatus.reason("warn", :reboot_required).to_h ])
 
     actions = list.items.to_h { |item| [ item.subject, [ item.action, item.path, item.servers ] ] }
-    assert_equal [ "Voir les disques", "/servers/#{servers(:web).id}#disks", [ [ "Web", "/servers/#{servers(:web).id}" ] ] ], actions["Web"]
+    assert_equal [ "Voir les disques", "/servers/#{servers(:web).id}?tab=overview#disks", [ [ "Web", "/servers/#{servers(:web).id}" ] ] ], actions["Web"]
     assert_equal [ "Voir les sondes", "/servers/#{servers(:db).id}?tab=monitors" ], actions["Database"].first(2)
-    assert_equal [ "Voir", "/servers/#{servers(:backup).id}" ], actions["Backup"].first(2)
+    assert_equal [ "Voir les mises à jour", "/servers/#{servers(:backup).id}?tab=packages" ], actions["Backup"].first(2)
   end
 
   test "by gravity, Docker included" do

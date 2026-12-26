@@ -168,7 +168,7 @@ Devise.setup do |config|
 
   # ==> Configuration for :rememberable
   # The time the user will be remembered without asking for credentials again.
-  # "Remember me" skips the 30-minute inactivity timeout: keep it short (AUDIT.md S19).
+  # "Remember me" skips the 30-minute inactivity timeout: keep it short.
   config.remember_for = 7.days
 
   # Invalidates all the remember me tokens when the user signs out.

@@ -1,4 +1,4 @@
-# Domain folders (AUDIT.md R1-R3): they only group files, they are not
+# Domain folders: they only group files, they are not
 # namespaces. Server stays Server (tables, routes, views, jobs waiting in the
 # queue unchanged), but app/models/fleet/server.rb sits with the rest of the
 # fleet. Folders that ARE namespaces (Inventory::, Settings::, Users::,

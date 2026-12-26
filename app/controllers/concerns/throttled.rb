@@ -1,5 +1,5 @@
 # Per-IP rate limits of the public pages (sign in, password reset,
-# invitation, first setup, 2FA): Rails' rate_limit, with a store that also
+# invitation, first setup, 2FA), and per user of the ones that check a password or a code: Rails' rate_limit, with a store that also
 # works where the cache keeps nothing (tests), and a French message.
 module Throttled
   extend ActiveSupport::Concern

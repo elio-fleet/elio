@@ -1,4 +1,4 @@
-# Every 15 minutes (config/recurring.yml): finishes the tasks whose job no
+# Every 5 minutes (config/recurring.yml): finishes the tasks whose job no
 # longer exists (StaleTasks), and reports the jobs failing in a loop
 # (FailingJobs). Only with Solid Queue, the only adapter whose
 # jobs can be looked up.

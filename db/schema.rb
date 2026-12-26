@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_320000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_330000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -76,9 +76,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_320000) do
     t.integer "critical_retention_days"
     t.integer "health_retention_days", default: 30, null: false
     t.jsonb "os_support_alerts", default: {}, null: false
-    t.text "fleet_note"
     t.jsonb "dns_known_addresses", default: [], null: false
     t.boolean "dns_alert_dangling", default: false, null: false
+    t.text "fleet_note"
     t.integer "parallel_servers"
     t.string "ufw_ipv6_ports"
     t.datetime "onboarding_hidden_at"
@@ -563,9 +563,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_320000) do
     t.datetime "vulnerabilities_checked_at"
     t.string "docker_status"
     t.jsonb "docker_reasons", default: [], null: false
+    t.string "expected_ports"
     t.integer "ping_failures", default: 0, null: false
     t.datetime "last_reachable_at"
-    t.string "expected_ports"
     t.string "expected_containers"
     t.jsonb "health_thresholds", default: {}, null: false
     t.string "vulnerabilities_basis"

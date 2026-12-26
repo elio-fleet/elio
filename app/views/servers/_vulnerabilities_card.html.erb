@@ -40,7 +40,7 @@
       <div class="vulnerability-view-toggle flex rounded-lg border border-line bg-surface p-0.5" role="group" aria-label="<%= t(".group") %>">
         <% [ [ "packages", t(".package"), :cube ], [ "cves", t(".cve"), :list_bullet ] ].each do |view, label, icon_name| %>
           <%= link_to server_path(server, request.query_parameters.except("page", "package", "sort").merge("tab" => "vulnerabilities", "view" => view)),
-                data: { view: view }, aria: { pressed: @vulnerability_view == view },
+                data: { view: view }, aria: { current: (@vulnerability_view == view ? "true" : nil) },
                 class: "inline-flex items-center gap-1 rounded-md px-2 py-1 #{@vulnerability_view == view ? "bg-subtle font-medium text-ink" : "text-ink-3 hover:text-ink"}" do %>
             <%= icon icon_name, class: "h-4 w-4" %><%= label %>
           <% end %>

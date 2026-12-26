@@ -17,7 +17,11 @@ default: &default
   encoding: unicode
   # For details on connection pooling, see Rails configuration guide
   # https://guides.rubyonrails.org/configuring.html#database-pooling
-  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  # A maximum, opened only when needed: the web threads (RAILS_MAX_THREADS),
+  # those of the jobs (3), and the servers handled at the same time (at most
+  # AppSetting::MAX_PARALLEL_SERVERS), each holding a connection for its lock
+  # while keys are written (Keys::WriteSession).
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS", 5).to_i + 3 + [ 20, ENV.fetch("ELIO_PARALLEL_LIMIT", 0).to_i ].max %>
 
 
 development:

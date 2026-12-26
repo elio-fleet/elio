@@ -28,7 +28,7 @@
   <div data-kind-fields-target="field" data-kinds="json">
     <%= f.label :json_path, t(".json_path_score"), class: "label" %>
     <%= setting_error(provider, :json_path) %>
-    <%= f.text_field :json_path, value: provider.setting("json_path"), class: "input font-mono text-xs", placeholder: "cvss3.cvss3_base_score  ou  metrics.0.cvssV3_1.baseScore" %>
+    <%= f.text_field :json_path, value: provider.setting("json_path"), class: "input font-mono text-xs", placeholder: "cvss3.cvss3_base_score, metrics.0.cvssV3_1.baseScore" %>
   </div>
   <div data-kind-fields-target="field" data-kinds="html" class="grid gap-4 sm:grid-cols-2">
     <div>

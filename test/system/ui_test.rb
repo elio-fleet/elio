@@ -111,7 +111,7 @@ class UiTest < ApplicationSystemTestCase
       find("input[type=search]").send_keys(:enter)
     end
     assert_current_path vulnerability_path("CVE-2024-9143")
-    assert_selector "h2", text: "CVE-2024-9143"
+    assert_selector "h1", text: "CVE-2024-9143"
   end
 
   test "quick search runs a server's inventory and lists the entries opened lately first" do

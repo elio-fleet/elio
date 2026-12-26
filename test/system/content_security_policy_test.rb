@@ -1,6 +1,6 @@
 require "application_system_test_case"
 
-# AUDIT.md S1: the pages work under the Content Security Policy, without any
+# The pages work under the Content Security Policy, without any
 # violation reported by the browser (scripts, Turbo's progress bar, theme).
 class ContentSecurityPolicyTest < ApplicationSystemTestCase
   include Devise::Test::IntegrationHelpers

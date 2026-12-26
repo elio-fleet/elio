@@ -149,9 +149,12 @@ class ServersController < ApplicationController
   # Removes the server from Elio only: keys installed on the machine stay.
   def destroy
     active_temporary_accesses = @server.temporary_accesses.active.count
+    # A changed host key is accepted by an administrator only: deleting the
+    # server and adding it again is no way around it.
+    keep_host_key = !can?(:administer) && @server.host_key_mismatch?
     @server.destroy!
     still_used = Server.exists?(host: @server.host, port: @server.port)
-    Ssh::KnownHosts.forget(@server.host, @server.port) unless still_used
+    Ssh::KnownHosts.forget(@server.host, @server.port) unless still_used || keep_host_key
     Activity.record!(:server_deleted, server_name: @server.name, address: "#{@server.username}@#{@server.host}:#{@server.port}",
                                       active_temporary_accesses: active_temporary_accesses)
 

@@ -23,6 +23,8 @@ require "shellwords"
 # installed: only a reboot is left), :image (pull the image again and
 # recreate its containers), :none (no fix yet).
 class Vulnerabilities::FixCommands
+  DOCKER_DATA = "/var/lib/docker/"
+
   Plan = Data.define(:image, :state, :commands, :packages, :reboot, :containers) do
     def host? = image.nil?
     def fixable? = state != :none
@@ -120,7 +122,12 @@ class Vulnerabilities::FixCommands
     "cd #{directory.shellescape} && #{root("docker compose pull #{services}")} && #{root("docker compose up -d #{services}")}"
   end
 
-  def compose?(container) = container["working_dir"].present? && container["service"].present?
+  # An image can carry the labels of a Compose project itself: a directory in
+  # Docker's own data (a volume its container writes to) is never suggested.
+  def compose?(container)
+    directory = container["working_dir"].to_s
+    container["service"].present? && directory.start_with?("/") && !Pathname(directory).cleanpath.to_s.start_with?(DOCKER_DATA)
+  end
 
   # The system packages, one step per severity (that of the most serious
   # CVE each update fixes); refreshing the package lists comes first.

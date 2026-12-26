@@ -12,7 +12,7 @@ class GroupOverviewTest < ActiveSupport::TestCase
 
     production, staging = overview.rows
     assert_equal [ servers(:db), servers(:web), servers(:backup) ], production.servers
-    assert_equal [ 1, 1 ], [ production.critical, production.to_watch ]
+    assert_equal [ 1, 0, 1 ], [ production.unreachable, production.critical, production.to_watch ]
     assert_empty staging.servers
     assert_equal [ 0, 0 ], [ staging.critical, staging.to_watch ]
     assert overview.any?

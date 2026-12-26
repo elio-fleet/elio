@@ -58,7 +58,7 @@
                   <div class="image-update-server" data-server="<%= server.name %>" data-controller="clipboard">
                     <p class="text-xs font-medium text-ink-2"><%= server.name %></p>
                     <div class="mt-1 flex items-start gap-2">
-                      <pre data-clipboard-target="source" class="fix-commands min-w-0 flex-1 overflow-x-auto rounded-md bg-neutral-950 px-3 py-2 font-mono text-xs text-neutral-100"><%= commands.join("\n") %></pre>
+                      <pre data-clipboard-target="source" class="fix-commands min-w-0 flex-1 overflow-x-auto command-block"><%= commands.join("\n") %></pre>
                       <%= render "settings/copy_button" %>
                     </div>
                   </div>

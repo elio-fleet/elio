@@ -30,13 +30,13 @@ module Vulnerabilities::Update
       feed.update!(matching: true)
       fingerprints = fingerprints(source)
     end
-    validators = {}
+    validators, error = {}, nil
     if path
       covered = reader.respond_to?(:archive_releases) ? reader.archive_releases(path) : nil
       remember.call
       import(reader, source, path, covered ? releases & covered : releases)
     else
-      validators = download(reader, source, feed, releases, remember)
+      validators, error = download(reader, source, feed, releases, remember)
     end
     remember.call if Vulnerability.where(source: source).where.not(release: releases).exists?
     Vulnerability.where(source: source).where.not(release: releases).delete_all
@@ -48,6 +48,8 @@ module Vulnerabilities::Update
     Vulnerabilities::Matcher.call_all(interrupted ? held.to_h { |release| [ [ source, release ], :all ] } : changes(source, fingerprints, held - before))
     feed.update!(matching: false)
     Vulnerabilities.rescan_images(source, held - before) if (held - before).any?
+    raise error if error # the other releases are up to date
+
     I18n.t("vulnerabilities.update.done", label: feed.label, count: count, releases_join: (feed.releases.join(", ")))
   rescue Vulnerabilities::Error => e
     feed&.update!(failed_at: Time.current, last_error: e.message)
@@ -57,10 +59,15 @@ module Vulnerabilities::Update
   # One download per file (Debian: one for every release, Ubuntu: one per
   # release), conditional when the feed already holds all its releases from
   # a download (not after an import by hand: its file may be older): a file
-  # that has not changed keeps its entries. Returns the validators to keep.
+  # that has not changed keeps its entries. A release that cannot be downloaded
+  # keeps its entries and does not stop the others. Returns the validators to
+  # keep, and the error to report once the others are done: none for releases
+  # the feed does not have (404), unless it has none of them.
   def self.download(reader, source, feed, releases, remember)
     known = Array(feed.releases) + Array(feed.unavailable_releases)
-    releases.group_by { |release| reader.url(release) }.to_h do |url, url_releases|
+    failures = []
+    files = releases.group_by { |release| reader.url(release) }
+    validators = files.to_h do |url, url_releases|
       previous = feed.origin == "download" && (url_releases - known).empty? ? feed.download_validators[url] : nil
       received = Vulnerabilities::Download.open(url, validators: previous) do |file, answer|
         remember.call
@@ -68,7 +75,13 @@ module Vulnerabilities::Update
         answer
       end
       [ url, received == :not_modified ? previous : received ]
+    rescue Vulnerabilities::Error => e
+      failures << e
+      [ url, nil ]
     end.compact_blank
+    raise failures.first if failures.size == files.size
+
+    [ validators, failures.find { |failure| !failure.is_a?(Vulnerabilities::NotFound) } ]
   end
 
   # The Last-Modified of the oldest of the files downloaded.

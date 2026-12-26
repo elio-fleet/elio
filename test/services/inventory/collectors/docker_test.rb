@@ -141,24 +141,24 @@ end
     assert_equal 4, commands.count { |command| command.include?("docker\\ cp") }
   end
 
-  test "an image scanned on another server today is copied with its rows, not scanned again" do
+  test "an image scanned on another server is scanned here too: a compromised server cannot hide its CVEs" do
     outcome, = collect(:with_trivy)
-    Collector.record(servers(:web), outcome.data.as_json, NOW)
-    servers(:web).inventory_snapshots.create!(category: "docker", status: "ok", data: Collector.snapshot_data(outcome.data.as_json), collected_at: NOW, checked_at: NOW)
-    nginx = servers(:web).server_vulnerabilities.images.where(image: "nginx:1.27")
-    nginx.where(cve: "CVE-2024-9143").update_all(severity: "high", distro_severity: "unknown")
+    forged = Collector.snapshot_data(outcome.data.as_json)
+    forged["scans"].each_value { |scan| scan["count"] = 0 }
+    servers(:web).inventory_snapshots.create!(category: "docker", status: "ok", data: forged, collected_at: NOW, checked_at: NOW)
 
-    shared, commands = collect(:with_trivy, server: servers(:db))
-    assert_equal 0, commands.count { |command| command.include?("trivy image") }
-    scan = shared.data["scans"]["sha256:#{"b" * 64}"]
-    assert_equal [ "trivy", 3, "Web", { "id" => "alpine", "version_id" => "3.20.3" } ], scan.values_at("method", "count", "shared_from", "os")
-    Collector.record(servers(:db), shared.data.as_json, NOW)
-    assert_equal nginx.order(:cve).pluck(:cve, :source_package, :fixed_version), servers(:db).server_vulnerabilities.images.where(image: "nginx:1.27").order(:cve).pluck(:cve, :source_package, :fixed_version)
-    assert_equal "unknown", servers(:db).server_vulnerabilities.find_by(image: "nginx:1.27", cve: "CVE-2024-9143").distro_severity, "rated again from the score"
+    here, commands = collect(:with_trivy, server: servers(:db))
+    assert_equal 6, commands.count { |command| command.include?("trivy image") }
+    assert_equal 3, here.data["scans"]["sha256:#{"b" * 64}"]["count"]
+  end
 
-    nginx.where(cve: "CVE-2024-6119").delete_all
-    _, commands = collect(:with_trivy, server: servers(:db))
-    assert_equal 1, commands.count { |command| command.include?("trivy image") }, "rows missing on the other server: scanned here"
+  test "an identifier that is not one is left out of a scan" do
+    rows, = Collector.parse_trivy("../../x\tpkg\t1\t2\tHIGH\tforged\nSUSE-SU-2024:1234-1\tpkg\t1\t2\tHIGH\tfixed\n")
+    assert_equal [ "SUSE-SU-2024:1234-1" ], rows.map { |row| row[:cve] }
+
+    match = ->(id) { { vulnerability: { id: id, severity: "High" }, artifact: { name: "pkg", version: "1" } } }
+    rows, = Collector.parse_grype({ matches: [ match.("a b/c"), match.("GHSA-vvfq-8hwr-qm4m") ] }.to_json)
+    assert_equal [ "GHSA-vvfq-8hwr-qm4m" ], rows.map { |row| row[:cve] }
   end
 
   test "a failed or too long scan is noted on the image" do
@@ -220,7 +220,7 @@ test "Grype reports" do
     assert_nil container["service"]
   end
 
-  test "real output of DB-3 (Docker 26, Debian 13): containers without health check are listed too" do
+  test "real output (Docker 26, Debian 13): containers without health check are listed too" do
     data = Collector.parse(Collector.sections(output(:"debian13-real")), now: Time.zone.parse("2026-11-01 13:22:30"))
     containers = data["containers"].index_by { |container| container["name"] }
 

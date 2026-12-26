@@ -78,14 +78,14 @@
       <span class="text-xs text-ink-3"><%= t("count.packages", count: @pager.total) %></span>
     </div>
     <% if @security.any? %>
-      <table class="table-dense">
+      <table class="table-dense table-cards" data-controller="table-cards">
         <thead><tr><th class="pl-4"><%= t(".package") %></th><th><%= t(".available_version") %></th><th class="pr-4"><%= t(".servers_concerned") %></th></tr></thead>
         <tbody>
           <% @security.each do |name, packages| %>
             <tr class="security-update">
               <td class="pl-4 font-medium">
                 <%= link_to name, packages_path(q: name), class: "hover:text-accent hover:underline" %>
-                <% if packages.any?(&:reboot?) %><span class="reboot-needed badge ml-1 bg-warn-soft text-warn-ink"><%= t(".reboot") %></span><% end %>
+                <% if packages.any?(&:reboot?) %><%= status_badge :warn, t(".reboot"), icon: :arrow_path, class: "reboot-needed ml-1" %><% end %>
               </td>
               <td class="font-mono text-xs text-ink-2"><%= packages.map(&:available_version).uniq.join(", ") %></td>
               <td class="pr-4">

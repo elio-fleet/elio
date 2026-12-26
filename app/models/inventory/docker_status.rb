@@ -54,7 +54,7 @@ class Inventory::DockerStatus
   end
 
   # One container by its name, several by their count and their first names
-  # (`containers`, a detail: the same problem when one more fails).
+  # (`containers`; all of them in `names_all`, to tell a new one).
   def grouped(names, state)
     names = @muted.names("container_#{state}", names)
     return if names.empty?

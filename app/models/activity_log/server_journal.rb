@@ -8,7 +8,7 @@
 class ServerJournal
   FILTERS = %w[notes events access deployments].freeze
   # Keys given, extended, expired or removed, and those seen or lost on the server.
-  ACCESS_KINDS = (Activity.kinds_where { |kind| kind.category == :keys } + %w[unknown_key_detected key_disappeared ssh_access_lost]).freeze
+  ACCESS_KINDS = (Activity.kinds_where { |kind| kind.category == :keys } + %w[unknown_key_detected unknown_root_key_detected key_disappeared ssh_access_lost]).freeze
   DEPLOYMENT_KINDS = %w[coolify_deployed coolify_deploy_failed].freeze
 
   attr_reader :server, :filter, :search

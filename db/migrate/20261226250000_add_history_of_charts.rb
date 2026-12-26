@@ -1,3 +1,4 @@
+# History of the health charts and of the probes kept longer: one row a day once the detail is too old.
 class AddHistoryOfCharts < ActiveRecord::Migration[8.1]
   def change
     # A day older than the detailed history is kept as one row: its averages

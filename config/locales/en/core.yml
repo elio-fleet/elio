@@ -317,6 +317,9 @@ en:
     keys: keys
     containers: containers
   words:
+    type: Type
+    ttl: TTL
+    image: Image
     source: Source
     none: none
     'yes': 'yes'

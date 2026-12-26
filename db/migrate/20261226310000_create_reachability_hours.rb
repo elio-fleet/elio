@@ -1,3 +1,4 @@
+# Availability of the SSH port of each server: checks made and answered, hour by hour.
 class CreateReachabilityHours < ActiveRecord::Migration[8.1]
   def change
     create_table :reachability_hours do |t|

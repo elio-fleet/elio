@@ -113,6 +113,8 @@ export default class extends Controller {
     const { searchUrl } = this.dialogTarget.dataset
     if (!searchUrl || query.length < 2 || query === this.remoteQuery) return
 
+    this.searching = true
+    this.emptyTarget.hidden = true
     this.searchTimer = setTimeout(async () => {
       this.searchRequest = new AbortController()
       try {
@@ -121,6 +123,7 @@ export default class extends Controller {
         const { results } = await response.json()
         this.remote = results
         this.remoteQuery = query
+        this.searching = false
         // The entry chosen stays chosen, but a "search …" fallback gives way to the first result.
         const selected = this.matches[this.selected]
         this.matches = this.build(query)
@@ -128,12 +131,20 @@ export default class extends Controller {
         this.selected = Math.max(kept, 0)
         this.render()
       } catch (error) {
-        if (error.name !== "AbortError") throw error
+        if (error.name === "AbortError") return
+        throw error
+      } finally {
+        // Refused or failed: what is listed is all there is.
+        if (this.searching && this.inputTarget.value.trim() === query) {
+          this.searching = false
+          this.render()
+        }
       }
     }, SEARCH_DELAY)
   }
 
   cancelSearch() {
+    this.searching = false
     clearTimeout(this.searchTimer)
     this.searchRequest?.abort()
   }
@@ -201,7 +212,8 @@ export default class extends Controller {
 
   render() {
     this.resultsTarget.replaceChildren()
-    this.emptyTarget.hidden = this.matches.some((item) => !item.search)
+    // "No result" only once the server has answered.
+    this.emptyTarget.hidden = this.searching || this.matches.some((item) => !item.search)
     let group = null
 
     this.matches.forEach((item, index) => {
@@ -225,7 +237,7 @@ export default class extends Controller {
       option.append(label)
       if (item.hint) {
         const hint = document.createElement("span")
-        hint.className = "truncate font-mono text-xs opacity-70"
+        hint.className = "truncate font-mono text-xs"
         hint.textContent = item.hint
         option.append(hint)
       }

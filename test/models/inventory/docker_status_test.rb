@@ -41,11 +41,17 @@ class Inventory::DockerStatusTest < ActiveSupport::TestCase
     assert_equal 2, evaluate(starting).reasons.size, "boot time unknown (collected before Elio read it)"
   end
 
-  test "one more container with the same problem is not a new problem" do
-    previous = [ Inventory::HealthStatus.reason("crit", :containers_unhealthy, count: 2, containers: %w[a b]).to_h ]
-    current = [ Inventory::HealthStatus.reason("crit", :containers_unhealthy, count: 3, containers: %w[a b c]).to_h ]
+  test "a container that recovers is not a new problem, another one that fails is" do
+    reasons = ->(*names) { evaluate(names.map { |name| container(name, health: "unhealthy") }).reasons.map(&:to_h).as_json }
+    news = ->(previous, current) { Inventory::HealthStatus.new_reasons(previous, current).map { |reason| Inventory::HealthStatus.text(reason) } }
 
-    assert_empty Inventory::HealthStatus.new_reasons(previous, current)
+    assert_empty news.(reasons.("a", "b"), reasons.("a"))
+    assert_empty news.(reasons.("a", "b", "c"), reasons.("b", "c"))
+    assert_equal [ "2 conteneurs en mauvaise santé : a, c" ], news.(reasons.("a"), reasons.("a", "c"))
+    assert_equal [ "Conteneur c en mauvaise santé" ], news.(reasons.("a", "b"), reasons.("c"))
+
+    unnamed = [ { "tone" => "crit", "key" => "health.containers_unhealthy", "params" => { "count" => 2 } } ]
+    assert_empty news.(unnamed, reasons.("a")), "stored before they were named: not a new problem"
   end
 
   test "a reason about several containers stored before they were named is still readable" do

@@ -1,6 +1,6 @@
 require "test_helper"
 
-# AUDIT.md S21: a compromised server controls what its commands print (unit
+# A compromised server controls what its commands print (unit
 # names, processes, host name…). Whatever it sends is shown as text, never
 # interpreted as HTML, in the pages and the activity log.
 class HostileServerOutputTest < ActionDispatch::IntegrationTest

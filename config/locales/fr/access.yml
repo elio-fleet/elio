@@ -95,7 +95,7 @@ fr:
       intro: 'Les clés trouvées sur les serveurs qui ne correspondent à aucune clé du trousseau : ajoutez celles que vous connaissez, retirez les autres de leurs serveurs.'
       'on': 'Sur :'
       none: Toutes les clés trouvées sur les serveurs sont dans le trousseau.
-      not_scanned: 'Aucune clé lue pour l''instant : scannez les clés du parc (Parc → Actions).'
+      not_scanned: 'Aucune clé lue pour l''instant : scannez les clés du parc (Vue d''ensemble → menu ⋯ → Scanner les clés).'
       first_seen: 'Signalée '
       root_hint: Sur un compte root
       add_named: Ajouter au trousseau sous le nom « %{name} »
@@ -305,6 +305,7 @@ fr:
       present: déjà présente
       removed: retirée
       absent: déjà absente
+      internal_error: "erreur interne (%{class})"
   ssh:
     diagnosis:
       steps:
@@ -356,6 +357,8 @@ fr:
       host_key_details: La clé d'hôte de %{host} a changé (%{fingerprint}). Connexion refusée.
       connection_details: 'Impossible de se connecter à %{host}:%{port} (%{class}: %{message})'
       session_closed: La session a été fermée après un délai dépassé.
+      output_too_large_title: Sortie trop volumineuse
+      output_too_large: "La commande a trop écrit sur %{host}, elle a été arrêtée : %{command}"
       command_timeout: 'La commande n''a pas répondu en %{timeout} s sur %{host} : %{truncate}'
   public_key_accesses_controller:
     choose_server: Choisissez au moins un serveur.
@@ -488,7 +491,7 @@ fr:
       connect_timeout_label: "Délai de connexion (2 à 60 s)"
       connect_timeout_default: "Vide : 3 s pour le port, 5 s par étape, 10 s pour la connexion"
       expected_time_zone: "Fuseau horaire des serveurs"
-      expected_time_zone_hint: "Un serveur sur un autre fuseau le dit dans sa carte Système : ses journaux et ses tâches planifiées ne sont alors pas à l'heure attendue. Aucune alerte, aucun effet sur la santé."
+      expected_time_zone_hint: "Un serveur sur un autre fuseau le dit dans sa carte Machine : ses journaux et ses tâches planifiées ne sont alors pas à l'heure attendue. Aucune alerte, aucun effet sur la santé."
       expected_time_zone_label: "Fuseau attendu"
       expected_time_zone_none: "Ne pas comparer"
       thresholds_help: "Un groupe ou un serveur peut avoir ses propres seuils, plus stricts ou plus souples (dans sa modification). La charge et la mémoire ne comptent qu'une fois au-delà de leur seuil depuis le nombre de minutes indiqué (0 : tout de suite), pour qu'un pic bref ne déclenche rien."
@@ -537,7 +540,7 @@ fr:
       only_if_key_compromised: 'En cas de compromission seulement : régénérer coupe immédiatement l''accès à tous les serveurs jusqu''à ce que la nouvelle clé publique y soit ajoutée à la main.'
       ssh_key_has_been: Aucune clé SSH n'a encore été générée.
       health_thresholds: Seuils de santé
-      beyond_them_server_watch: au-delà, un serveur est « à surveiller » ou « critique »
+      beyond_them_server_watch: Au-delà, un serveur est « à surveiller » ou « critique »
       also_watch_reboot_required: 'Sont aussi « à surveiller » : redémarrage requis, service en échec, horloge non synchronisée, listes de paquets pas actualisées depuis 30 jours, système plus supporté.'
       rotation_confirm:
         one: Une nouvelle clé Elio va remplacer l'actuelle sur le serveur, sans coupure. Les serveurs injoignables pourront être relancés ensuite.

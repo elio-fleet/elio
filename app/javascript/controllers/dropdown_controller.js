@@ -70,7 +70,7 @@ export default class extends Controller {
       case "ArrowUp":
         event.preventDefault()
         this.element.open = true
-        items[(index - 1 + items.length) % items.length]?.focus()
+        items[index < 0 ? items.length - 1 : (index - 1 + items.length) % items.length]?.focus()
         break
       case "Home":
       case "End":

@@ -1,12 +1,14 @@
-<%# System of a server in the fleet list: name, and a warning when its support ends soon or has ended. %>
+<%# System of a server in the fleet list: name, and a warning when its support ends soon or has ended. compact: the warning as an icon, its text in the title. %>
 <% if server.os_name %>
   <% eol = Inventory::EndOfLife.status(server.os_id, server.os_version) %>
   <span class="<%= eol.ended? ? "text-crit-ink" : eol.soon? ? "text-warn-ink" : "text-ink-2" %>"
         title="<%= [ server.os_name, (t(".end_support", date: (l(eol.date, format: :long))) if eol.known?) ].compact.join(" — ") %>"><%= short_os_name(server.os_name) %></span>
   <% if eol.ended? %>
-    <%= status_badge :crit, t(".longer_supported"), class: "ml-1" %>
+    <% if local_assigns[:compact] %><%= icon :x_mark, class: "os-support ml-1 inline h-3.5 w-3.5 text-crit-ink" %><span class="sr-only"><%= t(".longer_supported") %></span>
+    <% else %><%= status_badge :crit, t(".longer_supported"), class: "ml-1" %><% end %>
   <% elsif eol.soon? %>
-    <%= status_badge :warn, t(".end_support_soon"), class: "ml-1" %>
+    <% if local_assigns[:compact] %><%= icon :exclamation_triangle, class: "os-support ml-1 inline h-3.5 w-3.5 text-warn-ink" %><span class="sr-only"><%= t(".end_support_soon") %></span>
+    <% else %><%= status_badge :warn, t(".end_support_soon"), class: "ml-1" %><% end %>
   <% end %>
 <% else %>
   <span class="text-ink-3" title="<%= t(".inventory_yet") %>">—</span>

@@ -65,7 +65,7 @@ class TasksControllerTest < ActionDispatch::IntegrationTest
     sign_in users(:one)
     get tasks_path
     assert_select "[data-controller=auto-refresh]", 0
-    assert_select "section", text: /Aucune tâche/
+    assert_select "section", text: /Aucune exécution/
   end
 
   test "paginates" do

@@ -292,7 +292,6 @@ en:
       vulnerabilities: Vulnerabilities
       including_fixable_html: including %{fixable} fixable
       none: none
-      shared_from: same image scanned on %{server}
       image: No image.
       docker_inventory_yet: No Docker inventory yet.
   docker:
@@ -436,8 +435,12 @@ en:
         move_up: Move %{provider_name} up
         down: Down
         move_down: Move %{provider_name} down
-        scored: scored
-        exploited: exploited
+        scored:
+          one: scored
+          other: scored
+        exploited:
+          one: exploited
+          other: exploited
         epss: with EPSS
         coverage: "(%{percent}% of the fleet)"
         never_asked:
@@ -553,6 +556,7 @@ en:
       gray: Gray
   image_registry:
     client:
+      too_large: The answer of the registry is too large.
       no_digest: The registry gives no digest
       tag_not_found: Tag not found on the registry
       access_refused: Access refused by the registry (private image? credentials in Settings → Docker)

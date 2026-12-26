@@ -21,6 +21,10 @@ module Ssh::Commands
 
   Command = Data.define(:key, :description, :writes, :run_as, :timeout, :shell, :low_priority, :variants) do
     def root? = run_as == "root"
+
+    # In the reader's language (config/locales/*/commands.yml).
+    def text = I18n.t("ssh_commands.#{key}", default: description)
+
     def writes? = writes == true
     def distro_specific? = variants.keys != [ "default" ]
     def role = key.split(".", 2).first

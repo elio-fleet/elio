@@ -28,6 +28,17 @@ class Keys::BulkAccessTest < ActiveSupport::TestCase
     assert AccountSnapshot.exists?(server: servers(:web), unix_user: "deploy")
   end
 
+  test "an unexpected error on a server is its own outcome, the others are still told" do
+    granter = ->(server, *, **) { server.name == "Web" ? raise(ActiveRecord::ConnectionTimeoutError, "pool") : grant_result(:added) }
+    results = stub_method(Keys::AccessGrant, :call, granter) { Keys::BulkAccess.grant([ public_keys(:alice) ], [ servers(:backup), servers(:web) ]) }
+    assert_equal [ "ajoutée", "erreur interne (ActiveRecord::ConnectionTimeoutError)" ], results.map(&:message)
+    assert_equal [ false, true ], results.map(&:error?)
+  end
+
+  test "the database pool holds a connection for every server handled at the same time" do
+    assert_operator ActiveRecord::Base.connection_pool.size, :>, AppSetting::MAX_PARALLEL_SERVERS + ENV.fetch("RAILS_MAX_THREADS", 5).to_i
+  end
+
   test "a failed grant is an error and does not refresh the snapshot" do
     results = stub_method(Keys::AccessGrant, :call, grant_result(:error)) do
       Keys::BulkAccess.grant([ public_keys(:alice) ], [ servers(:web) ])

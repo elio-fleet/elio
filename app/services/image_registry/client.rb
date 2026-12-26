@@ -15,6 +15,8 @@ class ImageRegistry::Client
   TAG_PAGES = 10
   TAGS_PER_PAGE = 1000
   REDIRECTS = 3
+  # Of an answer: a registry named by an image of a server is not trusted.
+  MAX_BODY = 5.megabytes
   SOURCE = "org.opencontainers.image.source"
   # Reproducible builds date their images from 1970 or so: not a date.
   FIRST_IMAGE = Time.utc(2013)
@@ -145,7 +147,21 @@ class ImageRegistry::Client
   def get(uri, authorization, accept: "application/json")
     request = Net::HTTP::Get.new(uri, "Accept" => accept, "User-Agent" => "Elio")
     request["Authorization"] = authorization if authorization
-    http(uri) { |connection| connection.request(request) }
+    fetch(uri, request)
+  end
+
+  # The answer with its body, read up to MAX_BODY.
+  def fetch(uri, request)
+    http(uri) do |connection|
+      connection.request(request) do |response|
+        body = String.new(encoding: Encoding::BINARY)
+        response.read_body do |chunk|
+          body << chunk
+          raise ImageRegistry::Error, I18n.t("image_registry.client.too_large") if body.bytesize > MAX_BODY
+        end
+        response.body = body
+      end
+    end
   end
 
   def authorization(reference) = @tokens[[ reference.registry, reference.repository ]]
@@ -167,7 +183,7 @@ class ImageRegistry::Client
     realm.query = URI.encode_www_form({ service: fields["service"], scope: fields["scope"] || (reference.repository && "repository:#{reference.repository}:pull") }.compact)
     request = Net::HTTP::Get.new(realm, "User-Agent" => "Elio")
     request.basic_auth(user, password) if user
-    response = http(realm) { |connection| connection.request(request) }
+    response = fetch(realm, request)
     raise ImageRegistry::Error, I18n.t("image_registry.client.token_refused", code: response.code) unless response.is_a?(Net::HTTPSuccess)
 
     token = JSON.parse(response.body).then { |body| body["token"] || body["access_token"] }
