@@ -71,7 +71,7 @@ class Integrations::Coolify::Sync
 
   # [server, how] or nil: by address (the IP Coolify connects to), by host
   # name or name in Elio, and the server hosting Coolify by the instance's
-  # host name (Coolify calls it "localhost" / host.docker.internal).
+  # address, an IP or a host name (Coolify calls it "localhost" / host.docker.internal).
   def match(directory, record)
     ip = record.data["ip"]
     found = directory.by_address(ip)
@@ -83,7 +83,7 @@ class Integrations::Coolify::Sync
     end
     return unless record.data["coolify_host"]
 
-    server = directory.by_host(instance_host)
+    server = directory.at(instance_host)
     [ server, "instance" ] if server
   end
 
