@@ -416,7 +416,12 @@ fr:
     add_key: Ajouter une clé au trousseau
     add_key_text: La clé publique d'un membre de l'équipe ou d'un serveur.
   attention_list:
+    elio_key: "Clé SSH d'Elio"
+    key_rotation:
+      one: "utilisée depuis %{count} mois : à remplacer"
+      other: "utilisée depuis %{count} mois : à remplacer"
     actions:
+      rotate_key: "Remplacer la clé"
       probes: Voir les sondes
       dns: Voir le DNS
       hosting: Voir l'hébergement

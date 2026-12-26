@@ -156,6 +156,15 @@ en:
         one: "%{count} account with a login shell and no key"
         other: "%{count} accounts with a login shell and no key"
       dormant_hint: No authorized_keys file. Check they are still needed; they may still log in with a password if the server allows it.
+      sshd_title: "SSH logins"
+      sshd_warning: "A password can open this server, whatever the keys below. “Prompt to harden SSH”, on this tab, helps to turn passwords off without losing the access. General settings of sshd: a Match block may say otherwise."
+      sshd_fine: "Only a key opens this server. General settings of sshd: a Match block may say otherwise."
+      sshd_points:
+        passwords: "Passwords accepted"
+        no_passwords: "Keys only"
+        no_root: "No root login"
+        root_with_key: "root with a key only"
+        root_with_password: "root with a password"
     options:
       from: from %{from}
       command: forced command

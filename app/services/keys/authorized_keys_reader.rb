@@ -35,8 +35,10 @@ class Keys::AuthorizedKeysReader
   # then, when Elio has root, the other accounts with a login shell and an
   # authorized_keys file (root first). `privileged` false: only the login one.
   # `dormant`: the accounts with a login shell but no key file at all (root only).
-  All = Data.define(:accounts, :privileged, :dormant, :error_title, :error_details, :reason) do
-    def initialize(accounts:, privileged:, dormant: [], error_title: nil, error_details: nil, reason: nil) = super
+  # `sshd`: { "permitrootlogin" => "yes", … }, what sshd accepts besides keys
+  # (Ssh::LoginReview), empty without root or when sshd -T does not answer.
+  All = Data.define(:accounts, :privileged, :dormant, :sshd, :error_title, :error_details, :reason) do
+    def initialize(accounts:, privileged:, dormant: [], sshd: {}, error_title: nil, error_details: nil, reason: nil) = super
     def success? = error_title.nil?
     def keys = accounts.flat_map(&:keys)
     def login = accounts.first
@@ -46,21 +48,22 @@ class Keys::AuthorizedKeysReader
   # `ssh`: an open connection to read on (after a change, see Keys::ServerKeysChange).
   def self.call_all(server, ssh: nil, **connection_options)
     login = AuthorizedKeysAccount.login(server)
-    accounts, privileged, dormant = ssh ? read_all(ssh, login) : Ssh::Connection.open(server, **connection_options) { |connection| read_all(connection, login) }
+    accounts, privileged, dormant, sshd = ssh ? read_all(ssh, login) : Ssh::Connection.open(server, **connection_options) { |connection| read_all(connection, login) }
 
-    All.new(accounts: accounts, privileged: privileged, dormant: dormant)
+    All.new(accounts: accounts, privileged: privileged, dormant: dormant, sshd: sshd)
   rescue Ssh::Connection::Error => e
     title, details = login.error_for(e)
     All.new(accounts: [], privileged: false, error_title: title, error_details: details, reason: e.reason)
   end
 
-  # [accounts, privileged, dormant] read on the connection `ssh`.
+  # [accounts, privileged, dormant, sshd] read on the connection `ssh`.
   def self.read_all(ssh, login)
     server = login.server
     own_keys = AuthorizedKey.parse(ssh.run_command!("keys.read").stdout)
-    return [ [ AccountKeys.new(account: login, keys: own_keys) ], false, [] ] unless ssh.privileged?
+    return [ [ AccountKeys.new(account: login, keys: own_keys) ], false, [], {} ] unless ssh.privileged?
 
-    sections = parse_accounts(ssh.run_command("keys.read_accounts").stdout)
+    output = ssh.run_command("keys.read_accounts").stdout
+    sections = parse_accounts(output)
     own = AccountKeys.new(account: login, keys: own_keys, extra_files: extra_files(sections[server.username]))
     others = sections.except(server.username).map do |user, section|
       AccountKeys.new(account: AuthorizedKeysAccount.new(server, user), keys: AuthorizedKey.parse(section.content), unreadable: section.unreadable,
@@ -68,7 +71,7 @@ class Keys::AuthorizedKeysReader
     end
     dormant, others = others.partition { |entry| entry.missing_file && entry.extra_keys.empty? }
     by_name = ->(entry) { [ entry.account.unix_user == "root" ? 0 : 1, entry.account.unix_user ] }
-    [ [ own, *others.sort_by(&by_name) ], true, dormant.sort_by(&by_name).map { |entry| entry.account.unix_user } ]
+    [ [ own, *others.sort_by(&by_name) ], true, dormant.sort_by(&by_name).map { |entry| entry.account.unix_user }, sshd_settings(output) ]
   end
   private_class_method :read_all
 
@@ -110,6 +113,10 @@ class Keys::AuthorizedKeysReader
     end
     accounts
   end
+
+  # "@@elio sshd permitrootlogin yes" → { "permitrootlogin" => "yes" }. These
+  # lines come first, and a line of a key file cannot pass for one of them.
+  def self.sshd_settings(text) = text.to_s.scan(/^@@elio sshd (\w+) (\S+)\s*$/).to_h
 
   # The commands sent (config/ssh_commands.yml: keys.read, keys.read_accounts), also run locally by the tests.
   def self.command = Ssh::Commands.render("keys.read")

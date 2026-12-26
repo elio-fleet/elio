@@ -156,6 +156,15 @@ fr:
         one: "%{count} compte avec un shell de connexion et sans clé"
         other: "%{count} comptes avec un shell de connexion et sans clé"
       dormant_hint: Aucun fichier authorized_keys. Vérifiez qu'ils servent encore ; ils peuvent toujours se connecter par mot de passe si le serveur l'autorise.
+      sshd_title: "Connexions SSH"
+      sshd_warning: "Un mot de passe peut ouvrir ce serveur, quelles que soient les clés ci-dessous. Le « Prompt pour durcir SSH » de cet onglet aide à couper les mots de passe sans perdre l'accès. Réglages généraux de sshd : un bloc Match peut dire autre chose."
+      sshd_fine: "Seule une clé ouvre ce serveur. Réglages généraux de sshd : un bloc Match peut dire autre chose."
+      sshd_points:
+        passwords: "Mots de passe acceptés"
+        no_passwords: "Clés uniquement"
+        no_root: "Pas de connexion root"
+        root_with_key: "root avec une clé seulement"
+        root_with_password: "root avec un mot de passe"
     options:
       from: depuis %{from}
       command: commande imposée
