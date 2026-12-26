@@ -450,6 +450,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_084500) do
     t.string "expected_ports"
     t.jsonb "ssh_source_ids", default: [], null: false
     t.jsonb "health_thresholds", default: {}, null: false
+    t.string "expected_ports_proto"
+    t.string "vulnerability_alert_severity"
     t.index "lower((name)::text)", name: "index_server_groups_on_lower_name", unique: true
   end
 
@@ -583,6 +585,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_084500) do
     t.datetime "status_changed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "unmatched_reason", default: {}, null: false
     t.index ["monitor_id"], name: "index_uptime_kuma_monitors_on_monitor_id", unique: true
     t.index ["server_id"], name: "index_uptime_kuma_monitors_on_server_id"
   end
@@ -612,6 +615,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_084500) do
     t.string "locale"
     t.jsonb "preferences", default: {}, null: false
     t.boolean "password_change_required", default: false, null: false
+    t.string "unconfirmed_email"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
     t.index ["unlock_token"], name: "index_users_on_unlock_token", unique: true

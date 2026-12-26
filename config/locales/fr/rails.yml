@@ -25,6 +25,7 @@ fr:
         name: Nom
         color: Couleur
         expected_ports: Les ports attendus
+        expected_ports_proto: Le protocole des ports attendus
         health_thresholds: Les seuils de santé
       public_key:
         name: Nom
@@ -51,6 +52,8 @@ fr:
         email: Email
         password: Mot de passe
         password_confirmation: Confirmation du mot de passe
+        current_password: Le mot de passe actuel
+        unconfirmed_email: Le nouvel email
     errors:
       messages:
         shorter_than_others: ne peut pas être plus courte que celle des autres événements
@@ -94,6 +97,8 @@ fr:
           attributes:
             password:
               same_as_before: doit être différent du précédent
+            unconfirmed_email:
+              unchanged: est déjà l'email de votre compte
             base:
               last_admin: Il doit toujours rester au moins un administrateur actif.
         invitation:
