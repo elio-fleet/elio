@@ -400,8 +400,9 @@ fr:
         unhealthy_html: Conteneur en <strong>mauvaise santé</strong>
         looping_html: Conteneur qui <strong>redémarre en boucle</strong>
         updates_html: Image utilisée dont le registre publie une <strong>nouvelle version</strong> du même tag
-        vulnerabilities_html: Image avec des <strong>vulnérabilités graves corrigeables</strong>
-        vulnerabilities_hint: À partir de la gravité choisie dans Paramètres → Vulnérabilités ; corrigées en mettant à jour l'image, pas le serveur.
+        image_severity: "Alerter sur les CVE des images"
+        same_as_servers: "Comme les serveurs (%{severity})"
+        image_severity_hint: "À partir de quelle gravité une vulnérabilité corrigeable d'une image est à surveiller et notifiée : elle se corrige en mettant à jour l'image, pas le serveur. Une gravité choisie ici vaut pour tous les serveurs, quels que soient leurs groupes. Les CVE exploitées alertent toujours, sauf avec « Jamais »."
         registries_html: "Elio demande aux registres l'empreinte de chaque tag utilisé (lecture seule, requêtes HEAD qui ne comptent pas dans les limites de Docker Hub). Les images publiques n'ont besoin de rien ; pour des images privées, un compte par registre avec un jeton <strong>en lecture seule</strong>, gardé chiffré et jamais réaffiché. Ajouter de nouveau un registre remplace son compte."
         no_account: "Aucun compte enregistré."
         user: "Utilisateur"

@@ -24,6 +24,9 @@ class AppSetting < ApplicationRecord
     end
   end
   validates :vulnerability_alert_severity, inclusion: { in: VULNERABILITY_ALERTS }
+  # The same for the CVEs of the Docker images; blank: the severity of their server.
+  validates :image_vulnerability_alert_severity, inclusion: { in: VULNERABILITY_ALERTS }, allow_nil: true
+  normalizes :image_vulnerability_alert_severity, with: ->(value) { value.presence }
   # Colours of the CVSS scores: three bands, each from a score (0 to 10, increasing).
   SCORE_COLORS = %w[green orange red violet blue gray].freeze
 
