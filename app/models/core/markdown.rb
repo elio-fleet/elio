@@ -1,11 +1,11 @@
 # Markdown written by users (server notes): CommonMark with tables,
-# strikethrough and autolinks, rendered without raw HTML, then sanitized
+# strikethrough, autolinks and emoji shortcodes, rendered without raw HTML, then sanitized
 # with a short list of tags. Images are dropped (no request to another
 # site when a page is shown), links get rel="noopener noreferrer nofollow".
 module Markdown
   OPTIONS = {
     render: { unsafe: false, hardbreaks: true },
-    extension: { table: true, strikethrough: true, autolink: true, tagfilter: true, tasklist: false, header_ids: nil, footnotes: false },
+    extension: { table: true, strikethrough: true, autolink: true, tagfilter: true, shortcodes: true, tasklist: false, header_ids: nil, footnotes: false },
     parse: { smart: false }
   }.freeze
   TAGS = %w[p br strong em del code pre blockquote ul ol li a h1 h2 h3 h4 h5 h6 hr table thead tbody tr th td].freeze
