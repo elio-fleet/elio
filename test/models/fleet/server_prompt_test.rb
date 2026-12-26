@@ -66,6 +66,14 @@ class ServerPromptTest < ActiveSupport::TestCase
     assert_not_includes text, "## Sondes"
   end
 
+  test "the instructions of the server's groups follow those of the settings" do
+    AppSetting.current.update!(prompt_instructions: { "firewall" => "SSH en dernier." })
+    server_groups(:production).update!(prompt_instructions: "Pas de redémarrage avant 20 h.")
+
+    assert ServerPrompt.new(@server).firewall.end_with?("## Consignes supplémentaires\nSSH en dernier.\n\nPour le groupe Production : Pas de redémarrage avant 20 h.")
+    assert ServerPrompt.new(@server).monitors.end_with?("## Consignes supplémentaires\nPour le groupe Production : Pas de redémarrage avant 20 h.")
+  end
+
   test "never anything secret" do
     Integration.create!(kind: "ovh", enabled: true, settings: { "application_key" => "AK-public-looking" }, secrets: { "application_secret" => "SECRET-AS", "consumer_key" => "SECRET-CK" })
     @server.notes.create!(body: "password: hunter2", user: users(:one))

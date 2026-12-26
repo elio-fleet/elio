@@ -433,6 +433,9 @@ en:
       cleanup: removing the old key
   settings:
     show:
+      fleet_note: "Note of the fleet"
+      fleet_note_hint: "Shown at the top of the overview, to everyone. Markdown is accepted."
+      fleet_note_placeholder: "e.g. Maintenance every first Tuesday of the month, 8 pm."
       follow_rotation: Follow the rotation
       rotate_key: Rotate the key
       simulate_rotation: Simulate a rotation

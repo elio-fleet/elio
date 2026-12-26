@@ -83,6 +83,10 @@
     </div>
   <% end %>
 
+  <%= form_section t(".fleet_note"), t(".fleet_note_hint"), id: "fleet-note" do %>
+    <%= f.text_area :fleet_note, rows: 4, maxlength: ServerNote::MAX_LENGTH, aria: { label: t(".fleet_note") }, placeholder: t(".fleet_note_placeholder"), class: "input font-mono text-sm" %>
+  <% end %>
+
   <%= form_section t(".health_thresholds"), safe_join([ t(".beyond_them_server_watch"), ". ", t(".also_watch_reboot_required") ]), id: "health-thresholds" do %>
     <div class="grid gap-4 sm:grid-cols-2">
       <% [ [ :health_disk_warn, t(".disk_warning") ], [ :health_disk_crit, t(".disk_critical") ], [ :health_inodes_warn, t(".inodes_warning") ],

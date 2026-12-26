@@ -707,6 +707,7 @@ en:
   server_prompt:
     task: What I need
     instructions: Additional instructions
+    group_instructions: "For the group %{name}: %{text}"
     ssh_sources_rule: 'Allow the SSH port %{port} only from these sources, in both firewalls:'
     none: "(none)"
     no_ports_inventory: "(no inventory of the ports yet)"
