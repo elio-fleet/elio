@@ -5,6 +5,22 @@ class ServerNotesTest < ApplicationSystemTestCase
 
   setup { sign_in users(:viewer) }
 
+  test "pin a note at the top of the server's page, then unpin it" do
+    servers(:web).notes.create!(body: "Never reboot **before 6 pm**", user: users(:viewer))
+    visit server_path(servers(:web), tab: "journal")
+    assert_no_selector "#pinned-notes"
+
+    within("article.server-note") { click_on "Épingler" }
+    assert_selector "#flash .toast", text: "Note épinglée en haut de la page du serveur."
+    within("nav.server-tabs") { click_on "Mises à jour" }
+    within("#pinned-notes") do
+      assert_selector ".note-body strong", text: "before 6 pm"
+      click_on "Désépingler"
+    end
+    assert_selector "#flash .toast", text: "Note désépinglée."
+    assert_no_selector "#pinned-notes"
+  end
+
   test "write a note with a preview, edit it in place, delete it" do
     visit server_path(servers(:web), tab: "journal")
     assert_no_selector "article.server-note"

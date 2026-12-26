@@ -38,6 +38,7 @@
   <% end %>
 
   <%= render "servers/health_bar", server: @server %>
+  <%= render "server_notes/pinned", server: @server, notes: @server.notes.pinned.includes(:user) %>
 
   <% tab_list = [ [ "overview", t("servers.tabs.overview"), nil ],
                   [ "vulnerabilities", t("servers.tabs.vulnerabilities"), (@vulnerability_counts&.dig(:fixable) || @server.server_vulnerabilities.host.fixable.distinct.count(:cve)).nonzero?, (:crit if @server.health_reasons.any? { |reason| reason["key"].to_s.start_with?("health.vulnerabilit") }) ],

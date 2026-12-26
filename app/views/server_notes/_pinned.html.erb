@@ -1,0 +1,23 @@
+<%# The pinned notes of a server, at the top of every tab of its page (nothing when none is pinned).
+    Locals: server, notes (ServerNote, pinned, the last pinned first). %>
+<% if notes.any? %>
+  <%= panel t("server_notes.pinned.title"), icon: :bookmark, id: "pinned-notes", class: "mb-4" do %>
+    <ul class="divide-y divide-line">
+      <% notes.each do |note| %>
+        <li class="pinned-note px-4 py-3" data-note="<%= note.id %>">
+          <div class="note-body prose-note max-h-48 overflow-y-auto text-sm text-ink"><%= note.html %></div>
+          <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3">
+            <span class="note-author font-medium text-ink-2"><%= note.author_name %></span>
+            <span>·</span><%= relative_time_tag note.created_at %>
+            <span class="ml-auto flex items-center gap-1">
+              <%= link_to t("server_notes.pinned.in_journal"), server_path(server, tab: "journal", anchor: dom_id(note)), class: "text-accent hover:underline" %>
+              <% if note.pinnable_by?(current_user) %>
+                <%= button_to t("server_notes.note.unpin"), server_note_pin_path(server, note), method: :delete, class: "unpin-note btn btn-ghost px-2 py-1 text-xs" %>
+              <% end %>
+            </span>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>

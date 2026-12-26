@@ -4,7 +4,13 @@
       <span class="note-author font-medium text-ink-2"><%= note.author_name %></span>
       <span>·</span><%= relative_time_tag note.created_at %>
       <% if note.edited? %><span class="note-edited">(<%= t("server_notes.note.edited") %>)</span><% end %>
+      <% if note.pinned? %><span class="note-pinned inline-flex items-center gap-1"><%= icon :bookmark, class: "h-3.5 w-3.5" %><%= t("server_notes.note.pinned") %></span><% end %>
       <span class="ml-auto flex items-center gap-1">
+        <% if note.pinnable_by?(current_user) %>
+          <%= button_to note.pinned? ? t("server_notes.note.unpin") : t("server_notes.note.pin"), server_note_pin_path(server, note),
+                method: note.pinned? ? :delete : :post, form: { data: { turbo_frame: "_top" } },
+                class: "#{note.pinned? ? "unpin-note" : "pin-note"} btn btn-ghost px-2 py-1 text-xs" %>
+        <% end %>
         <% if note.editable_by?(current_user) %>
           <%= link_to t("server_notes.note.edit"), edit_server_note_path(server, note), class: "edit-note btn btn-ghost px-2 py-1 text-xs" %>
         <% end %>
