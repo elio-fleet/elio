@@ -95,6 +95,7 @@ module UiHelper
     classes = "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm #{active ? "bg-accent-soft font-medium text-accent" : "text-ink-2 hover:bg-subtle hover:text-ink"}"
     value, tone = count.respond_to?(:tone) ? [ count.value, count.tone ] : [ count, nil ]
     badge = { crit: "rounded-full bg-crit-soft px-1.5 font-semibold text-crit-ink", warn: "rounded-full bg-warn-soft px-1.5 font-semibold text-warn-ink" }.fetch(tone, "text-ink-3")
+    options[:title] ||= count.hint if count.respond_to?(:hint)
     link_to path, class: classes, aria: { current: (active ? "page" : nil) }, **options do
       safe_join([ icon(icon, class: "h-4 w-4"), tag.span(label), (tag.span(value, class: "sidebar-count ml-auto text-xs tabular-nums #{badge}", data: { tone: tone }) if value) ].compact)
     end
