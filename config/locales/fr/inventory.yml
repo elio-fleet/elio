@@ -91,6 +91,9 @@ fr:
       all: Tous les événements
       empty: Aucun événement pour ce serveur pour le moment.
     attention_card:
+      muted:
+        one: "%{count} problème vu ou ignoré"
+        other: "%{count} problèmes vus ou ignorés"
       do: À traiter
       points:
         one: "%{count} point"

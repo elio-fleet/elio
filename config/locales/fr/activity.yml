@@ -49,6 +49,12 @@ fr:
       os_upgraded:
         label: Système mis à niveau
         description: La version du système d'un serveur a changé (inventaire).
+      problem_muted:
+        label: Problème mis de côté
+        description: "Quelqu'un a marqué un problème d'un serveur comme vu pour un temps, ou l'a ignoré."
+      problem_unmuted:
+        label: Problème repris
+        description: "Quelqu'un a repris un problème mis de côté."
       os_support_ending:
         label: Fin de support proche
         description: "Le support de sécurité d'un système du parc se termine dans moins de 6 mois, puis dans moins de 3 mois."
@@ -335,6 +341,9 @@ fr:
       vulnerability_found:
         one: "%{count} vulnérabilité corrigeable sur %{where} : %{cves}"
         other: "%{count} vulnérabilités corrigeables sur %{where} : %{cves}"
+      problem_seen: "« %{server} » : %{problem}, vu jusqu'au %{date}"
+      problem_ignored: "« %{server} » : %{problem}, ignoré (%{note})"
+      problem_unmuted: "« %{server} » : %{problem}, repris"
       os_support_ending:
         one: "%{name} : le support de sécurité se termine le %{date} (dans moins de %{months} mois), %{count} serveur"
         other: "%{name} : le support de sécurité se termine le %{date} (dans moins de %{months} mois), %{count} serveurs"

@@ -61,6 +61,11 @@ module Activity::Summaries
       counts = %w[installed upgraded removed].filter_map { |key| Activity::Summaries.t("packages.#{key}", count: data[key].to_i) if data[key].to_i.positive? }
       Activity::Summaries.t(:packages_changed, server: server_name, counts: counts.join(", ")) + Activity::Summaries.list(data["examples"])
     end,
+    problem_muted: proc do
+      Activity::Summaries.t(data["until"] ? :problem_seen : :problem_ignored, server: server_name, problem: Inventory::HealthStatus.text(data["reason"]), note: data["note"],
+                                                                               date: (I18n.l(Time.zone.parse(data["until"]), format: :short) if data["until"]))
+    end,
+    problem_unmuted: proc { Activity::Summaries.t(:problem_unmuted, server: server_name, problem: Inventory::HealthStatus.text(data["reason"])) },
     service_failed: proc { Activity::Summaries.t(:service_failed, service: data["service"], server: server_name) },
     service_recovered: proc { Activity::Summaries.t(:service_recovered, service: data["service"], server: server_name) },
     container_stopped: proc { Activity::Summaries.t(:container_stopped, container: data["container"], server: server_name) },

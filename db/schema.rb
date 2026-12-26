@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_112000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -344,6 +344,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_112000) do
     t.index ["new_key_id"], name: "index_key_rotations_on_new_key_id"
     t.index ["old_key_id"], name: "index_key_rotations_on_old_key_id"
     t.index ["started_by_id"], name: "index_key_rotations_on_started_by_id"
+  end
+
+  create_table "muted_problems", force: :cascade do |t|
+    t.bigint "server_id", null: false
+    t.bigint "user_id"
+    t.string "subject", null: false
+    t.jsonb "reason", default: {}, null: false
+    t.datetime "until"
+    t.text "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["server_id", "subject"], name: "index_muted_problems_on_server_id_and_subject", unique: true
+    t.index ["until"], name: "index_muted_problems_on_until"
+    t.index ["user_id"], name: "index_muted_problems_on_user_id"
   end
 
   create_table "notification_batches", force: :cascade do |t|
@@ -689,6 +703,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_112000) do
   add_foreign_key "key_rotations", "ssh_keys", column: "new_key_id", on_delete: :nullify
   add_foreign_key "key_rotations", "ssh_keys", column: "old_key_id", on_delete: :nullify
   add_foreign_key "key_rotations", "users", column: "started_by_id", on_delete: :nullify
+  add_foreign_key "muted_problems", "servers", on_delete: :cascade
+  add_foreign_key "muted_problems", "users", on_delete: :nullify
   add_foreign_key "notification_batches", "notification_channels", on_delete: :cascade
   add_foreign_key "ovh_resources", "servers", on_delete: :nullify
   add_foreign_key "public_keys", "users", on_delete: :nullify

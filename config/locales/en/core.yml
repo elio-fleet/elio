@@ -269,6 +269,7 @@ en:
     two_factor:
       mandatory_role: Two-factor authentication is mandatory for your role (%{role}).
   nouns:
+    problems: problems
     servers: servers
     monitors: monitors
     resources: resources

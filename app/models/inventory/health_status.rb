@@ -99,7 +99,8 @@ class Inventory::HealthStatus
   # 9: thresholds of the server and its groups, inodes and swap thresholds of their own (health.swap).
   # 10: a Coolify backup is late after the time between two runs of its schedule when longer than the setting.
   # 11: alert severity of the server's groups, exploited CVEs (KEV) alert whatever their severity.
-  VERSION = 11
+  # 12: every timer and container kept with the reasons that count them (names_all), problems set aside left out (MutedProblem).
+  VERSION = 12
 
   def self.refresh_outdated!
     setting = AppSetting.current
@@ -117,10 +118,12 @@ class Inventory::HealthStatus
     @thresholds = Inventory::HealthThresholds.new(server, settings)
     @health = server.inventory("health")
     @os = server.inventory("os")
+    @muted = MutedProblem::Filter.new(server)
   end
 
   def evaluate
     reasons = [ *access_reasons, *disk_reasons, *memory_reasons, *swap_reasons, *load_reasons, *system_reasons, *scheduled_task_reasons, *vulnerability_reasons, *port_reasons, *Integration.health_reasons(@server) ]
+    reasons = reasons.reject { |reason| @muted.mute?(reason.to_h) }
     reasons = reasons.sort_by { |reason| reason.tone == "crit" ? 0 : 1 }
     state = if reasons.any? { |reason| reason.tone == "crit" } then "crit"
     elsif reasons.any? then "warn"
@@ -166,7 +169,8 @@ class Inventory::HealthStatus
   def system_reasons
     reasons = []
     reasons << self.class.reason("warn", :reboot_required) if data["reboot_required"]
-    reasons << failed_units_reason(Array(data["failed_units"])) if Array(data["failed_units"]).any?
+    failed_units = @muted.names("unit_failed", Array(data["failed_units"]))
+    reasons << failed_units_reason(failed_units) if failed_units.any?
     reasons << self.class.reason("warn", :clock) if data["ntp_synchronized"] == false
     reasons << self.class.reason("warn", :oom_kills, count: oom_kills) if oom_kills.positive?
     if @os&.collected? && Inventory::EndOfLife.status(@os.data["id"], @os.data["version_id"]).ended?
@@ -198,9 +202,10 @@ class Inventory::HealthStatus
     tasks = @server.inventory("scheduled_tasks")
     timers = tasks&.collected? ? Array(tasks.data["timers"]) : []
     [ [ timers.select { |timer| timer["failed"] }, "failed" ], [ timers.select { |timer| timer["late"] && !timer["failed"] }, "late" ] ].filter_map do |list, state|
-      next if list.empty?
+      names = @muted.names("timer_#{state}", list.map { |timer| timer["name"].delete_suffix(".timer") })
+      next if names.empty?
 
-      list.one? ? self.class.reason("warn", :"timer_#{state}", name: list.first["name"].delete_suffix(".timer")) : self.class.reason("warn", :"timers_#{state}", count: list.size)
+      names.one? ? self.class.reason("warn", :"timer_#{state}", name: names.first) : self.class.reason("warn", :"timers_#{state}", count: names.size, names_all: names)
     end
   end
 

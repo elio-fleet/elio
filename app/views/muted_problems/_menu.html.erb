@@ -1,0 +1,9 @@
+<%# The "⋯" of a problem of a server: seen for a few days, or ignored. Locals: server, reason (a stored reason). %>
+<% token = MutedProblem.token(reason) %>
+<%= actions_menu label: t("muted_problems.menu.label") do %>
+  <% MutedProblem::DAYS.each do |days| %>
+    <%= menu_item t("muted_problems.menu.seen", count: days), server_muted_problems_path(server, problem: token, days: days), icon: :clock, method: :post, class: "mute-#{days}" %>
+  <% end %>
+  <%= menu_separator %>
+  <%= menu_item t("muted_problems.menu.ignore"), new_server_muted_problem_path(server, problem: token), icon: :no_symbol %>
+<% end %>

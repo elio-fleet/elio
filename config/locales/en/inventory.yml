@@ -91,6 +91,9 @@ en:
       all: All events
       empty: No event yet for this server.
     attention_card:
+      muted:
+        one: "%{count} problem seen or ignored"
+        other: "%{count} problems seen or ignored"
       do: To handle
       points:
         one: "%{count} point"

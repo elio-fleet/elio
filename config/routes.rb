@@ -34,6 +34,8 @@ Rails.application.routes.draw do
     resources :commands, only: :index, controller: "server_commands"
     resource :inventory, only: :create, controller: "server_inventories"
     resources :packages, only: :index, controller: "server_packages"
+    # The problems set aside: seen for a while, or ignored.
+    resources :muted_problems, only: %i[new create destroy], path: "muted-problems"
     resource :unit_journal, only: :show, controller: "server_unit_journals"
     # The export of its Journal tab (.csv / .json).
     resource :journal, only: :show, controller: "server_journals"
@@ -53,6 +55,7 @@ Rails.application.routes.draw do
   resource :server_pings, only: :create, path: "servers/pings"
   resource :server_scans, only: :create, path: "servers/scans"
 
+  resources :muted_problems, only: :index, path: "muted-problems"
   resources :tolerated_keys, only: %i[create destroy], path: "ssh-keys/tolerated"
   resources :public_keys, path: "ssh-keys" do
     resources :accesses, only: :create, controller: "public_key_accesses"

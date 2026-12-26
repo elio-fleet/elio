@@ -18,6 +18,7 @@ class Server < ApplicationRecord
   has_many :server_vulnerabilities, dependent: :delete_all
   has_many :notes, class_name: "ServerNote", dependent: :delete_all
   has_many :dns_records, dependent: :nullify
+  has_many :muted_problems, dependent: :delete_all
   # Tasks keep the server's name; a server deleted while waiting fails its items.
   has_many :background_task_items, dependent: :nullify
   has_many :uptime_kuma_monitors, -> { by_name }, dependent: :nullify
@@ -211,14 +212,17 @@ class Server < ApplicationRecord
   # of its Docker (Inventory::DockerStatus), and logs each change between ok,
   # warn and crit (not on the first evaluation), or a new reason while the
   # state stays warn or crit (`new_reasons: false` after an upgrade, when the
-  # rules rename reasons that are not new problems).
-  def refresh_health!(new_reasons: true)
+  # rules rename reasons that are not new problems; `log: false` when a problem
+  # is set aside or taken back: nothing changed on the server).
+  def refresh_health!(new_reasons: true, log: true)
     previous = { health: health_status, docker: docker_status, health_reasons: health_reasons, docker_reasons: docker_reasons }
     inventory_snapshots.reset
     health = Inventory::HealthStatus.evaluate(self)
     docker = Inventory::DockerStatus.evaluate(self)
     update_columns(health_status: health.state, health_reasons: health.reasons.map(&:to_h),
                    docker_status: docker.state, docker_reasons: docker.reasons.map(&:to_h))
+    return unless log
+
     record_state_change(previous[:health], (previous[:health_reasons] if new_reasons), health, HEALTH_KINDS)
     record_state_change(previous[:docker], (previous[:docker_reasons] if new_reasons), docker, DOCKER_KINDS)
   end
@@ -236,7 +240,8 @@ class Server < ApplicationRecord
 
   def extension_reasons_changed?
     stored = Array(health_reasons).select { |reason| reason["key"].to_s.start_with?(*EXTENSION_REASON_PREFIXES) }
-    current = Integration.health_reasons(self).map(&:to_h).as_json
+    muted = MutedProblem::Filter.new(self)
+    current = Integration.health_reasons(self).map(&:to_h).reject { |reason| muted.mute?(reason) }.as_json
     stored.sort_by(&:to_json) != current.sort_by(&:to_json)
   end
 

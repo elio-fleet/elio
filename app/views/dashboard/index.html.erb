@@ -58,6 +58,9 @@
       <% else %>
         <%= empty_state t(".nothing_to_report"), t(".nothing_report_servers_reachable"), icon: :check_circle %>
       <% end %>
+      <% if (muted = MutedProblem.active.count).positive? %>
+        <p class="attention-muted border-t border-line px-4 py-2 text-xs"><%= link_to t("servers.attention_card.muted", count: muted), muted_problems_path, class: "text-ink-3 hover:text-ink hover:underline" %></p>
+      <% end %>
     <% end %>
 
     <div class="min-w-0 space-y-4">

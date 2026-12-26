@@ -33,6 +33,8 @@ en:
         content: Public SSH key
         description: Description
         fingerprint: This key
+      muted_problem:
+        note: The reason
       tolerated_key:
         reason: The reason
         fingerprint: This key

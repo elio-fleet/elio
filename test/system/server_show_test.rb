@@ -139,6 +139,7 @@ class ServerShowTest < ApplicationSystemTestCase
       Inventory::UnitJournal::Result.new(lines: [ "nginx[812]: bind() to 0.0.0.0:80 failed (98: Address already in use)" ], error: nil)
     })
     visit server_path(servers(:web), tab: "services")
+    assert_selector "turbo-frame[complete]:not([busy])", text: "Diagnostiquer" # the failed SSH check moves the page down: wait for it before clicking
 
     within("li.systemd-unit[data-state=failed]") do
       assert_selector "summary", text: "Journal et commande de relance"

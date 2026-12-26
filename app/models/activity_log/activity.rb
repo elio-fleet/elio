@@ -33,6 +33,8 @@ class Activity < ApplicationRecord
     Kind.new(:server_rebooted, :servers, :info),
     Kind.new(:health_warning, :servers, :warning),
     Kind.new(:health_critical, :servers, :critical),
+    Kind.new(:problem_muted, :servers, :info),
+    Kind.new(:problem_unmuted, :servers, :info),
     Kind.new(:health_recovered, :servers, :info),
     Kind.new(:docker_warning, :servers, :warning),
     Kind.new(:docker_critical, :servers, :critical),

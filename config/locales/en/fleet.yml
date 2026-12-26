@@ -501,6 +501,36 @@ en:
     added: Note added.
     updated: Note updated.
     deleted: Note deleted.
+  muted_problems:
+    index:
+      title: Problems set aside
+      subtitle: Seen or ignored by the team. They no longer count in the health of their server and are no longer notified.
+      none: No problem set aside
+      none_help: "On a server's page, the menu of a problem to handle marks it as seen for a while, or ignores it."
+    new:
+      title: Ignore a problem
+      subtitle: It will no longer count in the health of the server, nor be notified, until you take it back.
+      note: Why?
+      note_placeholder: Expected on this server…
+      help: The note is shown to the team. A warning that turns critical comes back at once.
+      submit: Ignore
+    menu:
+      label: Set this problem aside
+      seen:
+        one: Seen, for %{count} day
+        other: Seen, for %{count} days
+      ignore: Ignore…
+    muted_problem:
+      ignored: "Ignored: %{note}"
+      seen: Seen, until %{date}
+      take_back: Take back
+  muted_problems_controller:
+    seen:
+      one: Problem marked as seen for %{count} day.
+      other: Problem marked as seen for %{count} days.
+    ignored: Problem ignored.
+    back: Problem taken back.
+    gone: This problem is no longer there.
   server_note_pins_controller:
     pinned: Note pinned at the top of the server's page.
     unpinned: Note unpinned.
