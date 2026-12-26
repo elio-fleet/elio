@@ -442,4 +442,4 @@ en:
       disabled: 'SMTP_ADDRESS is not set: no emails (invitation links to copy by hand, no password reset, no email notifications)'
       disabled_fix: set SMTP_ADDRESS, SMTP_PORT, ELIO_MAIL_FROM, and SMTP_USERNAME / SMTP_PASSWORD if the server asks for them
       failed: '%{server}: %{error}'
-      failed_fix: check SMTP_ADDRESS, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD, and that this machine may reach the server
+      failed_fix: check SMTP_ADDRESS, SMTP_PORT, SMTP_TLS (true for SMTPS), SMTP_USERNAME, SMTP_PASSWORD, and that this machine may reach the server

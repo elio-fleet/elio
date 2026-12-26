@@ -442,4 +442,4 @@ fr:
       disabled: 'SMTP_ADDRESS n''est pas défini : pas d''emails (liens d''invitation à copier à la main, pas de mot de passe oublié, pas de notifications par email)'
       disabled_fix: définir SMTP_ADDRESS, SMTP_PORT, ELIO_MAIL_FROM, et SMTP_USERNAME / SMTP_PASSWORD si le serveur les demande
       failed: '%{server} : %{error}'
-      failed_fix: vérifier SMTP_ADDRESS, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD, et que cette machine peut joindre le serveur
+      failed_fix: vérifier SMTP_ADDRESS, SMTP_PORT, SMTP_TLS (true pour SMTPS), SMTP_USERNAME, SMTP_PASSWORD, et que cette machine peut joindre le serveur
