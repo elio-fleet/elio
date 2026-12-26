@@ -9,6 +9,7 @@ fr:
       automation: Automatisation
     attributes:
       app_setting:
+        ufw_ipv6_ports: Les ports ouverts en IPv6
         activity_retention_days: La conservation des événements
         critical_retention_days: La conservation des événements critiques
         health_retention_days: La conservation de l'historique de santé
@@ -26,6 +27,7 @@ fr:
         color: Couleur
         expected_ports: Les ports attendus
         expected_ports_proto: Le protocole des ports attendus
+        ufw_ipv6_ports: Les ports ouverts en IPv6
         health_thresholds: Les seuils de santé
       public_key:
         name: Nom
@@ -59,6 +61,7 @@ fr:
     errors:
       messages:
         shorter_than_others: ne peut pas être plus courte que celle des autres événements
+        invalid_ports: 'contiennent des valeurs invalides : %{ports} (exemple : « 22, 80, 443/tcp »)'
         health_threshold_range: doivent être entre 1 et 100 % (la charge entre 0,1 et 50)
         health_threshold_order: doivent avoir chaque seuil d'attention sous son seuil critique
       models:

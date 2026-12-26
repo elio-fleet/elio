@@ -157,6 +157,7 @@ module Activity::Summaries
     monitor_cert_expiring: proc { Activity::Summaries.t(:monitor_cert_expiring, monitor: data["monitor"], count: data["days"].to_i) },
     server_without_monitor: proc { Activity::Summaries.t(:server_without_monitor, server: server_name) },
     ovh_service_expiring: proc { Activity::Summaries.t(:ovh_service_expiring, service: data["service"], count: data["days"].to_i) },
+    ovh_mitigation: proc { Activity::Summaries.t(server_name ? :ovh_mitigation : :ovh_mitigation_unattached, ip: data["ip"], server: server_name) },
     gandi_domain_expiring: proc { Activity::Summaries.t(:gandi_domain_expiring, domain: data["domain"], count: data["days"].to_i) },
     gandi_autorenew_off: proc { Activity::Summaries.t(:gandi_autorenew_off, domain: data["domain"]) },
     dns_cname_dangling: proc { Activity::Summaries.t(:dns_cname_dangling, record: data["record"], target: data["target"]) },
