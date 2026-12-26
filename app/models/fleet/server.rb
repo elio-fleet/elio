@@ -163,6 +163,17 @@ class Server < ApplicationRecord
   # The DNS names that point to the server (every DNS source).
   def dns_names = dns_records.map(&:name).uniq
 
+  # { address => other servers that have it too }, for the addresses read on
+  # the server or added by hand: a conflict on one network, a shared (virtual)
+  # address, or simply two private networks numbered alike.
+  def servers_sharing_addresses
+    addresses = (ip_addresses + extra_addresses).uniq
+    return {} if addresses.empty?
+
+    others = Server.where.not(id: id).where("servers.ip_addresses ?| array[:addresses] OR servers.extra_addresses ?| array[:addresses]", addresses: addresses).order(:name).to_a
+    addresses.index_with { |address| others.select { |other| (other.ip_addresses + other.extra_addresses).include?(address) } }.compact_blank
+  end
+
   # Text field of the form: "203.0.113.4, 2001:db8::1".
   def extra_addresses_text = extra_addresses.join(", ")
 

@@ -130,6 +130,26 @@ fr:
       scope: Portée
       added_hand: 'Ajoutées à la main :'
       vpn_hint: 'Interface VPN (%{kind}). VPN reconnus : WireGuard, OpenVPN et autres interfaces tun / tap (Tailscale…), tunnels IP.'
+      dns_names:
+        one: "%{name} et %{count} autre"
+        other: "%{name} et %{count} autres"
+      also_on: Aussi sur
+      also_on_hint: "Un autre serveur a cette adresse : un conflit s'ils sont sur le même réseau, normal pour une adresse partagée (virtuelle) ou pour deux réseaux privés séparés."
+      no_link: pas de lien
+      no_link_hint: 'L''interface est activée mais sans lien (câble débranché, port du switch coupé, VPN non connecté).'
+      mac: Adresse MAC
+      gateway:
+        one: Passerelle
+        other: Passerelles
+      dns:
+        one: Serveur DNS
+        other: Serveurs DNS
+      routes:
+        one: "%{count} route"
+        other: "%{count} routes"
+      destination: Destination
+      via: Via
+      default_route: par défaut
     services_card:
       containers_in_docker_tab:
         one: "%{count} conteneur :"

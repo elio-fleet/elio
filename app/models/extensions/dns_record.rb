@@ -51,6 +51,11 @@ class DnsRecord < ApplicationRecord
     nil
   end
 
+  # { address => names of its A / AAAA records }, for a list of addresses.
+  def self.names_by_address(values)
+    values.empty? ? {} : addresses.where(value: values).distinct.order(:name).pluck(:value, :name).group_by(&:first).transform_values { |pairs| pairs.map(&:last) }
+  end
+
   def self.source_label(source)
     return Integrations::ManualDns.source_label(source) if manual_source?(source)
 
