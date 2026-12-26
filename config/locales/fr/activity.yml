@@ -501,7 +501,10 @@ fr:
     security_updates:
       one: "%{count} mise à jour de sécurité en attente"
       other: "%{count} mises à jour de sécurité en attente"
-    activity: 'Activité : %{events} dont %{critical} critique(s) et %{warning} avertissement(s).'
+    activity: 'Activité : %{events} (%{before} la veille) dont %{critical} critique(s) et %{warning} avertissement(s).'
+    vulnerability_change:
+      one: "Vulnérabilités qui alertent sur les serveurs : %{count} (%{change} depuis la veille)."
+      other: "Vulnérabilités qui alertent sur les serveurs : %{count} (%{change} depuis la veille)."
     events:
       one: "%{count} événement"
       other: "%{count} événements"
@@ -560,10 +563,10 @@ fr:
         delete_2: Supprimer %{channel_name}
         channel_will_longer_receive: Le canal « %{channel_name} » ne recevra plus aucune notification.
         add_your_first_channel: Ajouter votre premier canal Slack
-        receive_elio_s_activities: Recevez les activités d'Elio sur Slack, Discord, un webhook signé ou par email. Chaque canal choisit les activités qu'il reçoit, et peut recevoir un résumé chaque matin.
+        receive_elio_s_activities: Recevez les activités d'Elio sur Slack, Discord, un webhook signé ou par email. Chaque canal choisit les activités qu'il reçoit, et peut recevoir un résumé quotidien.
         add_channel: Ajouter un canal
         paused: En pause
-        daily_digest: résumé quotidien
+        daily_digest: résumé quotidien à %{time}
         signing_secret: Secret de signature
         last_delivery_failed_html: 'Dernier envoi en échec : %{last_error}'
         last_delivery_html: Dernier envoi %{last_delivered_at}.
@@ -588,7 +591,11 @@ fr:
         activities_notify: Activités à notifier
         all_none: Tout / rien
         daily_digest: Résumé quotidien
-        every_morning_8_00: "— chaque matin à 8 h : état du parc et activité de la veille."
+        digest_hint: "— état du parc et activité de la veille."
+        digest_hour: Envoyé à
+        digest_time_zone: Fuseau horaire du résumé
+        digest_skip_quiet: "Pas quand il n'y a rien à signaler"
+        digest_skip_quiet_hint: "— aucun événement la veille, aucun serveur à surveiller, aucune mise à jour de sécurité ni vulnérabilité grave à corriger."
         uncheck_pause_channel: "— décochez pour mettre le canal en pause."
         webhook_help_html: 'Slack : %{slack} · Discord : %{discord} · Compatible Slack (Mattermost, Rocket.Chat) : l''adresse d''un webhook entrant du service · Webhook : toute URL HTTPS qui reçoit du JSON signé (en-têtes %{timestamp} et %{signature}). Stockée chiffrée.'
         allow_http: Autoriser une adresse en HTTP simple

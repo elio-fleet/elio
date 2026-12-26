@@ -399,6 +399,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_170000) do
     t.datetime "failing_since"
     t.datetime "retry_at"
     t.boolean "group_by_server", default: false, null: false
+    t.integer "digest_hour", default: 8, null: false
+    t.string "digest_time_zone"
+    t.boolean "digest_skip_quiet", default: false, null: false
     t.index ["name"], name: "index_notification_channels_on_name", unique: true
   end
 

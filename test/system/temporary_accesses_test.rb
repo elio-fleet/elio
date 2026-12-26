@@ -18,6 +18,7 @@ class TemporaryAccessesSystemTest < ApplicationSystemTestCase
     sign_in users(:operator)
 
     visit server_path(servers(:web), tab: "keys")
+    wait_for_ssh_check
     # Turbo loses a click on a link of a frame that is still finishing its load.
     assert_selector "turbo-frame[complete]:not([busy]) .key-expiry"
     find(".key-expiry").click
