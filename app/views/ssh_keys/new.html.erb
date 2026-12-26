@@ -36,8 +36,8 @@
         <%= f.password_field :password, required: true, autocomplete: "current-password", class: "input mt-1" %>
       <% end %>
     </div>
-    <div class="flex items-center gap-3">
-      <%= f.submit t(".submit"), class: "btn btn-danger" %>
+    <div class="flex flex-wrap items-center gap-3">
+      <%= f.submit t(".submit"), class: "btn btn-danger h-auto max-w-full whitespace-normal" %>
       <%= link_to t(".cancel"), settings_path, class: "btn btn-ghost" %>
     </div>
   <% end %>
