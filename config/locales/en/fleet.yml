@@ -284,6 +284,9 @@ en:
       temporary_access: Temporary access
       ongoing_html: "%{count} ongoing"
     checklist:
+      automations: "See the automations"
+      notifications: "Add a channel"
+      hide: "Hide these steps"
       generate_key: Generate the key
       add_server: Add a server
       open_test: Open %{order} to test
@@ -415,6 +418,10 @@ en:
     inventory_text: Elio reads the system, health, packages, services and ports of the server.
     add_key: Add a key to the keyring
     add_key_text: The public key of a team member or of a server.
+    automations: "Turn on the automations"
+    automations_text: "Elio then reads the servers on its own, at the interval you choose for each task."
+    notifications: "Set up the notifications"
+    notifications_text: "Slack, Discord, email or a webhook: be told about a problem without opening Elio."
   attention_list:
     actions:
       probes: See the probes
@@ -467,6 +474,8 @@ en:
       ask_administrator_generate: Ask an administrator to generate it.
       elio_s_key_install: Elio's key install command
       other_accounts: Another account (sudo, dedicated account) or a restriction to Elio's address
+      sudoers: "To let this account read everything (Docker, firewall, keys of the other accounts), then give it sudo without a password, with the same account:"
+      sudoers_command: "Command giving sudo to the account"
       install_html: 'The server does not know Elio''s key yet. Log in to it as %{login} and run this command, then try again:'
   server_group:
     colors:

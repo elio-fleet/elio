@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_260000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -80,6 +80,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
     t.text "fleet_note"
     t.jsonb "dns_known_addresses", default: [], null: false
     t.boolean "dns_alert_dangling", default: false, null: false
+    t.datetime "onboarding_hidden_at"
   end
 
   create_table "automations", force: :cascade do |t|
