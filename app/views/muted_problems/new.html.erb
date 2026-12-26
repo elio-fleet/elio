@@ -1,0 +1,19 @@
+<% content_for :title, t("title", page: t(".title")) %>
+<%= page_header t(".title"), subtitle: t(".subtitle"), crumbs: [ [ t("nav.fleet"), servers_path ], [ @server.name, server_path(@server) ], t(".title") ] %>
+
+<%= form_with model: @problem, url: server_muted_problems_path(@server), class: "card max-w-2xl space-y-4 p-4" do |f| %>
+  <% @reference.each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
+  <ul class="muted-problem-subjects list-disc pl-5 text-sm">
+    <% MutedProblem.subjects(@reason).each_value do |reason| %><li><%= Inventory::HealthStatus.text(reason) %></li><% end %>
+  </ul>
+  <div>
+    <%= f.label :note, t(".note"), class: "label" %>
+    <%= f.text_field :note, required: true, maxlength: 500, autofocus: true, placeholder: t(".note_placeholder"), class: "input w-full" %>
+    <% @problem.errors.full_messages_for(:note).each do |message| %><p class="mt-1 text-xs text-crit-ink"><%= message %></p><% end %>
+  </div>
+  <p class="text-xs text-ink-3"><%= @reference.key?("problem") ? t(".help") : t(".help_exploited") %></p>
+  <div class="flex gap-2">
+    <%= f.submit t(".submit"), class: "btn btn-primary" %>
+    <%= link_to t("ui.cancel"), server_path(@server), class: "btn btn-ghost" %>
+  </div>
+<% end %>

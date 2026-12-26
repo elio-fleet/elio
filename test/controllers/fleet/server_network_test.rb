@@ -2,6 +2,7 @@ require "test_helper"
 
 class ServerNetworkTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
+  include IntegrationHelpers
 
   def record_network(server)
     sections = Inventory::Collector.sections(file_fixture("inventory/network/debian13-wireguard.txt").read)
@@ -30,6 +31,55 @@ class ServerNetworkTest < ActionDispatch::IntegrationTest
       assert_select "tr.network-address .badge.address-scope", 0
       assert_select ".extra-addresses", text: /203\.0\.113\.4/
     end
+  end
+
+  test "MAC address, gateways, DNS servers, routes; an interface without a link" do
+    record_network(servers(:web))
+    snapshot = servers(:web).inventory_snapshots.find_by!(category: "network")
+    snapshot.data["interfaces"].find { |interface| interface["name"] == "wg0" }["state"] = "DOWN"
+    snapshot.save!
+
+    get server_path(servers(:web))
+
+    assert_select "tr.network-address[data-interface=ens18] .interface-mac", text: "02:00:00:00:00:01"
+    assert_select "tr.network-address[data-interface=wg0] .interface-no-link", text: "pas de lien"
+    assert_select "tr.network-address[data-interface=ens18] .interface-no-link", 0
+    assert_select ".network-details .gateway", 2
+    assert_select ".network-details .gateway", text: "10.0.0.1 (ens18)"
+    assert_select ".network-details .dns-servers", text: "10.0.0.1, 2001:db8:868:4c00::1"
+    assert_select ".network-routes tr.network-route", 6
+  end
+
+  test "an inventory read before the routes were: no gateway nor route shown" do
+    record_network(servers(:web))
+    snapshot = servers(:web).inventory_snapshots.find_by!(category: "network")
+    snapshot.update!(data: snapshot.data.except("routes", "dns"))
+
+    get server_path(servers(:web))
+    assert_select "tr.network-address", 4
+    assert_select ".network-details, .network-routes", 0
+  end
+
+  test "an address that another server has too, read or added by hand" do
+    record_network(servers(:web))
+    servers(:db).update!(extra_addresses_text: "10.8.0.48")
+
+    get server_path(servers(:web))
+    assert_select ".address-shared", 1
+    assert_select "tr[data-interface=wg0] .address-shared a[href=?]", server_path(servers(:db)), text: servers(:db).name
+  end
+
+  test "the DNS names of an address lead to its records" do
+    record_network(servers(:web))
+    %w[a.example.test b.example.test].each do |name|
+      DnsRecord.create!(source: "technitium", source_id: name, zone: "example.test", name: name, record_type: "A", value: "10.0.0.48")
+    end
+    get server_path(servers(:web))
+    assert_select ".address-dns", 0, "no DNS source is enabled"
+
+    enable_dns_sources(:technitium)
+    get server_path(servers(:web))
+    assert_select "tr[data-interface=ens18] a.address-dns[href=?]", dns_records_path(q: "10.0.0.48"), text: "a.example.test et 1 autre"
   end
 
   test "without a network inventory" do

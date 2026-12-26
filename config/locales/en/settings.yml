@@ -2,10 +2,11 @@ en:
   settings_controller:
     saved: Settings saved.
   settings:
+    onboardings_controller:
+      hidden: "Setup steps hidden."
     language:
       title: Language
       label: Default language
-      save: Save
       hint: For users who have not chosen a language and whose browser asks for one Elio does not have, for the results of background tasks, and for the notification channels without a language of their own.
     languages:
       update:
@@ -31,12 +32,22 @@ en:
           one: 'A single-use link, valid for %{count} day, is created: copy it and send it to the person.'
           other: 'A single-use link, valid for %{count} days, is created: copy it and send it to the person.'
         email: Email
+        emails_help:
+          one: Several addresses at once (up to %{count}), separated by commas.
+          other: Several addresses at once (up to %{count}), separated by commas.
         role: Role
         language: Language
         create_invitation: Create the invitation
         pending: Pending invitations
         invited_by_html: By %{email} · %{expiry}
         expires: 'expires '
+        expired: Expired invitations
+        expired_intro:
+          one: Not accepted in time. Resend one to make its link valid again; they are forgotten after %{count} day.
+          other: Not accepted in time. Resend one to make its link valid again; they are forgotten after %{count} days.
+        expired_at: 'expired '
+        resend: Resend
+        resend_label: Resend the invitation of %{email}
         link: Invitation link
         revoke: Revoke
         revoke_label: Revoke the invitation of %{email}
@@ -44,10 +55,12 @@ en:
         security: Security
         admin_two_factor: Two-factor authentication mandatory for administrators
         operator_two_factor: "… and for operators (they change the keys of the servers)"
-        save: Save
         users_intro: Role and access to Elio.
         you: " (you)"
         deactivated: Deactivated
+        locked: Locked
+        lock_ends: 'ends '
+        unlock: Unlock
         last_sign_in: Last sign in
         never_signed_in: Never signed in
         two_factor_on: 2FA on
@@ -58,8 +71,29 @@ en:
         reset: Reset
         reactivate: Reactivate
         deactivate: Deactivate
+        last_action: last action
+        journal: Their actions in the journal
+        must_change_password: Must change their password
+        require_password_change: Ask for a new password
+        require_password_change_confirm: "%{email} will have to choose a new password, different from the current one, before going on in Elio."
+        require: Ask
         deactivate_confirm: "%{email} will no longer be able to sign in and will be signed out at once."
         users: users
+        roles: Roles
+        roles_intro: What each role can do in Elio. A forbidden action is hidden from the menus and refused if the page is opened directly.
+        permission: Permission
+        allowed: Allowed
+        denied: Not allowed
+        permissions:
+          view:
+            label: See
+            description: Servers, inventory, vulnerabilities, Docker, keys, extensions and the journal; notes and connection checks.
+          operate:
+            label: Act on the fleet
+            description: Add, edit and delete servers, scan them, grant and revoke SSH keys, manage the keyring, link extension resources.
+          administer:
+            label: Administer Elio
+            description: Settings, users and invitations, extensions, notifications, automations, Elio's SSH key and job monitoring.
     copy_button:
       copy: Copy
       copied: Copied
@@ -73,6 +107,11 @@ en:
       without_name_hint: A warning on the servers to which no record of any source points.
       conflict: A name differs between sources
       conflict_hint: 'An activity when a name gets other records in another source. Off by default: a public IP in one and a private one in the other is often on purpose.'
+      dangling: "A CNAME points to a name that does not exist"
+      dangling_hint: "An activity when no record has the name it points to, in a zone Elio reads: the service is broken, or the name was forgotten. A sub-domain managed elsewhere can be reported wrongly."
+      now: "%{count} now"
+      known_addresses: "Known addresses outside the fleet (a CDN, a partner), never reported: IPs or ranges"
+      invalid_addresses: "A known address is not a valid IP or range."
       ignored_groups: 'Groups not concerned by “without a DNS name”:'
       save: Save the DNS alerts
       saved: DNS alerts saved.

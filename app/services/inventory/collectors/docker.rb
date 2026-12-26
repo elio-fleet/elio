@@ -1,20 +1,37 @@
 # Docker of a server, read-only (docker group or root): containers with their
-# state, health check, restarts and resources, images (tags, digests, age,
-# size, used or not), disk usage, and the vulnerabilities of the images:
-# with Trivy or Grype when the server has one, otherwise from the Debian /
-# Ubuntu packages of the image (copied out of one of its containers) matched
-# by Elio with the vulnerability feeds.
+# state, health check, restarts and resources, what they reach of the host
+# (privileged, Docker socket, mounts, networks, published ports), images
+# (tags, digests, age, size, used or not), disk usage, and the
+# vulnerabilities of the images: with Trivy or Grype when the server has one,
+# otherwise from the Debian / Ubuntu packages of the image (copied out of one
+# of its containers) matched by Elio with the vulnerability feeds.
 #
 # Scans are kept per image ID (data["scans"]): Trivy / Grype at most once a
-# day per image, at most MAX_SCANS images per collection.
+# day per image, Elio's own matching again only after an update of the feed;
+# at most MAX_SCANS images per collection. Each server scans its own images,
+# even one already scanned elsewhere: a compromised server could otherwise
+# hide the CVEs of the others. The disk usage (`docker system df`, slow on
+# big hosts) is read every DF_EVERY.
 class Inventory::Collectors::Docker < Inventory::Collector
   MAX_SCANS = 10
   SCAN_COMMANDS = { "trivy" => "inventory.trivy_scan", "grype" => "inventory.grype_scan" }.freeze
   SCAN_EVERY = 1.day
-  # A container restarting on its own this often has a problem.
+  # A container restarting on its own this often has a problem: at least
+  # LOOP_RESTARTS restarts since the previous collection (all of them on the
+  # first one), and up for less than LOOP_UPTIME (a loop never stays up). One
+  # that restarted at boot while waiting for its database, then stays up, is
+  # not looping.
   LOOP_RESTARTS = 3
-  LOOP_WINDOW = 15.minutes
+  LOOP_UPTIME = 2.minutes
+  # Just after the host booted, containers are still starting (restarting
+  # while their database is not up, health check not passed yet): no loop
+  # and no unhealthy container during this time (Inventory::DockerStatus).
+  BOOT_GRACE = 10.minutes
   STOPPED_LONG = 7.days
+  DF_EVERY = 6.hours
+  # Host addresses of a published port meaning every interface.
+  ALL_INTERFACES = [ "", "0.0.0.0", "::" ].freeze
+  DOCKER_SOCKET = %r{(\A|/)docker\.sock\z}
   ZERO_TIME = "0001-01-01"
   UNITS = { "b" => 1, "kb" => 1e3, "mb" => 1e6, "gb" => 1e9, "tb" => 1e12, "kib" => 1024, "mib" => 1024**2, "gib" => 1024**3, "tib" => 1024**4 }.freeze
 
@@ -24,22 +41,38 @@ class Inventory::Collectors::Docker < Inventory::Collector
     access = sections["access"].strip
     return unsupported(I18n.t("inventory.collectors.docker.not_installed")) if access == "absent"
     unless access.match?(/\A\d+\.\d+/)
-      hint = access.match?(/denied/i) ? I18n.t("inventory.collectors.docker.needs_root") : ""
-      return partial({ "docker" => "unreadable", "containers" => [], "images" => [] }, I18n.t("inventory.collectors.docker.unreadable", error: access.presence&.truncate(120) || I18n.t("inventory.collectors.docker.no_answer"), hint: hint))
+      message = docker_failure(access, I18n.t("inventory.collectors.docker.unreadable", error: access.presence&.truncate(120) || I18n.t("inventory.collectors.docker.no_answer")))
+      return partial({ "docker" => "unreadable", "containers" => [], "images" => [] }, message)
     end
 
-    data = self.class.parse(sections).merge("docker" => "ok", "version" => access)
+    data = self.class.parse(sections, previous: previous).merge("docker" => "ok", "version" => access)
     scan_images(data)
+    read_disk(data)
+    failed = data["scans"].values.select { |scan| !scan["kept"] && scan["error"].present? && scan["method"].in?(SCAN_COMMANDS.keys) }
+    return partial(data, I18n.t("inventory.collectors.docker.scan_failed", count: failed.size, error: failed.first["error"].truncate(160))) if failed.any?
+
     ok(data)
   end
 
-  def self.parse(sections, now: Time.current)
+  def self.parse(sections, now: Time.current, previous: nil)
     stats = parse_stats(sections["stats"])
-    containers = parse_containers(sections["containers"], now: now).map { |container| container.merge(stats.fetch(container["id"], {})) }
+    restarts = Array(previous&.dig("containers")).to_h { |container| [ container["id"], container["restarts"].to_i ] }
+    booted_at = booted_at(sections["uptime"], now)
+    containers = parse_containers(sections["containers"], now: now, previous_restarts: restarts, starting_up: starting_up?(booted_at, now))
+      .map { |container| container.merge(stats.fetch(container["id"], {})) }
     used = containers.map { |container| container["image_id"] }.to_set
     images = parse_images(sections["images"]).map { |image| image.merge("used" => used.include?(image["id"])) }
-    { "containers" => containers, "images" => images, "disk" => parse_df(sections["df"]), "scanner" => sections["scanners"].split.first }
+    { "containers" => containers, "images" => images, "scanner" => sections["scanners"].split.first, "booted_at" => booted_at&.utc&.iso8601 }.compact
   end
+
+  # "12345.67 23456.78" (/proc/uptime) → the boot time, nil when unread.
+  def self.booted_at(text, now)
+    seconds = text.to_s.split.first
+    now - seconds.to_f.round if seconds&.match?(/\A\d+(\.\d+)?\z/)
+  end
+
+  # Whether the host booted less than BOOT_GRACE before `at`.
+  def self.starting_up?(booted_at, at) = booted_at.present? && booted_at > at - BOOT_GRACE
 
   # The vulnerability rows are not kept in the snapshot (ServerVulnerability).
   def self.snapshot_data(data) = data.except("image_vulnerabilities")
@@ -48,10 +81,13 @@ class Inventory::Collectors::Docker < Inventory::Collector
   # missing key of `index .Config.Labels` (older versions print nothing).
   def self.label(value) = (value.presence unless value == "<no value>")
 
-  # "<id>\t/<name>\t<image>\t<image id>\t<state>\t<restarts>\t<health>\t<started>\t<finished>\t<exit>\t<policy>\t<created>\t<project>\t<service>"
-  def self.parse_containers(text, now:)
+  # "<id>\t/<name>\t<image>\t<image id>\t<state>\t<restarts>\t<health>\t<started>\t<finished>\t<exit>\t<policy>\t<created>\t<project>\t<service>
+  #  \t<privileged>\t<mounts JSON>\t<networks>\t<ports JSON>" (the last four are missing from older snapshots' outputs)
+  # (`starting_up`: the host just booted, no container is looping yet).
+  def self.parse_containers(text, now:, previous_restarts: {}, starting_up: false)
     text.to_s.lines.filter_map do |line|
-      id, name, image, image_id, state, restarts, health, started, finished, exit_code, policy, created, project, service = line.chomp.split("\t", -1)
+      id, name, image, image_id, state, restarts, health, started, finished, exit_code, policy, created, project, service,
+        privileged, mounts, networks, ports = line.chomp.split("\t", -1)
       next if name.blank? || image_id.blank?
 
       started_at, finished_at = time(started), time(finished)
@@ -59,10 +95,64 @@ class Inventory::Collectors::Docker < Inventory::Collector
                     "restarts" => restarts.to_i, "health" => health.presence, "started_at" => started_at&.iso8601, "finished_at" => finished_at&.iso8601,
                     "exit_code" => exit_code.to_i, "restart_policy" => policy.presence, "created_at" => time(created)&.iso8601,
                     "project" => label(project), "service" => label(service) }.compact
-      container["looping"] = true if state == "restarting" || (container["restarts"] >= LOOP_RESTARTS && started_at && started_at > now - LOOP_WINDOW)
+      container.merge!(host_access(privileged, mounts, networks, ports))
+      new_restarts = container["restarts"] - previous_restarts.fetch(container["id"], 0)
+      container["looping"] = true if !starting_up && (state == "restarting" || (new_restarts >= LOOP_RESTARTS && started_at && started_at > now - LOOP_UPTIME))
       container["stopped_long"] = true if state == "exited" && finished_at && finished_at < now - STOPPED_LONG
       container
     end
+  end
+
+  # What a container reaches of the host, only the keys that say something:
+  # privileged, Docker socket mounted (both give root on the host), mounts,
+  # networks, published ports.
+  def self.host_access(privileged, mounts, networks, ports)
+    mounts = parse_mounts(mounts)
+    socket = mounts.any? { |mount| mount.values_at("source", "destination").any? { |path| path.to_s.match?(DOCKER_SOCKET) } }
+    { "privileged" => (true if privileged == "true"), "docker_socket" => (true if socket), "mounts" => mounts.presence,
+      "networks" => networks.to_s.split.presence, "ports" => parse_ports(ports).presence }.compact
+  end
+
+  # `{{json .Mounts}}` → [{ type, source (volume name or host path), destination, read_only }]
+  def self.parse_mounts(json)
+    Array(json_value(json)).filter_map do |mount|
+      next unless mount.is_a?(Hash) && mount["Destination"].present?
+
+      { "type" => mount["Type"], "source" => (mount["Type"] == "volume" ? mount["Name"] : mount["Source"]).presence,
+        "destination" => mount["Destination"], "read_only" => (true if mount["RW"] == false) }.compact
+    end
+  end
+
+  # `{{json .NetworkSettings.Ports}}` ({"80/tcp": [{"HostIp": "0.0.0.0", "HostPort": "8080"}], "443/tcp": null})
+  # → the published ones: [{ address, port, target, exposure }], exposure "all"
+  # (every interface), "loopback" (the machine only) or "address" (one
+  # address). The IPv4 and IPv6 bindings of a port count once.
+  def self.parse_ports(json)
+    bindings = json_value(json)
+    return [] unless bindings.is_a?(Hash)
+
+    ports = bindings.flat_map do |target, list|
+      Array(list).filter_map do |binding|
+        next unless binding.is_a?(Hash) && binding["HostPort"].present?
+
+        address = binding["HostIp"].to_s
+        { "address" => address.presence || "0.0.0.0", "port" => binding["HostPort"].to_i, "target" => target, "exposure" => exposure(address) }
+      end
+    end
+    ports.uniq { |port| port.values_at("port", "target", "exposure") }.sort_by { |port| [ port["port"], port["target"] ] }
+  end
+
+  def self.exposure(address)
+    if address.in?(ALL_INTERFACES) then "all"
+    elsif address.start_with?("127.") || address == "::1" then "loopback"
+    else "address"
+    end
+  end
+
+  def self.json_value(text)
+    JSON.parse(text.to_s)
+  rescue JSON::ParserError
+    nil
   end
 
   # "<id 64>\t0.15%\t12.5MiB / 1.94GiB\t0.63%" → { id12 => { cpu_percent, memory_bytes, memory_percent } }
@@ -124,24 +214,34 @@ class Inventory::Collectors::Docker < Inventory::Collector
   # "debian 12": a Trivy / Grype severity → ours.
   SEVERITIES = { "critical" => "critical", "high" => "high", "medium" => "medium", "low" => "low", "negligible" => "low" }.freeze
 
-  # Trivy JSON: Results[].Vulnerabilities[] (and Metadata.OS for the system).
-  def self.parse_trivy(json)
-    report = JSON.parse(json)
-    os = report.dig("Metadata", "OS")
-    rows = Array(report["Results"]).flat_map { |result| Array(result["Vulnerabilities"]) }.map do |vulnerability|
-      { cve: vulnerability["VulnerabilityID"], source_package: vulnerability["PkgName"], packages: [ vulnerability["PkgName"] ],
-        installed_version: vulnerability["InstalledVersion"], fixed_version: vulnerability["FixedVersion"].to_s.split(",").first&.strip.presence,
-        severity: SEVERITIES.fetch(vulnerability["Severity"].to_s.downcase, "unknown"),
-        description: (vulnerability["Title"].presence || vulnerability["Description"]).to_s.squish.truncate(240).presence }
+  # Output of the Trivy template of inventory.trivy_scan: "@@os\t<class>\t<type>\t<target>"
+  # before the lines of each result, then "<id>\t<package>\t<installed>\t<fixed>\t<severity>\t<title>".
+  # The system comes from the target of the os-pkgs result: "nginx:1.25 (debian 12.2)".
+  def self.parse_trivy(text)
+    os = nil
+    rows = text.to_s.each_line.filter_map do |line|
+      fields = line.chomp.split("\t", -1)
+      if fields.first == "@@os"
+        os ||= (match = fields[3].to_s.match(/\((\w+) ([\w.]+)\)\z/)) && fields[1] == "os-pkgs" && { "id" => match[1], "version_id" => match[2] }
+        next
+      end
+      cve, package, installed, fixed, severity, title = fields
+      next unless Vulnerability.valid_id?(cve) && package.present?
+
+      { cve: cve, source_package: package, packages: [ package ], installed_version: installed.presence,
+        fixed_version: fixed.to_s.split(",").first&.strip.presence, severity: SEVERITIES.fetch(severity.to_s.downcase, "unknown"),
+        description: title.to_s.squish.truncate(240).presence }
     end
-    [ rows, os && { "id" => os["Family"], "version_id" => os["Name"] } ]
+    [ rows.uniq, os.presence ]
   end
 
   # Grype JSON: matches[] with vulnerability and artifact (and distro).
   def self.parse_grype(json)
     report = JSON.parse(json)
-    rows = Array(report["matches"]).map do |match|
+    rows = Array(report["matches"]).filter_map do |match|
       vulnerability, artifact = match["vulnerability"] || {}, match["artifact"] || {}
+      next unless Vulnerability.valid_id?(vulnerability["id"]) && artifact["name"].present?
+
       { cve: vulnerability["id"], source_package: artifact["name"], packages: [ artifact["name"] ], installed_version: artifact["version"],
         fixed_version: (Array(vulnerability.dig("fix", "versions")).first if vulnerability.dig("fix", "state") == "fixed"),
         severity: SEVERITIES.fetch(vulnerability["severity"].to_s.downcase, "unknown"), description: vulnerability["description"].to_s.squish.truncate(240).presence }
@@ -191,9 +291,9 @@ class Inventory::Collectors::Docker < Inventory::Collector
   private
 
   # Scans the images that need it (never scanned, or a result older than
-  # SCAN_EVERY with Trivy / Grype; at every collection with Elio's own
-  # matching, which follows the feed updates), the oldest scans first, at most
-  # MAX_SCANS per collection. The others keep their previous scan and rows.
+  # SCAN_EVERY with Trivy / Grype; with Elio's own matching, after an update
+  # of the feed), the oldest scans first, at most MAX_SCANS per collection. The
+  # others keep their previous scan and rows.
   def scan_images(data)
     previous_scans = previous&.dig("scans") || {}
     data["scans"] = {}
@@ -216,10 +316,39 @@ class Inventory::Collectors::Docker < Inventory::Collector
     end
   end
 
-  def keep?(previous, scanner)
-    return false unless previous && previous["method"] == scanner && scanner && previous["at"]
+  # Disk usage, read every DF_EVERY (slow on hosts with many images and
+  # volumes); in between, when it fails or after a scan that lost the SSH
+  # session, the last one is kept with its date.
+  def read_disk(data)
+    last = previous&.dig("disk_at")
+    fresh = last && previous["disk"] && Time.zone.parse(last) > DF_EVERY.ago
+    if fresh || data["scans"].each_value.any? { |scan| scan["session_lost"] }
+      data.merge!(previous.to_h.slice("disk", "disk_at"))
+    else
+      data.merge!("disk" => self.class.parse_df(run("inventory.docker_df").stdout), "disk_at" => Time.current.iso8601)
+    end
+  rescue Inventory::Collector::Error, Ssh::Connection::CommandTimeoutError
+    data.merge!(previous.to_h.slice("disk", "disk_at"))
+  end
 
-    Time.zone.parse(previous["at"]) > SCAN_EVERY.ago
+  # A scan of Trivy / Grype is kept for SCAN_EVERY (even a failed one: not
+  # minutes of scanning at every collection); one of Elio's own matching
+  # while it succeeded and the feed of the image's system has not been
+  # updated since.
+  def keep?(previous, scanner)
+    return false unless previous && previous["at"] && previous["method"] == (scanner || "elio")
+    return Time.zone.parse(previous["at"]) > SCAN_EVERY.ago if scanner
+
+    previous["error"].blank? && feed_unchanged?(previous)
+  end
+
+  def feed_unchanged?(scan)
+    target = Vulnerabilities.target(scan["os"])
+    return false unless target
+
+    @feeds ||= {}
+    refreshed = @feeds.fetch(target.first) { @feeds[target.first] = VulnerabilityFeed.for(target.first).refreshed_at }
+    refreshed.present? && Time.zone.parse(scan["at"]) > refreshed
   end
 
   def scan(image, users, data)

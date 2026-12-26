@@ -1,6 +1,6 @@
 require "test_helper"
 
-# AUDIT.md S21: a compromised server controls what its commands print (unit
+# A compromised server controls what its commands print (unit
 # names, processes, host name…). Whatever it sends is shown as text, never
 # interpreted as HTML, in the pages and the activity log.
 class HostileServerOutputTest < ActionDispatch::IntegrationTest
@@ -18,7 +18,7 @@ class HostileServerOutputTest < ActionDispatch::IntegrationTest
     Activity.record!(:service_failed, server: server, service: PAYLOAD)
     sign_in users(:one)
 
-    [ server_path(server, tab: "services"), server_path(server), activities_path, servers_path ].each do |path|
+    [ server_path(server, tab: "services"), server_path(server, tab: "overview"), activities_path, servers_path ].each do |path|
       get path
       assert_response :success
       assert_not_includes response.body, PAYLOAD, path

@@ -18,7 +18,7 @@ class ServersGridTest < ActionDispatch::IntegrationTest
     get servers_path
     assert_select "#servers"
     assert_select "#servers-grid", 0
-    assert_select ".view-toggle a[data-view=list][aria-pressed=true]"
+    assert_select ".view-toggle a[data-view=list][aria-current=true]"
   end
 
   test "cards, the problems first, and the choice is remembered" do
@@ -26,7 +26,7 @@ class ServersGridTest < ActionDispatch::IntegrationTest
 
     assert_select "#servers", 0
     assert_equal %w[Backup Database Web], css_select("#servers-grid .server-card a.font-semibold").map(&:text), "unreachable and critical first, then by name"
-    assert_select ".view-toggle a[data-view=grid][aria-pressed=true]"
+    assert_select ".view-toggle a[data-view=grid][aria-current=true]"
 
     assert_select "##{dom_id(servers(:db), :card)}[data-state=crit] .server-card-footer", text: /Disque \/ à 94 %/
     assert_includes css_select("##{dom_id(servers(:db), :card)}").first["class"], "border-crit/40"

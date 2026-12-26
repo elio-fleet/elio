@@ -19,7 +19,8 @@ class Integrations::Coolify < Integrations::Base
       [
         Integrations::Field.new(key: :alert_backups, label: I18n.t("integrations.coolify.alert_backups"), type: :boolean, default: true, section: section,
                                 hint: I18n.t("integrations.coolify.alert_backups_hint")),
-        Integrations::Field.new(key: :backup_max_age_hours, label: I18n.t("integrations.coolify.backup_max_age_hours"), type: :number, default: 26, section: section),
+        Integrations::Field.new(key: :backup_max_age_hours, label: I18n.t("integrations.coolify.backup_max_age_hours"), type: :number, default: 26, section: section,
+                                hint: I18n.t("integrations.coolify.backup_max_age_hours_hint", count: CoolifyResource::BACKUP_GRACE_HOURS)),
         Integrations::Field.new(key: :alert_no_backup, label: I18n.t("integrations.coolify.alert_no_backup"), type: :boolean, default: true, section: section),
         Integrations::Field.new(key: :alert_deploy_failed, label: I18n.t("integrations.coolify.alert_deploy_failed"), type: :boolean, default: true, section: section,
                                 hint: I18n.t("integrations.coolify.alert_deploy_failed_hint")),
@@ -61,7 +62,24 @@ class Integrations::Coolify < Integrations::Base
       Integrations::Coolify::Sync.new(connection, result).call
     end
 
+    # The resources each connection read, and what it remembers of its team;
+    # the connections themselves (URL, token) stay.
+    def purge(integration)
+      CoolifyResource.where(integration_connection_id: integration.connections.select(:id)).delete_all
+      integration.connections.update_all(state: {}, last_synced_at: nil, last_error: nil, updated_at: Time.current)
+    end
+
     def connection_label(connection) = connection.state["team"]
+
+    # Servers of the fleet running Coolify's proxy ("coolify-proxy", on every
+    # server Coolify manages) that no connection attaches: a team (or an
+    # instance) not connected yet, or a server Elio did not recognise. A
+    # token sees its own team only (the API cannot list the others), so the
+    # fleet's Docker containers are what tells.
+    def unconnected_servers
+      proxies = Inventory::Snapshot.where(category: "docker").where("data -> 'containers' @> ?::jsonb", [ { "name" => "coolify-proxy" } ].to_json)
+      Server.where(id: proxies.select(:server_id)).where.not(id: CoolifyResource.servers.attached.select(:server_id)).order(:name)
+    end
 
     # The SSH keys of every connection (the ones Coolify connects with; not its git deploy keys).
     def known_keys(integration)
@@ -100,7 +118,7 @@ class Integrations::Coolify < Integrations::Base
         resource_reasons(integration, resources) + dns_reasons(integration, server) + key_reasons(integration, server, resources) + deploys + resources.select { |resource| resource.kind == "database" }.filter_map do |database|
         case database.backup_state(max_age)
         when :failed then reason("crit", :backup_failed, database: database.name) if integration.value(:alert_backups)
-        when :late then reason("warn", :backup_late, database: database.name, count: max_age.round) if integration.value(:alert_backups)
+        when :late then reason("warn", :backup_late, database: database.name, count: database.backup_max_age(max_age).round) if integration.value(:alert_backups)
         when :none then reason("warn", :no_backup, database: database.name) if integration.value(:alert_no_backup)
         end
       end
@@ -124,6 +142,10 @@ class Integrations::Coolify < Integrations::Base
       if integration.value(:alert_public_database)
         resources.select { |resource| resource.kind == "database" && resource.data["public"] }
                  .each { |database| reasons << reason("crit", :public_database, name: database.name, port: database.data["public_port"] || "?") }
+        resources.each do |service|
+          service.service_databases.select { |database| database["public"] }
+                 .each { |database| reasons << reason("crit", :public_database, name: "#{service.name} › #{database["name"]}", port: database["public_port"] || "?") }
+        end
       end
       if integration.value(:alert_no_health_check)
         resources.select { |resource| resource.kind == "application" && resource.running? && resource.data["health_check"] != true }
@@ -149,7 +171,7 @@ class Integrations::Coolify < Integrations::Base
       return [] unless integration.value(:alert_stale_key) && resources.none? { |resource| resource.kind == "server" }
 
       hosts = integration.connections.filter_map(&:group)
-      return [] if hosts.any? { |host| ServerDirectory.new([ server ]).by_host(host) }
+      return [] if hosts.any? { |host| ServerDirectory.new([ server ]).at(host) }
 
       known = known_keys(integration)
       server.account_snapshots.flat_map(&:keys).map(&:fingerprint).uniq.filter_map { |fingerprint| known[fingerprint] }.uniq.map do |key|

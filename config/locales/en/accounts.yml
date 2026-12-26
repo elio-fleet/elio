@@ -2,29 +2,67 @@ en:
   accounts:
     my_keys:
       title: My SSH keys
-      intro: The keyring keys that are yours. The "Add my key temporarily" button of a server uses them.
+      intro: The keyring keys that are yours. The "Add my key" button of a server uses them.
       none: No key is yours yet.
       keyring_key: A keyring key
       claim: It's my key
       release: Not my key
       release_confirm: "“%{name}” will no longer be your key. It stays in the keyring and on the servers."
-      missing_html: Your key is not in the keyring? %{link}, then come back here.
-      add_to_keyring: Add it
+      no_expiry: "No expiry date."
+      set_expiry: "Set one"
+      gives_access:
+        one: "Installed on 1 account:"
+        other: "Installed on %{count} accounts:"
+      more_accesses: "and %{count} more"
+      no_access: "On no server that Elio has read."
+      add: "Add a new key of mine"
+      name: "Name"
+      name_placeholder: "My laptop"
+      expires_on: "To replace by"
+      content: "Public key"
+      content_hint_html: "The content of the <code>.pub</code> file, for example: %{command}. Never the private key."
+      expires_hint: "A year is proposed: replacing a key every year limits what a lost one can open. Elio reminds of it 14 days before; the key keeps working after the date."
+      add_submit: "Add my key"
+      default_account: Default account
+      default_account_placeholder: Elio's account
+      default_account_hint: Picked first by "Add my key" on a server where Elio read this account (root, deploy…). Empty, or not read on the server, Elio's account.
+      save_default_account: Save
+    my_accesses:
+      title: My temporary accesses
+      intro: Your keys added for a while on servers ("Add my key") and not ended yet. Extend or remove one from the temporary accesses of its server.
+      none: None in progress.
+    email:
+      title: Email
+      hint_confirm: The address you sign in with, where password resets are sent. A link is sent to the new address; the email changes once it is followed (signed in as you).
+      hint_immediate: 'The address you sign in with. Emails are not configured on this Elio: the email changes at once.'
+      pending: 'Waiting for the confirmation of %{email}: follow the link sent to that address.'
+      cancel: Cancel
+      new_email: New email
+      current_password: Current password
+      submit: Change the email
     language:
       title: Language
       hint: The language of the interface for you. Automatic follows your browser, else the language of this Elio.
       label: Interface language
       automatic: Automatic (browser)
       save: Save
+    default_key_account:
+      saved: Default account saved.
+      invalid: Invalid account name (letters, digits, "_", "." or "-").
     locale:
       saved: Language saved.
       invalid: This language is not available.
     show:
       title: My account
       two_factor: Two-factor authentication
+      contrast: "Contrast"
+      contrast_hint: "Darker texts and visible borders, in this browser."
+      contrast_auto: "As the system asks"
+      contrast_more: "More contrast"
+      contrast_normal: "Normal"
       two_factor_intro: A code from your authenticator app (Google Authenticator, 1Password, Bitwarden…) is asked after the password.
-      enabled: true
-      disabled: false
+      enabled: "On"
+      disabled: "Off"
       enabled_since_html: Turned on %{time} · %{codes}.
       codes_left:
         one: "%{count} backup code left"
@@ -41,6 +79,7 @@ en:
       password: Password
       current_password: Current password
       change_password: Change the password
+      password_change_required: An administrator asked you to choose a new password, different from the current one, before going on in Elio.
   users:
     roles:
       admin: Admin
@@ -65,6 +104,7 @@ en:
       title: Forgot password
       intro: 'Enter your email: if an account exists, you will receive a link to choose a new password (valid for 2 hours).'
       submit: Send the link
+      unavailable: 'Forgot your password? No email server is configured on this instance: ask an administrator.'
     reset:
       title: New password
       heading: Choose a new password
@@ -77,11 +117,18 @@ en:
       token: First start token
       token_hint_html: The value of the server's %{variable} variable.
       submit: Create the account
+      language: Language of the installation
+      failures: 'Elio is not fully installed: fix this, then restart it.'
+      address_missing_html: 'The %{variable} variable is not set: the links of the emails and notifications will not lead back to Elio. Set it to the address of this page, %{address}.'
+      address_mismatch_html: '%{variable} is %{configured} but this page is open at %{address}: the links of the emails and notifications will lead to %{configured}. Change the variable if this address is the right one.'
   two_factor_challenges:
     new:
       title: Two-factor authentication
       intro: Enter the 6-digit code of your authenticator app, or a backup code.
       invalid: Invalid or already used code.
+      attempts_left:
+        one: 'One attempt left: after another failure, your account is locked for %{duration}.'
+        other: '%{count} attempts left before your account is locked for %{duration}.'
       code: Code
       submit: Verify
       cancel: Cancel and go back to sign in
@@ -101,15 +148,74 @@ en:
       title: Backup codes
       keep_html: Keep these codes somewhere safe (a password manager). Each allows <strong>one</strong> sign in if you lose your phone. <strong>They will not be shown again.</strong>
       saved: I have saved my codes
+      download: Download
+      file_heading: Elio backup codes for %{email} (%{host}), generated on %{date}. Each code works once.
     new:
       title: Turn on two-factor authentication
-      back: "← My account"
       scan: 1. Scan this QR code with your authenticator app
       qr_alt: Two-factor authentication QR code
       manual: 'Cannot scan? Enter this key:'
       enter: 2. Enter the code shown by the app
       code: Confirmation code
       submit: Turn on
+      mandatory: 'Two-factor authentication is mandatory for your role (%{role}): turn it on to continue.'
+  account_emails:
+    update:
+      sent: A confirmation link has been sent to %{email}. Your email changes once it is followed.
+      changed: Email changed.
+    confirm:
+      confirmed: Your email is now %{email}.
+      invalid: 'This link is invalid or has expired: ask for the change again, signed in with the account it was asked from.'
+    destroy:
+      cancelled: Email change cancelled.
+  account_mailer:
+    backup_code_used:
+      subject: A backup code was used to sign in to Elio
+      hello: Hello,
+      text: 'A backup code was used to sign in to your Elio account %{email} on %{date} (IP address: %{ip}).'
+      left:
+        one: You have %{count} backup code left.
+        other: You have %{count} backup codes left.
+      none_left: 'You have no backup code left: generate new ones in your account.'
+      not_you: 'If it was not you, someone knows your password and had one of your codes: change your password, generate new backup codes and tell an administrator.'
+      account: 'Your account: %{url}'
+    elio_key_regenerated:
+      subject: "Elio's SSH key was regenerated"
+      hello: "Hello,"
+      text: "%{by} regenerated Elio's SSH key on %{date} (IP address: %{ip})."
+      effect:
+        one: "Elio can no longer log in to %{count} server until the new public key is added to it."
+        other: "Elio can no longer log in to %{count} servers until the new public key is added to them."
+      not_expected: "If nobody on the team meant to do it, someone may be using this account: sign it out, change its password and check who has access."
+      settings: "The new key and the servers left to repair: %{url}"
+    email_change_confirmation:
+      subject: Confirm your new email for Elio
+      hello: Hello,
+      text: 'The Elio account %{email} asked to use this address from now on (%{new_email}). To confirm, open this link while signed in to that account:'
+      validity:
+        one: The link is valid for %{count} hour; until then, the account keeps its current email.
+        other: The link is valid for %{count} hours; until then, the account keeps its current email.
+      not_you: If you did not ask for it, ignore this email.
+    email_change_requested:
+      subject: Your Elio email is about to change
+      hello: Hello,
+      text: 'A change of the email of your Elio account %{email} to %{new_email} was asked. It happens only once the link sent to the new address is followed.'
+      not_you: 'If it was not you, someone is signed in to your account: cancel the change in your account, change your password and tell an administrator.'
+      account: 'Your account: %{url}'
+    new_device_sign_in:
+      subject: New sign in to Elio from another browser
+      hello: Hello,
+      text: 'Your Elio account %{email} was signed in to from a new browser on %{date} (IP address: %{ip}).'
+      browser: 'Browser: %{browser}'
+      why: You get this email the first time you sign in from a browser, or after its cookies were cleared. If it was you, there is nothing to do.
+      not_you: 'If it was not you, someone knows your password: change it, enable two-factor authentication and tell an administrator.'
+      account: 'Your account: %{url}'
+    password_changed:
+      subject: Your Elio password was changed
+      hello: Hello,
+      text: The password of your Elio account %{email} was changed on %{date}. The other sessions of this account are signed out.
+      not_you: 'If it was not you, tell an administrator right away: someone may have access to your account or to your inbox.'
+      account: 'Your account: %{url}'
   invitation_mailer:
     invite:
       subject: Invitation to join Elio
@@ -128,12 +234,19 @@ en:
       signed_in: 'You are already signed in: sign out to accept this invitation.'
       emailed: Invitation emailed to %{email}. The link can still be copied below.
       created: Invitation created for %{email}. Copy the link and send it to them.
+      emailed_many:
+        one: '%{count} invitation emailed: %{emails}. The links can still be copied below.'
+        other: '%{count} invitations emailed: %{emails}. The links can still be copied below.'
+      created_many:
+        one: '%{count} invitation created: %{emails}. Copy the links and send them.'
+        other: '%{count} invitations created: %{emails}. Copy the links and send them.'
+      too_many: At most %{count} addresses at once.
       failed: 'Cannot invite: %{errors}'
       revoked: The invitation of %{email} has been revoked.
     two_factor:
       signed_in: Signed in.
       too_many: 'Too many attempts: sign in again.'
-      locked: 'Too many failed attempts: your account is locked for 15 minutes.'
+      locked: 'Too many failed attempts: your account is locked for %{duration}.'
       expired: 'Sign in session expired: sign in again.'
       already_enabled: Two-factor authentication is already on.
       enabled: Two-factor authentication turned on.
@@ -151,11 +264,14 @@ en:
       deactivated: "%{email} is deactivated: they can no longer sign in."
       reactivated: "%{email} can sign in again."
       two_factor_reset: The two-factor authentication of %{email} is reset.
+      unlocked: "%{email} can sign in again."
+      password_change_required: "%{email} will have to choose a new password before going on."
     security:
       mandatory_admins: Two-factor authentication is mandatory for administrators.
       mandatory_operators: Two-factor authentication is mandatory for operators.
       mandatory_both: Two-factor authentication is mandatory for administrators and operators.
       optional: Two-factor authentication is optional for everyone.
   account_keys_controller:
+    added: "“%{name}” is in the keyring, as your key."
     claimed: "“%{name}” is your key."
     released: "“%{name}” is no longer your key."

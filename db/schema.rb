@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_330000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -67,7 +67,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
     t.boolean "ufw_block_ipv6", default: false, null: false
     t.boolean "ovh_ipv6_health", default: false, null: false
     t.integer "health_version", default: 0, null: false
-    t.boolean "docker_alert_vulnerabilities", default: true, null: false
+    t.integer "health_inodes_warn", default: 80, null: false
+    t.integer "health_inodes_crit", default: 90, null: false
+    t.integer "health_swap_warn"
+    t.integer "health_swap_crit"
+    t.integer "health_sustained_minutes", default: 0, null: false
+    t.integer "activity_retention_days"
+    t.integer "critical_retention_days"
+    t.integer "health_retention_days", default: 30, null: false
+    t.jsonb "os_support_alerts", default: {}, null: false
+    t.jsonb "dns_known_addresses", default: [], null: false
+    t.boolean "dns_alert_dangling", default: false, null: false
+    t.text "fleet_note"
+    t.integer "parallel_servers"
+    t.string "ufw_ipv6_ports"
+    t.datetime "onboarding_hidden_at"
+    t.integer "connect_timeout"
+    t.string "image_vulnerability_alert_severity"
+    t.string "expected_time_zone"
   end
 
   create_table "automations", force: :cascade do |t|
@@ -80,6 +97,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
     t.datetime "updated_at", null: false
     t.jsonb "state", default: {}, null: false
     t.jsonb "server_group_ids", default: [], null: false
+    t.integer "window_start_hour"
+    t.integer "window_end_hour"
+    t.jsonb "excluded_server_group_ids", default: [], null: false
+    t.jsonb "run_durations", default: [], null: false
     t.index ["kind"], name: "index_automations_on_kind", unique: true
   end
 
@@ -111,8 +132,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "active_job_id"
+    t.string "localized_label"
+    t.text "localized_result"
+    t.bigint "integration_id"
     t.index ["automation_id"], name: "index_background_tasks_on_automation_id"
     t.index ["created_at"], name: "index_background_tasks_on_created_at"
+    t.index ["integration_id"], name: "index_background_tasks_on_integration_id"
+    t.index ["kind", "created_at"], name: "index_background_tasks_on_kind_and_created_at"
     t.index ["status", "created_at"], name: "index_background_tasks_on_status_and_created_at"
     t.index ["user_id"], name: "index_background_tasks_on_user_id"
   end
@@ -197,6 +223,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
     t.string "remote_digest"
     t.datetime "checked_at"
     t.string "error"
+    t.string "latest_patch"
+    t.string "latest_in_major"
+    t.datetime "published_at"
+    t.string "source_url"
+    t.string "details_for"
     t.index ["reference"], name: "index_image_updates_on_reference", unique: true
   end
 
@@ -236,6 +267,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
     t.text "last_error"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "last_sync_duration_ms"
+    t.datetime "credential_expires_at"
+    t.boolean "credential_expiry_logged", default: false, null: false
     t.index ["kind"], name: "index_integrations_on_kind", unique: true
   end
 
@@ -245,6 +279,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
     t.float "load_percent"
     t.float "memory_percent"
     t.float "disk_percent"
+    t.float "load_max"
+    t.float "memory_max"
+    t.float "disk_max"
+    t.boolean "daily", default: false, null: false
     t.index ["collected_at"], name: "index_inventory_health_samples_on_collected_at"
     t.index ["server_id", "collected_at"], name: "index_inventory_health_samples_on_server_id_and_collected_at"
   end
@@ -259,6 +297,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
     t.boolean "security", default: false, null: false
     t.string "source_name"
     t.string "source_version"
+    t.string "origin"
     t.index ["name"], name: "index_inventory_packages_on_name"
     t.index ["server_id"], name: "index_inventory_packages_on_server_id"
   end
@@ -324,6 +363,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
     t.index ["started_by_id"], name: "index_key_rotations_on_started_by_id"
   end
 
+  create_table "muted_problems", force: :cascade do |t|
+    t.bigint "server_id", null: false
+    t.bigint "user_id"
+    t.string "subject", null: false
+    t.jsonb "reason", default: {}, null: false
+    t.datetime "until"
+    t.text "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["server_id", "subject"], name: "index_muted_problems_on_server_id_and_subject", unique: true
+    t.index ["until"], name: "index_muted_problems_on_until"
+    t.index ["user_id"], name: "index_muted_problems_on_user_id"
+  end
+
   create_table "notification_batches", force: :cascade do |t|
     t.bigint "notification_channel_id", null: false
     t.string "kind", null: false
@@ -334,7 +387,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
     t.datetime "failed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["notification_channel_id", "kind"], name: "index_notification_batches_open", unique: true, where: "(closed_at IS NULL)"
+    t.bigint "server_id"
+    t.bigint "dropped_activity_ids", default: [], null: false, array: true
+    t.index "notification_channel_id, kind, COALESCE(server_id, (0)::bigint)", name: "index_notification_batches_open", unique: true, where: "(closed_at IS NULL)"
     t.index ["send_at"], name: "index_notification_batches_undelivered", where: "((delivered_at IS NULL) AND (failed_at IS NULL))"
   end
 
@@ -355,6 +410,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
     t.datetime "last_digest_at"
     t.string "locale"
     t.integer "group_minutes", default: 10, null: false
+    t.boolean "allow_http", default: false, null: false
+    t.integer "failure_count", default: 0, null: false
+    t.datetime "failing_since"
+    t.datetime "retry_at"
+    t.boolean "group_by_server", default: false, null: false
+    t.integer "digest_hour", default: 8, null: false
+    t.string "digest_time_zone"
+    t.boolean "digest_skip_quiet", default: false, null: false
     t.index ["name"], name: "index_notification_channels_on_name", unique: true
   end
 
@@ -370,6 +433,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
     t.string "matched_address"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["expires_at"], name: "index_ovh_resources_on_expires_at"
     t.index ["kind", "external_id"], name: "index_ovh_resources_on_kind_and_external_id", unique: true
     t.index ["server_id"], name: "index_ovh_resources_on_server_id"
   end
@@ -383,9 +447,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
     t.string "kind", default: "person", null: false
     t.text "description"
     t.bigint "user_id"
+    t.date "expires_on"
+    t.datetime "expiry_reminded_at"
     t.index "lower((name)::text)", name: "index_public_keys_on_lower_name", unique: true
     t.index ["fingerprint"], name: "index_public_keys_on_fingerprint", unique: true
     t.index ["user_id"], name: "index_public_keys_on_user_id"
+  end
+
+  create_table "reachability_hours", force: :cascade do |t|
+    t.bigint "server_id", null: false
+    t.datetime "hour", null: false
+    t.integer "checks", default: 0, null: false
+    t.integer "reached", default: 0, null: false
+    t.index ["hour"], name: "index_reachability_hours_on_hour"
+    t.index ["server_id", "hour"], name: "index_reachability_hours_on_server_id_and_hour", unique: true
   end
 
   create_table "score_providers", force: :cascade do |t|
@@ -400,6 +475,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
     t.string "last_error"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.text "api_key"
     t.index ["key"], name: "index_score_providers_on_key", unique: true
   end
 
@@ -420,6 +496,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
     t.datetime "updated_at", null: false
     t.string "expected_ports"
     t.jsonb "ssh_source_ids", default: [], null: false
+    t.jsonb "health_thresholds", default: {}, null: false
+    t.string "expected_ports_proto"
+    t.string "vulnerability_alert_severity"
+    t.text "note"
+    t.text "prompt_instructions"
+    t.string "ufw_ipv6"
+    t.string "ufw_ipv6_ports"
     t.index "lower((name)::text)", name: "index_server_groups_on_lower_name", unique: true
   end
 
@@ -429,7 +512,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
     t.text "body", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "pinned_at"
+    t.bigint "activity_id"
+    t.text "about"
+    t.index ["activity_id"], name: "index_server_notes_on_activity_id"
     t.index ["server_id", "created_at"], name: "index_server_notes_on_server_id_and_created_at"
+    t.index ["server_id", "pinned_at"], name: "index_server_notes_pinned", where: "(pinned_at IS NOT NULL)"
     t.index ["user_id"], name: "index_server_notes_on_user_id"
   end
 
@@ -446,6 +534,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
     t.string "severity", null: false
     t.string "description"
     t.string "distro_severity"
+    t.string "distro_status"
     t.index ["cve"], name: "index_server_vulnerabilities_on_cve"
     t.index ["server_id", "origin"], name: "index_server_vulnerabilities_on_server_id_and_origin"
     t.index ["server_id"], name: "index_server_vulnerabilities_on_server_id"
@@ -474,7 +563,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
     t.datetime "vulnerabilities_checked_at"
     t.string "docker_status"
     t.jsonb "docker_reasons", default: [], null: false
+    t.string "expected_ports"
+    t.integer "ping_failures", default: 0, null: false
+    t.datetime "last_reachable_at"
+    t.string "expected_containers"
+    t.jsonb "health_thresholds", default: {}, null: false
+    t.string "vulnerabilities_basis"
+    t.index "lower((host)::text), port, username", name: "index_servers_on_lower_host_port_username", unique: true
     t.index "lower((name)::text)", name: "index_servers_on_lower_name", unique: true
+    t.index ["docker_status"], name: "index_servers_on_docker_status"
     t.index ["ip_addresses"], name: "index_servers_on_ip_addresses", using: :gin
   end
 
@@ -506,10 +603,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
     t.datetime "ended_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "extensions_count", default: 0, null: false
+    t.datetime "expiry_reminded_at"
     t.index ["expires_at"], name: "index_temporary_accesses_active_expiry", where: "(ended_at IS NULL)"
     t.index ["public_key_id"], name: "index_temporary_accesses_on_public_key_id"
     t.index ["server_id", "unix_user", "fingerprint"], name: "index_temporary_accesses_active_key", unique: true, where: "(ended_at IS NULL)"
     t.index ["server_id"], name: "index_temporary_accesses_on_server_id"
+  end
+
+  create_table "tolerated_keys", force: :cascade do |t|
+    t.string "fingerprint", null: false
+    t.string "name"
+    t.text "reason", null: false
+    t.bigint "user_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["fingerprint"], name: "index_tolerated_keys_on_fingerprint", unique: true
+    t.index ["user_id"], name: "index_tolerated_keys_on_user_id"
   end
 
   create_table "uptime_kuma_monitors", force: :cascade do |t|
@@ -532,8 +642,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
     t.datetime "status_changed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.jsonb "unmatched_reason", default: {}, null: false
     t.index ["monitor_id"], name: "index_uptime_kuma_monitors_on_monitor_id", unique: true
     t.index ["server_id"], name: "index_uptime_kuma_monitors_on_server_id"
+  end
+
+  create_table "uptime_kuma_samples", force: :cascade do |t|
+    t.bigint "uptime_kuma_monitor_id", null: false
+    t.datetime "recorded_at", null: false
+    t.float "response_time_ms", null: false
+    t.index ["recorded_at"], name: "index_uptime_kuma_samples_on_recorded_at"
+    t.index ["uptime_kuma_monitor_id", "recorded_at"], name: "idx_on_uptime_kuma_monitor_id_recorded_at_f42f20ae35"
   end
 
   create_table "users", force: :cascade do |t|
@@ -559,6 +678,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
     t.string "unlock_token"
     t.datetime "locked_at"
     t.string "locale"
+    t.jsonb "preferences", default: {}, null: false
+    t.boolean "password_change_required", default: false, null: false
+    t.string "unconfirmed_email"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
     t.index ["unlock_token"], name: "index_users_on_unlock_token", unique: true
@@ -572,8 +694,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
     t.string "fixed_version"
     t.string "severity", default: "unknown", null: false
     t.string "description"
+    t.string "distro_status"
     t.index ["cve"], name: "index_vulnerabilities_on_cve"
     t.index ["source", "release", "package", "cve"], name: "index_vulnerabilities_uniqueness", unique: true
+  end
+
+  create_table "vulnerability_counts", force: :cascade do |t|
+    t.date "recorded_on", null: false
+    t.string "severity", null: false
+    t.integer "fixable", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["recorded_on"], name: "index_vulnerability_counts_on_recorded_on", unique: true
   end
 
   create_table "vulnerability_feeds", force: :cascade do |t|
@@ -584,6 +716,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
     t.jsonb "releases", default: [], null: false
     t.datetime "failed_at"
     t.string "last_error"
+    t.jsonb "unavailable_releases", default: [], null: false
+    t.jsonb "download_validators", default: {}, null: false
+    t.datetime "stale_alerted_at"
+    t.boolean "matching", default: false, null: false
+    t.datetime "file_date"
     t.index ["source"], name: "index_vulnerability_feeds_on_source", unique: true
   end
 
@@ -594,6 +731,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
   add_foreign_key "background_task_items", "background_tasks", on_delete: :cascade
   add_foreign_key "background_task_items", "servers", on_delete: :nullify
   add_foreign_key "background_tasks", "automations", on_delete: :nullify
+  add_foreign_key "background_tasks", "integrations", on_delete: :nullify
   add_foreign_key "background_tasks", "users", on_delete: :nullify
   add_foreign_key "coolify_resources", "integration_connections", on_delete: :cascade
   add_foreign_key "coolify_resources", "servers", on_delete: :nullify
@@ -614,15 +752,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_13_180000) do
   add_foreign_key "key_rotations", "ssh_keys", column: "new_key_id", on_delete: :nullify
   add_foreign_key "key_rotations", "ssh_keys", column: "old_key_id", on_delete: :nullify
   add_foreign_key "key_rotations", "users", column: "started_by_id", on_delete: :nullify
+  add_foreign_key "muted_problems", "servers", on_delete: :cascade
+  add_foreign_key "muted_problems", "users", on_delete: :nullify
   add_foreign_key "notification_batches", "notification_channels", on_delete: :cascade
   add_foreign_key "ovh_resources", "servers", on_delete: :nullify
   add_foreign_key "public_keys", "users", on_delete: :nullify
+  add_foreign_key "reachability_hours", "servers", on_delete: :cascade
   add_foreign_key "server_group_memberships", "server_groups", on_delete: :cascade
   add_foreign_key "server_group_memberships", "servers", on_delete: :cascade
+  add_foreign_key "server_notes", "activities", on_delete: :nullify
   add_foreign_key "server_notes", "servers", on_delete: :cascade
   add_foreign_key "server_notes", "users", on_delete: :nullify
   add_foreign_key "server_vulnerabilities", "servers", on_delete: :cascade
   add_foreign_key "temporary_accesses", "public_keys", on_delete: :nullify
   add_foreign_key "temporary_accesses", "servers", on_delete: :cascade
+  add_foreign_key "tolerated_keys", "users", on_delete: :nullify
   add_foreign_key "uptime_kuma_monitors", "servers", on_delete: :nullify
+  add_foreign_key "uptime_kuma_samples", "uptime_kuma_monitors", on_delete: :cascade
 end

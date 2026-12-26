@@ -4,8 +4,9 @@ require "zlib"
 # (nvdcve-2.0-2024.json.gz, 25-45 MB, streamed), downloaded again after
 # YEAR_REFRESH, plus the feed of the last days' changes at each run. Only the
 # CVEs of the fleet are kept; a year with few of them (< bulk_from) is asked
-# through the NVD API instead (5 requests per 30 s without a key). The score is the NVD's own (Primary) one, else a
-# Secondary one, the most recent CVSS version first. `test` asks the NVD API.
+# through the NVD API instead (5 requests per 30 s, 50 with the key of the settings). The score is the NVD's own (Primary) one, else a
+# Secondary one, the most recent CVSS version first, with the advisories and
+# fixes among its references. `test` asks the NVD API.
 class Vulnerabilities::Scores::Nvd < Vulnerabilities::Scores::Base
   FEED = ENV.fetch("ELIO_NVD_FEED_URL", "https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-%{name}.json.gz")
   API = "https://services.nvd.nist.gov/rest/json/cves/2.0?cveId={cve}"
@@ -44,20 +45,37 @@ class Vulnerabilities::Scores::Nvd < Vulnerabilities::Scores::Base
     raise Integrations::Error, I18n.t("vulnerabilities.scores.nvd.unreadable", cve: cve)
   end
 
+  # The API answers 404 to a key it does not know (an unknown CVE gets an
+  # empty list): never to be taken for a CVE without a score.
+  def get(url, accept: "application/json")
+    return super if provider.api_key.blank?
+
+    Integrations::Http.get(url, service: provider.name, headers: { "Accept" => accept, "apiKey" => provider.api_key })
+  rescue Integrations::Error => e
+    raise Integrations::Error, I18n.t("vulnerabilities.scores.nvd.key_refused") if answered?(e, 404)
+
+    raise
+  end
+
+  # The feed of a year (or of the last changes), imported by hand.
+  def import(path, cves) = read_file(path, File.basename(path), cves.to_set).size
+
   # Stores the scores of the wanted CVEs of a feed; returns their ids.
   def read_feed(name, wanted)
+    Vulnerabilities::Download.open(format(FEED, name: name)) { |path| return read_file(path, name, wanted) }
+  end
+
+  def read_file(path, name, wanted)
     found = []
     batch = []
-    Vulnerabilities::Download.open(format(FEED, name: name)) do |path|
-      Zlib::GzipReader.open(path) do |gzip|
-        Vulnerabilities::JsonObjectStream.each_element(gzip, key: "vulnerabilities") do |item|
-          cve = item.dig("cve", "id")
-          next unless wanted.include?(cve)
+    Zlib::GzipReader.open(path) do |gzip|
+      Vulnerabilities::JsonObjectStream.each_element(gzip, key: "vulnerabilities") do |item|
+        cve = item.dig("cve", "id")
+        next unless wanted.include?(cve)
 
-          found << cve
-          batch << { cve: cve, **(score_of(item["cve"])&.to_h || { score: nil }) }
-          (CveScore.store(provider.key, batch); batch.clear) if batch.size >= 1000
-        end
+        found << cve
+        batch << { cve: cve, **(score_of(item["cve"])&.to_h || { score: nil }) }
+        (CveScore.store(provider.key, batch); batch.clear) if batch.size >= 1000
       end
     end
     CveScore.store(provider.key, batch)
@@ -76,7 +94,8 @@ class Vulnerabilities::Scores::Nvd < Vulnerabilities::Scores::Base
       next unless (score = cvss(data["baseScore"]))
 
       return Score.new(score: score, version: version, vector: data["vectorString"], severity: (data["baseSeverity"] || metric["baseSeverity"])&.downcase,
-                       data: { "source" => metric["source"], "description" => description&.truncate(600) }.compact)
+                       data: { "source" => metric["source"], "description" => description&.truncate(600),
+                               "references" => Vulnerabilities::References.pick(record["references"]).presence }.compact)
     end
     nil
   end

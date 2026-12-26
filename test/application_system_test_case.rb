@@ -1,4 +1,7 @@
 require "test_helper"
+require "capybara/selenium/driver"
+
+Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeReset)
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # Chrome's password manager and leak detection pop up (invisibly in headless
@@ -34,6 +37,14 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # next test (and slow it down) once this one is over.
   teardown { page.has_no_selector?("turbo-frame[busy]", wait: 10) }
 
+  # A server's page checks its SSH access on display, and the failure (always,
+  # in these tests) moves the rest of the page down: a click made at that
+  # moment lands beside its target. To call before the first click, and again
+  # after a change of tab, which loads the page again.
+  def wait_for_ssh_check
+    page.document.assert_selector "turbo-frame[complete]:not([busy])", text: "Diagnostiquer"
+  end
+
   # The fleet page's actions are in its "Actions" menu.
   def fleet_action(label)
     find("#fleet-actions summary").click
@@ -45,9 +56,14 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # The buttons are pressed by a DOM click, not at mouse coordinates: on a
   # slow machine the dialog may still be moving into place, and a click on
   # its backdrop cancels.
-  def accept_app_confirm(button = nil)
+  # type: the name to type first, for a deletion that asks for it.
+  def accept_app_confirm(button = nil, type: nil)
     yield
     dialog = page.document.find("#confirm-dialog[open]")
+    if type
+      assert dialog.find("[data-confirm-accept]", visible: :all).disabled?, "the name must be typed first"
+      dialog.find("#confirm-dialog-name").set(type)
+    end
     (button ? dialog.find_button(button) : dialog.find("[data-confirm-accept]")).execute_script("this.click()")
     page.document.assert_no_selector "#confirm-dialog[open]"
   end

@@ -1,6 +1,7 @@
 # A score provider: `fetch(cves)` stores what it knows of those CVEs
-# (CveScore) and returns how many it asked about; `test(cve)` returns the
-# Score it would store, without storing it (the settings' test button).
+# (CveScore) and returns how many it asked about; `fetch_one(cve)` asks for
+# one CVE right away; `test(cve)` returns the Score it would store, without
+# storing it (the settings' test button).
 class Vulnerabilities::Scores::Base
   Score = Data.define(:score, :version, :vector, :severity, :data) do
     def initialize(score:, version: nil, vector: nil, severity: nil, data: {}) = super
@@ -18,6 +19,15 @@ class Vulnerabilities::Scores::Base
   end
 
   def test(cve) = lookup(cve)
+
+  # One CVE at once (its page was opened), stored like in a run, then a
+  # pause at the provider's pace before the next request.
+  def fetch_one(cve)
+    score = lookup(cve)
+    CveScore.store(provider.key, [ { cve: cve, **(score&.to_h || { score: nil }) } ])
+  ensure
+    sleep(provider.setting("delay_ms").to_f / 1000) if pause?
+  end
 
   private
 
@@ -38,7 +48,7 @@ class Vulnerabilities::Scores::Base
         done = []
       end
     rescue Integrations::Error => e
-      raise Vulnerabilities::Error, e.message if e.message.include?(" 429") || (errors += 1) >= MAX_ERRORS
+      raise Vulnerabilities::Error, e.message if answered?(e, 429) || (errors += 1) >= MAX_ERRORS
     end
     due.size
   ensure
@@ -51,10 +61,14 @@ class Vulnerabilities::Scores::Base
   def get(url, accept: "application/json")
     Integrations::Http.get(url, service: provider.name, headers: { "Accept" => accept })
   rescue Integrations::Error => e
-    raise unless e.message.include?(" 404 ")
+    raise unless answered?(e, 404)
 
     nil # the provider does not know this CVE
   end
+
+  # Whether an Integrations::Error is this HTTP answer, in any language
+  # ("a répondu 404 : …", "answered 404: …").
+  def answered?(error, code) = error.message.match?(/ #{code}\b/)
 
   def url_for(template, cve) = template.gsub("{cve}", ERB::Util.url_encode(cve))
 

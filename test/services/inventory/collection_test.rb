@@ -32,7 +32,13 @@ class FakeHangingCollector < Inventory::Collector
   def collect = ok({ "out" => run("test.hang", timeout: 0.1).stdout })
 end
 
+class FakeBootCollector < Inventory::Collector
+  def collect = ok({ "booted_at" => run("test.release").stdout.strip })
+  def self.changes(previous, data) = Inventory::Collectors::Os.changes(previous, data)
+end
+
 class Inventory::CollectionTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
   include InventoryHelpers
   include StubHelpers
   include SshCommandHelpers
@@ -89,6 +95,18 @@ class Inventory::CollectionTest < ActiveSupport::TestCase
     snapshot = @server.inventory("listening")
     assert_equal [ "partial", "Processus inconnus sans accès root", false ], [ snapshot.status, snapshot.message, snapshot.privileged ]
     assert_equal "none", @server.reload.privilege
+  end
+
+  test "new addresses schedule the attachments again, the same ones do not" do
+    network = Class.new(Inventory::Collector) do
+      def collect = ok({})
+      def self.server_attributes(_data) = { ip_addresses: %w[203.0.113.77 10.0.0.7] }
+    end
+    stub_method(Inventory::Collector, :for, ->(_) { network }) do
+      collection = Inventory::Collection.new(@server, [ "network" ], {})
+      outcome = Inventory::Collector::Outcome.new(status: "ok", data: {}, message: nil)
+      assert_enqueued_jobs(1, only: Integrations::ReattachJob) { 2.times { collection.send(:save_snapshot, "network", outcome, privileged: true) } }
+    end
   end
 
   test "only the requested categories are collected" do
@@ -202,5 +220,38 @@ class Inventory::CollectionTest < ActiveSupport::TestCase
     assert_equal [ 4, 1, 1 ], snapshot.data.values_at("total", "upgradable", "security")
     assert_not snapshot.data.key?("packages")
     assert_equal %w[bash core22 lxd snapd], @server.packages.order(:name).pluck(:name)
+  end
+
+  class FakeHealthCollector < Inventory::Collector
+    def collect = ok({ "updates_stamp" => run("test.release").stdout.strip })
+  end
+
+  test "packages changed since the last health check: their inventory follows, once" do
+    health = ->(stamp) do
+      @server.reload
+      collect(FakeSsh.new(responses: responses(release: stamp)), registry: { "health" => FakeHealthCollector.name })
+    end
+    health.("100.200.")
+    assert_no_enqueued_jobs(only: Inventory::CollectJob) { health.("101.200.") } # no package inventory yet
+
+    @server.inventory_snapshots.create!(category: "packages", status: "ok", data: {}, collected_at: Time.current, checked_at: Time.current)
+    assert_no_enqueued_jobs(only: Inventory::CollectJob) { health.("101.300.") } # only the lists of apt
+    assert_enqueued_with(job: Inventory::CollectJob, args: [ @server, %w[packages] ]) { health.("102.300.") }
+    assert_no_enqueued_jobs(only: Inventory::CollectJob) { health.("102.300.") }
+  end
+
+  test "says why a server rebooted, even when its health was read first after the reboot" do
+    reboot = lambda do |booted_at, health|
+      @server.inventory_snapshots.find_or_initialize_by(category: "health").update!(status: "ok", data: health, collected_at: Time.current, checked_at: Time.current) if health
+      @server.reload
+      collect(FakeSsh.new(responses: responses(release: booted_at)), registry: { "boot" => "FakeBootCollector" })
+      Activity.of_kind(:server_rebooted).recent.first&.summary
+    end
+    assert_nil reboot.("2026-12-01T00:00:00Z", nil)
+    assert_equal "« Web » a redémarré", reboot.("2026-12-02T00:00:00Z", nil), "health never read"
+
+    lifted = { "reboot_required" => false, "reboot_last_required_at" => "2026-12-02T10:00:00Z" }
+    assert_equal "« Web » a redémarré (il était requis)", reboot.("2026-12-03T00:00:00Z", lifted)
+    assert_equal "« Web » a redémarré (pas requis aux derniers relevés)", reboot.("2026-12-04T00:00:00Z", lifted)
   end
 end

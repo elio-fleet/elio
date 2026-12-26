@@ -1,7 +1,9 @@
 require "test_helper"
 
-# Rate limits and first setup token of the public pages (AUDIT.md S2, S4).
+# Rate limits and first setup token of the public pages.
 class PublicPagesSecurityTest < ActionDispatch::IntegrationTest
+  include Devise::Test::IntegrationHelpers
+
   setup { Throttled::STORE.clear }
   teardown { Throttled::STORE.clear }
 
@@ -19,13 +21,37 @@ class PublicPagesSecurityTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the pages of the account that check a password or a code: 10 attempts per user" do
+    sign_in users(:one)
+    { [ :post, backup_codes_two_factor_path ] => { code: "000000" }, [ :patch, password_account_path ] => { user: { current_password: "wrong" } },
+      [ :patch, account_email_path ] => { user: { email: "new@example.com", current_password: "wrong" } } }.each do |(verb, path), params|
+      10.times { public_send(verb, path, params: params) }
+      assert_no_match "Trop de tentatives", flash[:alert].to_s, path
+      public_send(verb, path, params: params, env: { "REMOTE_ADDR" => "203.0.113.7" })
+      assert_redirected_to account_path
+      assert_match "Trop de tentatives", flash[:alert], path
+    end
+  end
+
   test "password reset: 5 requests per IP within 10 minutes" do
-    5.times { post user_password_path, params: { user: { email: "x@example.com" } } }
+    5.times { |index| post user_password_path, params: { user: { email: "x#{index}@example.com" } } }
     assert_redirected_to new_user_session_path
 
-    post user_password_path, params: { user: { email: "x@example.com" } }
+    post user_password_path, params: { user: { email: "y@example.com" } }
     assert_redirected_to new_user_password_path
     assert_match "Trop de tentatives", flash[:alert]
+  end
+
+  test "password reset: 5 requests per email within 10 minutes, whatever the IP" do
+    5.times { |index| post user_password_path, params: { user: { email: "one@example.com" } }, env: { "REMOTE_ADDR" => "203.0.113.#{index + 1}" } }
+    assert_redirected_to new_user_session_path
+
+    post user_password_path, params: { user: { email: " ONE@example.com " } }, env: { "REMOTE_ADDR" => "203.0.113.50" }
+    assert_redirected_to new_user_password_path
+    assert_match "Trop de tentatives", flash[:alert]
+
+    post user_password_path, params: { user: { email: "other@example.com" } }, env: { "REMOTE_ADDR" => "203.0.113.51" }
+    assert_redirected_to new_user_session_path
   end
 
   test "invitation: 10 attempts per IP within 3 minutes" do

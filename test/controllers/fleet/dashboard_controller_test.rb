@@ -36,7 +36,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_select "#onboarding" do
-      assert_select ".onboarding-step", 5
+      assert_select ".onboarding-step", 7
       assert_select "#onboarding-ssh_key.is-done"
       assert_select "#onboarding-server.is-done"
       assert_select "#onboarding-install_key:not(.is-done)" do
@@ -54,7 +54,29 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "#onboarding-ssh_key:not(.is-done) form[action=?] button", ssh_key_path, text: "Générer la clé"
   end
 
+  test "an administrator hides the optional steps left, an operator does not see them" do
+    NotificationChannel.delete_all
+    servers(:web).record_ssh_status!(true)
+    servers(:web).update_columns(inventoried_at: Time.current)
+
+    sign_in users(:operator)
+    get root_path
+    assert_select "#onboarding", 0
+    delete settings_onboarding_path
+    assert_nil AppSetting.current.onboarding_hidden_at
+
+    sign_in users(:one)
+    get root_path
+    assert_select "#onboarding-notifications a[href=?]", new_settings_notification_channel_path
+    assert_select "#onboarding form[action=?]", settings_onboarding_path
+    delete settings_onboarding_path
+    assert_redirected_to root_path
+    get root_path
+    assert_select "#onboarding", 0
+  end
+
   test "hides the checklist once everything is done" do
+    NotificationChannel.create!(name: "Ops", kind: "email", recipients: "ops@example.com")
     servers(:web).record_ssh_status!(true)
     servers(:web).update_columns(inventoried_at: Time.current)
     AccountSnapshot.record!(servers(:web), AuthorizedKeysAccount.login(servers(:web)), AuthorizedKey.parse(public_keys(:alice).content))
@@ -74,7 +96,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
 
     get root_path
     assert_select "nav.main-nav a[aria-current=page]", text: "Vue d'ensemble"
-    assert_select "nav.main-nav a[href=?]", servers_path, text: /Serveurs\s*3/
+    assert_select "nav.main-nav a[href=?]", servers_path, text: /Serveurs\s*1/
     assert_select "nav.main-nav a[href=?]", public_keys_path, text: "Clés SSH"
     assert_select ".sidebar a.elio-version", "Elio #{Elio::VERSION}"
     assert_select "nav.main-nav a[href=?]", settings_automations_path, 0
@@ -104,6 +126,15 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "button.command-palette-button[data-action='command-palette#open']"
     assert_select "dialog#confirm-dialog button[data-confirm-accept]"
     assert_select "#flash[aria-live=polite]"
+    assert_select "dialog#command-palette[data-server-actions=true][data-search-url=?]", command_search_path
+  end
+
+  test "the quick search offers no server action to a viewer" do
+    sign_in users(:viewer)
+    get root_path
+
+    assert_select "dialog#command-palette[data-search-url]"
+    assert_select "dialog#command-palette[data-server-actions]", 0
   end
 
   test "no quick search on the sign in page" do
@@ -131,7 +162,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
 
     get root_path
 
-    assert_select "#recent-activity li.activity", 8
+    assert_select "#recent-activity li.activity", 5
     assert_select "#recent-activity a[href=?]", activities_path, text: "Journal →"
     assert_select "nav.main-nav a[href=?]", activities_path, text: "Journal"
   end
@@ -145,7 +176,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_select "#stat-online .stat-value", "1/3"
-    assert_select "#stat-critical .stat-value", "1"
+    assert_select "#stat-critical .stat-value", "0" # an unreachable server is counted with the ones online
     assert_select "a#stat-critical[href=?]", servers_path(state: "crit")
     assert_select "a#stat-to-watch[href=?]", servers_path(state: "warn")
     assert_select "#stat-vulnerabilities .stat-value", "0"
@@ -217,11 +248,30 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "Critique · 2", "À surveiller · 2", "Pour information · 1" ], css_select("#attention .attention-group").map { |group| group.text.strip }
     assert_select "#attention ul.attention-list:nth-of-type(1) li.attention-item:nth-child(1)[data-tone=crit]", text: /clé d'Elio est refusée.*Backup/m
     assert_select "#attention ul.attention-list:nth-of-type(1) li.attention-item:nth-child(2)[data-tone=crit]", text: /Ne répond plus.*Database/m
-    assert_select "#attention li.attention-item[data-tone=crit] a.attention-action[href=?]", server_path(servers(:db)), text: /Tester la connexion/
+    assert_select "#attention li.attention-item[data-tone=crit] a.attention-action[href=?]", server_path(servers(:db), tab: "overview", anchor: "server-health"), text: /Tester la connexion/
     assert_select "#attention li.attention-item[data-tone=warn]", text: /Redémarrage requis.*Web/m
     assert_select "#attention li.attention-item[data-tone=neutral]", text: /Pas encore d'inventaire.*Web/m
     assert_select "#attention li.attention-item a.server-chip[href=?]", server_path(servers(:web)), text: "Web"
     assert_select "#attention li.attention-item a.attention-action[href=?]", server_path(servers(:web), tab: "keys"), text: /Voir les clés/
+  end
+
+  test "the most serious items first, the others behind See all, each with since when" do
+    Server.update_all(reachable: false, ssh_ok: true, inventoried_at: Time.current)
+    7.times { |index| Server.create!(name: "node-#{index}", host: "10.0.0.#{index + 10}", username: "elio").update_columns(reachable: true, ssh_ok: true, inventoried_at: Time.current, health_status: "warn", health_reasons: [ { "tone" => "warn", "text" => "Redémarrage requis" } ]) }
+    Activity.create!(kind: "server_unreachable", server: servers(:db), created_at: 3.days.ago)
+    sign_in users(:one)
+
+    get root_path
+
+    assert_select "#attention li.attention-item", 8
+    assert_equal [ "Critique · 3", "À surveiller · 7" ], css_select("#attention .attention-group").map { |group| group.text.strip }
+    assert_select "#attention li.attention-item", text: /Database.*apparu il y a 3 jours/m
+    assert_select "#attention .attention-more a[href=?]", root_path(attention: "all", anchor: "attention"), text: /Tout voir \(2 de plus\)/
+
+    get root_path(attention: "all")
+
+    assert_select "#attention li.attention-item", 10
+    assert_select "#attention .attention-more a[href=?]", root_path(anchor: "attention"), text: "Voir seulement les plus graves"
   end
 
   test "nothing to report" do
@@ -241,7 +291,44 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_select "#groups li.group-summary", ServerGroup.count
-    assert_select "#groups a[href=?]", servers_path(group: group.id), text: /#{group.name}.*1 critique/m
+    assert_select "##{ActionView::RecordIdentifier.dom_id(group, :summary)} details" do
+      assert_select "summary", text: /#{group.name}.*1 injoignable/m
+      assert_select "li.group-server", group.servers.count
+      assert_select "li.group-server:first-child[data-state=off]", text: /injoignable/
+      assert_select "li.group-server a[href=?]", server_path(group.servers.first)
+      assert_select "a[href=?]", servers_path(group: group.id), text: /Voir dans la liste des serveurs/
+    end
+  end
+
+  test "the failed runs of the last day, with a link to all of them" do
+    old = BackgroundTask.create!(kind: "inventory", label: "Inventaire ancien", status: "failed", finished_at: 2.days.ago)
+    BackgroundTask.create!(kind: "inventory", label: "Inventaire réussi", status: "succeeded", finished_at: 1.hour.ago)
+    partial = BackgroundTask.create!(kind: "keys_scan", label: "Scan des clés", status: "partial", finished_at: 1.hour.ago)
+    sign_in users(:viewer)
+
+    get root_path
+
+    assert_select "#failed-runs" do
+      assert_select "a[href=?]", tasks_path(status: "failed"), text: "Tout voir"
+      assert_select "li.failed-run", 1
+      assert_select "li.failed-run a[href=?]", task_path(partial), text: "Scan des clés"
+      assert_select "a[href=?]", task_path(old), 0
+    end
+
+    BackgroundTask.delete_all
+    get root_path
+    assert_select "#failed-runs", 0
+  end
+
+  test "the vulnerabilities tile compares with a week ago once there is a count of that time" do
+    ServerVulnerability.delete_all
+    sign_in users(:one)
+    get root_path
+    assert_select "#stat-vulnerabilities", text: /corrigeables, sur le système des serveurs/
+
+    VulnerabilityCount.create!(recorded_on: 7.days.ago.to_date, severity: "high", fixable: 3)
+    get root_path
+    assert_select "#stat-vulnerabilities", text: /corrigeables · 3 de moins qu'il y a 7 jours/
   end
 
   test "the temporary accesses only when there are some" do

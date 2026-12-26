@@ -10,36 +10,63 @@ fr:
       key_expired:
         label: Accès temporaire expiré
         description: Un accès temporaire a expiré et sa clé a été retirée.
+      key_expiring:
+        label: Accès temporaire bientôt terminé
+        description: Un accès temporaire se termine dans quelques minutes (envoyé une fois, pour les accès de plus de 30 minutes).
+      key_access_extended:
+        label: Accès temporaire prolongé
+        description: La fin d'un accès temporaire a été repoussée.
       unknown_key_detected:
         label: Clé inconnue détectée
         description: Une clé absente du trousseau a été trouvée sur un serveur.
+      unknown_root_key_detected:
+        label: Clé inconnue sur root
+        description: Une clé absente du trousseau a été trouvée sur le compte root d'un serveur.
+      key_tolerated:
+        label: Clé tolérée
+        description: Une clé hors trousseau a été acceptée, avec une raison, et n'est plus signalée comme inconnue.
+      key_tolerance_removed:
+        label: Clé plus tolérée
+        description: Une clé tolérée est de nouveau signalée comme inconnue.
       key_disappeared:
         label: Clé retirée hors d'Elio
         description: Une clé a disparu d'un serveur sans passer par Elio.
       ssh_access_lost:
         label: Accès SSH perdu
         description: Le serveur refuse désormais la clé d'Elio.
+      host_key_mismatch:
+        label: Empreinte serveur différente
+        description: Un serveur présente une autre clé d'hôte SSH que celle qu'Elio connaît (réinstallation, ou une machine intercalée). Elio ne s'y connecte plus tant qu'un administrateur ne l'a pas acceptée.
       host_key_changed:
         label: Empreinte serveur remplacée
         description: Un administrateur a accepté la nouvelle empreinte d'un serveur (réinstallation…).
       server_unreachable:
         label: Serveur injoignable
-        description: Un serveur ne répond plus sur son port SSH.
+        description: Un serveur qui répondait ne répond plus sur son port SSH, deux vérifications de suite.
       server_back_online:
         label: Serveur de nouveau joignable
         description: Un serveur injoignable répond à nouveau.
       os_upgraded:
         label: Système mis à niveau
         description: La version du système d'un serveur a changé (inventaire).
+      problem_muted:
+        label: Problème mis de côté
+        description: "Quelqu'un a marqué un problème d'un serveur comme vu pour un temps, ou l'a ignoré."
+      problem_unmuted:
+        label: Problème repris
+        description: "Quelqu'un a repris un problème mis de côté."
+      os_support_ending:
+        label: Fin de support proche
+        description: "Le support de sécurité d'un système du parc se termine dans moins de 6 mois, puis dans moins de 3 mois."
       server_rebooted:
         label: Serveur redémarré
         description: Un serveur a redémarré depuis le dernier inventaire.
       health_warning:
         label: Serveur à surveiller
-        description: La santé d'un serveur se dégrade (disque, mémoire, charge, redémarrage requis…).
+        description: La santé d'un serveur se dégrade (disque, mémoire, charge, redémarrage requis…), ou un serveur déjà à surveiller a un nouveau problème.
       health_critical:
         label: Serveur en état critique
-        description: Un seuil critique est dépassé sur un serveur (disque ou mémoire presque pleins…).
+        description: Un seuil critique est dépassé sur un serveur (disque ou mémoire presque pleins…), ou un serveur critique a un nouveau problème.
       health_recovered:
         label: Serveur de nouveau sain
         description: Un serveur à surveiller ou critique est revenu à la normale.
@@ -73,12 +100,15 @@ fr:
       scheduled_task_late:
         label: Tâche planifiée en retard
         description: Un timer systemd n'a pas tourné depuis plus de deux fois sa période.
+      scheduled_task_removed:
+        label: Tâche planifiée disparue
+        description: Un timer systemd activé, une ligne cron ou un script cron.daily (et semblables) n'est plus sur le serveur (une sauvegarde qui n'est plus planifiée, par exemple).
       vulnerability_found:
         label: Vulnérabilité corrigeable
         description: Une vulnérabilité (CVE) grave et corrigeable touche un serveur ou une de ses images Docker (gravité choisie dans les paramètres).
       vulnerability_feed_failed:
         label: Base de vulnérabilités non mise à jour
-        description: Le téléchargement ou l'import d'une base de vulnérabilités a échoué (signalé une fois, jusqu'au retour à la normale).
+        description: Le téléchargement ou l'import d'une base de vulnérabilités a échoué, ou une base dont le parc a besoin n'a pas été mise à jour depuis 3 jours (signalé une fois, jusqu'au retour à la normale).
       container_unhealthy:
         label: Conteneur en mauvaise santé
         description: Le healthcheck d'un conteneur Docker échoue (alerte au choix dans Paramètres → Docker).
@@ -95,11 +125,11 @@ fr:
         label: Port public fermé
         description: Un port public n'écoute plus sur un serveur.
       ip_address_added:
-        label: Nouvelle adresse IP publique
-        description: Une adresse IP publique apparaît sur une interface d'un serveur.
+        label: Nouvelle adresse IP
+        description: 'Une adresse IP apparaît sur une interface d''un serveur : publique, ou privée (réseau local, VPN).'
       ip_address_removed:
-        label: Adresse IP publique retirée
-        description: Une adresse IP publique n'est plus configurée sur un serveur.
+        label: Adresse IP retirée
+        description: Une adresse IP, publique ou privée, n'est plus configurée sur un serveur.
       security_updates_available:
         label: Mises à jour de sécurité
         description: Des mises à jour de sécurité sont disponibles sur un serveur qui n'en avait pas.
@@ -108,7 +138,7 @@ fr:
         description: Un serveur a été ajouté à Elio.
       server_updated:
         label: Serveur modifié
-        description: Les informations de connexion d'un serveur ont changé.
+        description: Les informations de connexion ou les ports attendus d'un serveur ont changé.
       servers_imported:
         label: Serveurs importés
         description: Des serveurs ont été importés depuis un fichier CSV ou un ~/.ssh/config.
@@ -142,6 +172,15 @@ fr:
       user_locked:
         label: Compte verrouillé
         description: 'Trop d''essais de connexion ratés : le compte est bloqué 15 minutes.'
+      user_unlocked:
+        label: Compte déverrouillé
+        description: Un administrateur a déverrouillé un compte avant la fin de son verrouillage.
+      password_change_required:
+        label: Nouveau mot de passe demandé
+        description: Un administrateur a demandé à un utilisateur de choisir un nouveau mot de passe.
+      user_email_changed:
+        label: Email modifié
+        description: Un utilisateur a changé l'email de son compte (l'adresse des réinitialisations de mot de passe).
       two_factor_enabled:
         label: 2FA activée
         description: Un utilisateur a activé la double authentification.
@@ -154,6 +193,9 @@ fr:
       public_key_created:
         label: Clé ajoutée au trousseau
         description: Une clé a été ajoutée au trousseau.
+      public_key_expiring:
+        label: Clé du trousseau à renouveler
+        description: Une clé du trousseau atteint sa date d'expiration dans 14 jours ou moins (envoyé une fois par date).
       public_key_owner_changed:
         label: Propriétaire d'une clé
         description: Une clé du trousseau a été attribuée à un utilisateur (« ma clé »), ou ne l'est plus.
@@ -187,6 +229,9 @@ fr:
       ovh_service_expiring:
         label: Service OVH bientôt expiré
         description: Un service OVHcloud (dédié, VPS) arrive à expiration.
+      ovh_mitigation:
+        label: "Attaque filtrée par OVH"
+        description: "OVHcloud filtre une attaque (DDoS) sur une adresse IP du compte."
       gandi_domain_expiring:
         label: Domaine Gandi bientôt expiré
         description: Un domaine enregistré chez Gandi va expirer.
@@ -202,9 +247,21 @@ fr:
       integration_disabled:
         label: Extension désactivée
         description: Un administrateur a désactivé une extension.
+      jobs_failing:
+        label: Tâches en échec répété
+        description: La même tâche de fond a échoué au moins 5 fois en une heure.
+      notification_channel_disabled:
+        label: Canal de notification désactivé
+        description: "Un canal de notification a échoué pendant une journée sans un seul envoi réussi : Elio l'a désactivé."
       integration_sync_failed:
         label: Échec de synchronisation d'une extension
         description: Une extension n'arrive plus à lire son service (signalé une fois, jusqu'au retour à la normale).
+      integration_credential_expiring:
+        label: Clé d'extension bientôt expirée
+        description: La clé d'API d'une extension expire dans moins de deux semaines (signalé une fois par clé).
+      integration_data_deleted:
+        label: Données d'extension supprimées
+        description: Un administrateur a supprimé ce qu'une extension désactivée avait lu de son service.
       coolify_deployed:
         label: Déploiement Coolify
         description: Coolify a fini de déployer une application sur un serveur.
@@ -223,6 +280,12 @@ fr:
       server_note_added:
         label: Note ajoutée
         description: Quelqu'un a laissé une note sur un serveur (onglet Notes).
+      gandi_autorenew_off:
+        label: "Gandi : renouvellement automatique désactivé"
+        description: "Un domaine enregistré chez Gandi n'est plus renouvelé automatiquement."
+      dns_cname_dangling:
+        label: "CNAME vers un nom inexistant"
+        description: "Un CNAME pointe vers un nom qui n'existe pas dans une zone lue par Elio."
       dns_record_conflict:
         label: Nom DNS différent selon la source
         description: Un nom DNS a des enregistrements différents dans deux sources (OVHcloud, Technitium…).
@@ -242,19 +305,34 @@ fr:
       key_added_for: "« %{name} » ajoutée sur %{target} pendant %{duration}"
       key_removed: Clé « %{name} » supprimée de %{target}
       key_expired: Accès temporaire de « %{name} » retiré de %{target}
+      key_expiring: L'accès temporaire de « %{name} » sur %{target} se termine à %{time}
+      key_access_extended: Accès temporaire de « %{name} » sur %{target} prolongé de %{duration}, jusqu'à %{time}
       unknown_key_detected: Clé inconnue « %{name} » trouvée sur %{target}
+      unknown_root_key_detected: "Clé inconnue « %{name} » trouvée sur %{target} : accès root"
+      key_tolerated: "Clé « %{name} » tolérée : %{reason}"
+      key_tolerance_removed: Clé « %{name} » plus tolérée
       key_disappeared: Clé « %{name} » disparue de %{target}
       ssh_access_lost: "« %{server} » refuse la clé d'Elio"
+      host_key_mismatch: "« %{server} » présente une autre empreinte : %{fingerprint}. Elio ne s'y connecte plus tant qu'un administrateur ne l'a pas acceptée."
       host_key_changed: 'Nouvelle empreinte acceptée pour « %{server} » : %{fingerprint}'
+      host_key_mismatch_new_type: "« %{server} » présente une clé d'un nouveau type (%{type}) : %{fingerprint}. Elio ne s'y connecte plus tant qu'un administrateur ne l'a pas acceptée."
+      host_key_added: 'Nouveau type de clé (%{type}) accepté pour « %{server} » : %{fingerprint}'
       server_unreachable: "« %{server} » ne répond plus"
       server_back_online: "« %{server} » répond à nouveau"
       os_upgraded: "« %{server} » est passé de %{from} à %{to}"
       server_rebooted: "« %{server} » a redémarré"
+      reboot_new_kernel: "nouveau noyau, %{from} → %{to}"
+      reboot_was_required: il était requis
+      reboot_not_required: pas requis aux derniers relevés
       health_warning: "« %{server} » est à surveiller : %{reasons}"
+      health_warning_new: "Nouveau problème sur « %{server} », toujours à surveiller : %{reasons}"
       health_critical: "« %{server} » est en état critique : %{reasons}"
+      health_critical_new: "Nouveau problème sur « %{server} », toujours en état critique : %{reasons}"
       health_recovered: "« %{server} » est de nouveau sain"
       docker_warning: "Docker de « %{server} » est à surveiller : %{reasons}"
+      docker_warning_new: "Nouveau problème avec Docker de « %{server} », toujours à surveiller : %{reasons}"
       docker_critical: "Docker de « %{server} » est en état critique : %{reasons}"
+      docker_critical_new: "Nouveau problème avec Docker de « %{server} », toujours en état critique : %{reasons}"
       docker_recovered: "Docker de « %{server} » est de nouveau sain"
       packages_changed: 'Paquets de « %{server} » : %{counts}'
       packages:
@@ -273,11 +351,24 @@ fr:
       container_started: Le conteneur %{container} tourne à nouveau sur « %{server} »
       scheduled_task_failed: La tâche planifiée %{task} a échoué sur « %{server} »
       scheduled_task_late: La tâche planifiée %{task} n'a pas tourné à temps sur « %{server} »
+      scheduled_task_removed: La tâche planifiée %{task} n'est plus sur « %{server} »
       in_image: l'image %{image} de « %{server} »
       vulnerability_found:
         one: "%{count} vulnérabilité corrigeable sur %{where} : %{cves}"
         other: "%{count} vulnérabilités corrigeables sur %{where} : %{cves}"
+      problem_seen: "« %{server} » : %{problem}, vu jusqu'au %{date}"
+      problem_ignored: "« %{server} » : %{problem}, ignoré (%{note})"
+      problem_unmuted: "« %{server} » : %{problem}, repris"
+      os_support_ending:
+        one: "%{name} : le support de sécurité se termine le %{date} (dans moins de %{months} mois), %{count} serveur"
+        other: "%{name} : le support de sécurité se termine le %{date} (dans moins de %{months} mois), %{count} serveurs"
       vulnerability_feed_failed: 'Base de vulnérabilités %{feed} non mise à jour : %{error}'
+      jobs_failing:
+        one: "« %{job} » a échoué %{count} fois en une heure : %{error}"
+        other: "« %{job} » a échoué %{count} fois en une heure : %{error}"
+      vulnerability_feed_stale:
+        one: Base de vulnérabilités %{feed} non mise à jour depuis %{count} jour
+        other: Base de vulnérabilités %{feed} non mise à jour depuis %{count} jours
       container_unhealthy: Le conteneur %{container} est en mauvaise santé sur « %{server} »
       container_restarting: Le conteneur %{container} redémarre en boucle sur « %{server} »
       image_update_available: Nouvelle version de l'image %{image} pour « %{server} »
@@ -285,6 +376,8 @@ fr:
       port_closed: Port %{port} fermé sur « %{server} »
       ip_address_added: Nouvelle adresse publique %{address} sur « %{server} »
       ip_address_removed: Adresse publique %{address} retirée de « %{server} »
+      private_ip_address_added: Nouvelle adresse privée %{address} sur « %{server} »
+      private_ip_address_removed: Adresse privée %{address} retirée de « %{server} »
       security_updates_available:
         one: "%{count} mise à jour de sécurité disponible sur « %{server} »"
         other: "%{count} mises à jour de sécurité disponibles sur « %{server} »"
@@ -304,9 +397,12 @@ fr:
       user_role_changed: 'Rôle de %{email} : %{from} → %{to}'
       user_deactivated: "%{email} désactivé"
       user_reactivated: "%{email} réactivé"
+      user_unlocked: "%{email} déverrouillé"
+      password_change_required: "%{email} doit choisir un nouveau mot de passe (demandé par %{asked_by})"
       user_locked:
         one: "%{email} verrouillé après %{count} essai raté"
         other: "%{email} verrouillé après %{count} essais ratés"
+      user_email_changed: "%{from} se connecte désormais avec %{to}"
       two_factor_enabled: 2FA activée pour %{email}
       two_factor_disabled: 2FA désactivée pour %{email}
       two_factor_reset: 2FA de %{email} réinitialisée par %{by}
@@ -316,6 +412,8 @@ fr:
       public_key_created: Clé « %{name} » ajoutée au trousseau
       public_key_owner_set: Clé « %{name} » attribuée à %{owner}
       public_key_owner_removed: Clé « %{name} » attribuée à personne
+      public_key_expiring: La clé « %{name} » du trousseau expire le %{date}, à renouveler
+      public_key_expired: La clé « %{name} » du trousseau a expiré le %{date}, à renouveler
       public_key_deleted: Clé « %{name} » retirée du trousseau
       ssh_key_generated: Clé Elio générée
       ssh_key_regenerated: Clé Elio régénérée
@@ -330,6 +428,13 @@ fr:
         other: "(finalisée malgré %{count} échecs)"
       monitor_down: Sonde « %{monitor} » hors ligne
       monitor_up: Sonde « %{monitor} » de retour
+      monitor_down_unreachable: ", serveur injoignable"
+      monitors_down:
+        one: "%{count} sonde hors ligne : %{monitors}"
+        other: "%{count} sondes hors ligne : %{monitors}"
+      monitors_up:
+        one: "%{count} sonde de retour : %{monitors}"
+        other: "%{count} sondes de retour : %{monitors}"
       monitor_cert_expiring:
         one: 'Certificat de « %{monitor} » : expire dans %{count} jour'
         other: 'Certificat de « %{monitor} » : expire dans %{count} jours'
@@ -337,6 +442,8 @@ fr:
       ovh_service_expiring:
         one: 'Service OVH « %{service} » : expire dans %{count} jour'
         other: 'Service OVH « %{service} » : expire dans %{count} jours'
+      ovh_mitigation: "Attaque sur %{ip} (%{server}), filtrée par l'anti-DDoS d'OVH"
+      ovh_mitigation_unattached: "Attaque sur %{ip}, filtrée par l'anti-DDoS d'OVH"
       gandi_domain_expiring:
         one: "Domaine Gandi %{domain} : expire dans %{count} jour"
         other: "Domaine Gandi %{domain} : expire dans %{count} jours"
@@ -345,6 +452,11 @@ fr:
       integration_enabled: Extension %{integration} activée
       integration_disabled: Extension %{integration} désactivée
       integration_sync_failed: 'Synchronisation %{integration} impossible : %{error}'
+      integration_credential_expiring:
+        one: "Clé d'API %{integration} : expire dans %{count} jour (%{date})"
+        other: "Clé d'API %{integration} : expire dans %{count} jours (%{date})"
+      integration_data_deleted: Données de l'extension %{integration} supprimées
+      notification_channel_disabled: 'Canal de notification « %{channel} » désactivé après une journée d''échecs : %{error}'
       coolify_deployed: "Coolify : %{application} déployée%{commit}"
       coolify_deploy_failed: "Coolify : déploiement de %{application} en échec%{commit}"
       quoted: "« %{text} »"
@@ -353,11 +465,18 @@ fr:
       integration_connection_removed: '%{integration} : connexion « %{connection} » supprimée'
       automation_run: "%{automation} : %{result}"
       server_note_added: 'Note sur « %{server} » par %{author} : %{excerpt}'
+      gandi_autorenew_off: "Domaine Gandi %{domain} : le renouvellement automatique est désactivé"
+      dns_cname_dangling: "%{record} pointe vers %{target}, qui n'existe pas"
       dns_record_conflict: "%{record} diffère entre %{sources}"
       dns_manual_updated: "Source DNS « %{source} » : %{count} enregistrements (+%{added} / −%{removed})"
     target_account: "« %{server_name} » (compte %{account})"
+    server_journal:
+      note: Note
   automation:
     whole_fleet: Tout le parc
+    scope_except: "%{included} sauf %{groups}"
+    any_time: À toute heure
+    window: De %{from} à %{to}
     extension_off: 'Extension désactivée : rien à faire'
     failed: 'Échec : %{message}'
     feed_failed: "%{label} : échec (%{message})"
@@ -371,15 +490,23 @@ fr:
       new_unknown_keys:
         one: "%{count} nouvelle clé inconnue"
         other: "%{count} nouvelles clés inconnues"
+      inventoried_with_waiting:
+        one: "%{done}/%{count} serveur inventorié, %{waiting}"
+        other: "%{done}/%{count} serveurs inventoriés, %{waiting}"
+      waiting:
+        one: "%{count} serveur injoignable réessayé plus tard"
+        other: "%{count} serveurs injoignables réessayés plus tard"
       reachable:
         one: "%{done}/%{count} serveur joignable"
         other: "%{done}/%{count} serveurs joignables"
   background_task:
     system: Système
     interrupted: Interrompu
+    cancelled: Annulé
     kinds:
       inventory: Inventaire
       keys_scan: Scan des clés
+      key_rotation_check: Simulation de rotation de la clé
       automation: Automatisation
       integration: Extension
       vulnerabilities: Vulnérabilités
@@ -390,11 +517,15 @@ fr:
   notification_digest:
     title: Résumé Elio du %{date}
     nothing: Rien à signaler.
+    highlight: '- %{label} : %{summary}'
     fleet: 'Parc : %{online}/%{total} en ligne, %{to_watch} à surveiller, %{critical} critique(s), %{updates}.'
     security_updates:
       one: "%{count} mise à jour de sécurité en attente"
       other: "%{count} mises à jour de sécurité en attente"
-    activity: 'Activité : %{events} dont %{critical} critique(s) et %{warning} avertissement(s).'
+    activity: 'Activité : %{events} (%{before} la veille) dont %{critical} critique(s) et %{warning} avertissement(s).'
+    vulnerability_change:
+      one: "Vulnérabilités qui alertent sur les serveurs : %{count} (%{change} depuis la veille)."
+      other: "Vulnérabilités qui alertent sur les serveurs : %{count} (%{change} depuis la veille)."
     events:
       one: "%{count} événement"
       other: "%{count} événements"
@@ -426,6 +557,12 @@ fr:
         one: "…et %{count} autre"
         other: "…et %{count} autres"
       see_all: Les voir dans Elio
+      servers:
+        one: "1 serveur touché : %{servers}"
+        other: "%{count} serveurs touchés : %{servers}"
+      more_servers:
+        one: " et %{count} autre"
+        other: " et %{count} autres"
   notification_mailer:
     test_subject: "[Elio] Test du canal « %{channel_name} »"
     activity:
@@ -447,13 +584,18 @@ fr:
         delete_2: Supprimer %{channel_name}
         channel_will_longer_receive: Le canal « %{channel_name} » ne recevra plus aucune notification.
         add_your_first_channel: Ajouter votre premier canal Slack
-        receive_elio_s_activities: Recevez les activités d'Elio sur Slack, Discord, un webhook signé ou par email. Chaque canal choisit les activités qu'il reçoit, et peut recevoir un résumé chaque matin.
+        receive_elio_s_activities: Recevez les activités d'Elio sur Slack, Discord, un webhook signé ou par email. Chaque canal choisit les activités qu'il reçoit, et peut recevoir un résumé quotidien.
         add_channel: Ajouter un canal
         paused: En pause
-        daily_digest: résumé quotidien
+        daily_digest: résumé quotidien à %{time}
         signing_secret: Secret de signature
         last_delivery_failed_html: 'Dernier envoi en échec : %{last_error}'
         last_delivery_html: Dernier envoi %{last_delivered_at}.
+        verification_example: 'Vérifier un message (Python) :'
+        given_up_html: 'Désactivé par Elio : aucun envoi réussi depuis %{failing_since}. Corrigez la destination, puis réactivez le canal.'
+        backing_off_html:
+          one: 'Un échec, prochain essai %{retry_at} : les notifications attendent jusque-là.'
+          other: '%{count} échecs de suite, prochain essai %{retry_at} : les notifications attendent jusque-là.'
         notification_channel_yet: Aucun canal de notification pour le moment.
         secret_html: Secret de signature (HMAC SHA-256 de « %{body} », en-têtes %{timestamp} et %{signature} ; refusez les messages trop anciens)
     notification_channels:
@@ -470,9 +612,15 @@ fr:
         activities_notify: Activités à notifier
         all_none: Tout / rien
         daily_digest: Résumé quotidien
-        every_morning_8_00: "— chaque matin à 8 h : état du parc et activité de la veille."
+        digest_hint: "— état du parc et activité de la veille."
+        digest_hour: Envoyé à
+        digest_time_zone: Fuseau horaire du résumé
+        digest_skip_quiet: "Pas quand il n'y a rien à signaler"
+        digest_skip_quiet_hint: "— aucun événement la veille, aucun serveur à surveiller, aucune mise à jour de sécurité ni vulnérabilité grave à corriger."
         uncheck_pause_channel: "— décochez pour mettre le canal en pause."
-        webhook_help_html: 'Slack : %{slack} · Discord : %{discord} · Webhook : toute URL HTTPS qui reçoit du JSON signé (en-têtes %{timestamp} et %{signature}). Stockée chiffrée.'
+        webhook_help_html: 'Slack : %{slack} · Discord : %{discord} · Compatible Slack (Mattermost, Rocket.Chat) : l''adresse d''un webhook entrant du service · Webhook : toute URL HTTPS qui reçoit du JSON signé (en-têtes %{timestamp} et %{signature}). Stockée chiffrée.'
+        allow_http: Autoriser une adresse en HTTP simple
+        allow_http_hint: "— seulement pour un service de votre réseau interne : les messages circulent en clair."
         discord_path: Paramètres du salon → Intégrations → Webhooks
         mention_html: Mentionner tout le monde <span class="text-ink-3">— %{channel} sur Slack, %{everyone} sur Discord.</span>
         type: Type
@@ -480,11 +628,10 @@ fr:
         instance_language: Langue de cet Elio (%{language})
         language_hint: La langue des messages, des tests et du résumé quotidien de ce canal.
         group_minutes: Regrouper les notifications
-        group_none: Non, envoyer chacune tout de suite
-        group_for:
-          one: Sur %{count} minute
-          other: Sur %{count} minutes
-        group_hint: Les activités d'un même type survenues pendant ce temps partent en un seul message. Les critiques partent toujours tout de suite.
+        minutes: minutes
+        group_hint: Les activités d'un même type survenues pendant ce temps partent en un seul message (0 pour envoyer chacune tout de suite, %{max} au plus). Les critiques partent toujours tout de suite.
+        group_by_server: Regrouper aussi par serveur
+        group_by_server_hint: "— un message par type et par serveur, au lieu d'un par type pour tout le parc."
       edit:
         edit_html: Modifier « %{name_was} »
       new:
@@ -499,8 +646,12 @@ fr:
     kinds:
       slack: Slack
       discord: Discord
+      slack_compatible: Mattermost, Rocket.Chat (compatible Slack)
       webhook: Webhook (JSON signé)
       email: Email
     group:
       one: regroupées sur %{count} min
       other: regroupées sur %{count} min
+    group_by_server:
+      one: regroupées par serveur sur %{count} min
+      other: regroupées par serveur sur %{count} min

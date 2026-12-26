@@ -24,11 +24,13 @@ module IntegrationValues
 
   def secret?(key) = secrets[key.to_s].present?
 
-  # Values of the settings form (strings). A blank secret keeps the stored one.
+  # Values of the settings form (strings). A blank secret keeps the stored
+  # one, except when the address changes: it must be typed again, never sent
+  # to another host than the one it was given for.
   def assign_form(values)
     values = values.to_h.stringify_keys
     new_settings = settings.dup
-    new_secrets = secrets.dup
+    new_secrets = new_address?(values) ? {} : secrets.dup
     fields.each do |field|
       next unless values.key?(field.key) || field.boolean? || field.type == :checkboxes
 
@@ -45,18 +47,32 @@ module IntegrationValues
 
   private
 
+  def new_address?(values)
+    fields.select { |field| field.type == :url && values.key?(field.key) }.any? do |field|
+      before = value(field.key)
+      before.present? && origin(before) != origin(field.cast(values[field.key]))
+    end
+  end
+
+  def origin(url)
+    uri = URI(url.to_s.strip)
+    [ uri.scheme, uri.host&.downcase, uri.port ]
+  rescue URI::InvalidURIError
+    url
+  end
+
   def validate_urls
     fields.select { |field| field.type == :url }.each do |field|
       value = value(field.key)
       next if value.blank? || Integration.http_url?(value)
 
-      errors.add(:base, I18n.t("integration.url_expected", label: field.label))
+      errors.add(:base, I18n.t("integration.url_expected", label: field.label), field: field.key)
     end
   end
 
   def validate_required(message = "integration.required")
     fields.select(&:required).each do |field|
-      errors.add(:base, I18n.t(message, label: field.label)) if value(field.key).blank?
+      errors.add(:base, I18n.t(message, label: field.label), field: field.key) if value(field.key).blank?
     end
   end
 end

@@ -1,9 +1,13 @@
 en:
   automation:
+    triggered_label: "%{label} (%{reason})"
+    reasons:
+      new_cves: CVEs without a score
+      new_release: "%{server} runs %{releases}"
     kinds:
       health_check:
         label: Health check
-        description: Reads the load, memory, disks, pending updates and failed services; keeps 30 days of history.
+        description: Reads the load, memory, disks, pending updates and failed services; keeps their history (30 days by default).
       servers_ping:
         label: Servers check
         description: Checks that each server answers on its SSH port and reports those that no longer answer.
@@ -76,12 +80,55 @@ en:
       activity_yet: No activity yet.
       history: History of what happened
       history_on: History of what happened on “%{server_name}”
-      remove_kind_filter: Remove the filter
+      export_csv: Export as CSV
+      export_json: Export as JSON
+      all_severities: All severities
+      at_least_warning: Warning or worse
+      critical_only: Critical
+      minimum_severity: Minimum severity
+      all_kinds: All kinds
+      kind: Kind
+    activity:
+      add_note: "Add a note"
+      notes:
+        one: "%{count} note"
+        other: "%{count} notes"
+      repeated:
+        one: Happened once
+        other: Happened %{count} times in a row
+      earlier:
+        one: 1 earlier time
+        other: "%{count} earlier times"
+    show:
+      notes: "Notes on this event"
+      notes_hint: "Why it happened, what was done… Kept with the notes of %{server}."
+      same_kind: Same events
+      details: Details
+      kind: Kind
+      category: Category
+      date: Date
+      author: Author
+      server: Server
+      account: Account
+      key: Key
+      open_in_coolify: Open in Coolify
   tasks:
+    now:
+      title: "Right now"
+      counts: "%{running} running · %{waiting} waiting"
+      next: "Then:"
+      more:
+        one: "and %{count} other"
+        other: "and %{count} others"
+    finished_toast:
+      succeeded: "“%{label}” is done."
+      partial: "“%{label}” is done, with failures on some servers."
+      failed: "“%{label}” failed."
+      see: "See the run"
     progress:
       progress: Progress
     workers_warning:
-      worker_processing_tasks: No worker is processing the tasks
+      worker_processing_tasks: No worker is processing the runs
       text_html: Tasks stay “queued” as long as no Solid Queue process runs. Start the application with %{dev} or start %{jobs} (in production, check the jobs container).
     index:
       all: All
@@ -89,7 +136,7 @@ en:
       running: Running
       done: Done
       failed: Failed
-      tasks: tasks
+      tasks: runs
       manage: Manage
       next_minute: at the next minute
       inventories_key_scans_automations_html: Inventories, key scans and automations run in the background, kept %{in_days_to_i} days.
@@ -99,11 +146,28 @@ en:
       started_2: Started
       duration: Duration
       next_automations: Next automations
-      quiet_not_listed_tasks: "· quiet (not listed in the tasks)"
+      quiet_not_listed_tasks: "· quiet (not listed in the runs)"
       automation_turned: No automation turned on.
-      none: No task
-      none_in_category: No task in this category
+      none: No run
+      none_in_category: No run in this category
+      kind: Kind
+      all_kinds: All kinds
     show:
+      technical: "The technical errors of the jobs:"
+      kind: Type
+      partial: partial
+      rerun: Run again
+      rerun_failed: Run again on the failed servers
+      rerun_confirm: Start this run again on its servers?
+      rerun_failed_confirm:
+        one: Start this run again on the failed server?
+        other: Start this run again on the %{count} failed servers?
+      cancel: Cancel the waiting servers
+      cancel_confirm: Call off the servers not started yet? Those being read finish.
+      slow: slow
+      slow_title: More than twice the usual duration of this run
+      sort_by_duration: Slowest first
+      sort_by_name: By name
       manage: Manage
       not_started_yet: not started yet
       not_available: not available
@@ -111,7 +175,6 @@ en:
       started_prefix: 'started '
       server_concerned: No server concerned.
       list_servers_will_appear: The list of servers will appear when it starts.
-      breadcrumb: Breadcrumb
       started: Started by
       started_2: Started
       duration: Duration
@@ -127,20 +190,31 @@ en:
         "on": "On"
         enable: Turn on “%{label}”
         never: never
-        activity: the activity
-        tasks: the tasks
+        activity: the journal
+        tasks: the runs
         text: 'On'
         'off': 'Off'
         next_minute: at the next minute
         frequency: Frequency
-        groups: 'Groups: %{scope_label}'
-        whole_fleet: On the whole fleet
-        save: Save
         last_run: 'Last run:'
-        result: 'Result:'
         next: 'Next:'
         run_now: Run now
+        hours: Hours
+        hours_help: 'Scheduled runs start only within these hours (instance time zone); “Run now” works at any time.'
+        any_time: At any time
+        window_start: From
+        window_end: To
+        took: took %{duration}
+        durations: Duration of the last runs
+        except_groups: 'Except the servers of:'
+        except_group: Except %{group}
         group_checked_whole_fleet: 'No group checked: the whole fleet.'
+        queues: "Job queues"
+        queues_hint: "What Elio does in the background. The first queue always passes before the others."
+        queue: "Queue"
+        queue_running: "Running"
+        queue_waiting: "Waiting"
+        queue_since: "since "
         intro_html: Collections and checks run automatically, on the whole fleet or on some groups. What they find appears in %{activity} and can be notified; each run is followed in %{tasks} (except the quiet checks every 15 minutes).
   automations_controller:
     saved_all: Automations saved.
@@ -151,8 +225,23 @@ en:
   jobs_dashboard_controller:
     forbidden: Your role (%{role_label}) does not allow opening the technical job monitoring.
   flash:
-    already_running: 'Already running: here is the running task.'
+    already_running: 'Already running: here is the run in progress.'
+  task_reruns_controller:
+    started: "“%{label}” started."
+    not_rerunnable: This run cannot be started again.
+    servers_busy: Every server of this run is already being processed by another run.
+  task_cancellations_controller:
+    cancelled: The waiting servers are cancelled; those being read finish.
+    not_cancellable: This run has no server waiting.
   tasks_helper:
+    fleet_run_confirm:
+      inventory:
+        one: Inventory the server of the fleet?
+        other: Inventory the %{count} servers of the fleet?
+      keys_scan:
+        one: Scan the keys of the server of the fleet?
+        other: Scan the keys of the %{count} servers of the fleet?
+      estimate: Estimated duration, after the past runs, about %{duration}.
     statuses:
       queued: Queued
       running: Running
@@ -160,4 +249,19 @@ en:
       partial: Done with errors
       failed: Failed
   background_task:
+    rerun_label: "%{label} (run again)"
+    rerun_failed_label: "%{label} (failures run again, %{servers})"
     orphaned: 'Interrupted: the job no longer exists'
+  job_queues:
+    notifications:
+      label: "Notifications"
+      description: "Emails, webhooks and messages to the channels."
+    default:
+      label: "Current"
+      description: "Short work: expired accesses, health checks, first inventory of a server."
+    inventory:
+      label: "Servers"
+      description: "Inventories and key scans."
+    feeds:
+      label: "Downloads"
+      description: "Vulnerability feeds, CVE scores, Docker registries, synchronization of the extensions."

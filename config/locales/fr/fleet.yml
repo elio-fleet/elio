@@ -22,6 +22,12 @@ fr:
       all: Tout
       notes: Notes
       events: Événements
+      access: Accès et clés
+      deployments: Déploiements
+      export_csv: Exporter (CSV)
+      export_json: Exporter (JSON)
+      no_result: Aucun résultat
+      no_result_text: Rien dans le journal de ce serveur ne correspond à ce filtre ou à cette recherche.
       full_journal: "Dans le journal du parc →"
       add_note: Ajouter une note
       timeline: Journal du serveur
@@ -32,8 +38,8 @@ fr:
     docker_pill:
       fine: "Docker : rien à signaler"
       problems:
-        one: "Docker, %{count} problème : %{reasons}"
-        other: "Docker, %{count} problèmes : %{reasons}"
+        one: "Docker, %{count} problème :\n%{reasons}"
+        other: "Docker, %{count} problèmes :\n%{reasons}"
     tabs:
       overview: Vue d'ensemble
       packages: Mises à jour
@@ -46,20 +52,22 @@ fr:
       journal: Journal
       server_sections: Sections du serveur
     index:
+      inventory_selection: Inventorier
+      scan_keys_selection: Scanner les clés
+      clear_selection: Décocher
+      selection_actions: Actions sur les serveurs cochés
+      select_all: Cocher tous les serveurs de la page
       all_groups: Tous les groupes
       check_every_server_answers: Vérifier que chaque serveur répond
       read_again_system_health: Relire le système, la santé et les services de tous les serveurs
       read_keys_every_server: Lire les clés de tous les serveurs
-      import: Importer
       security_updates: Mises à jour de sécurité
       all: Tous
       manage_groups: Gérer les groupes
-      organize_servers_groups: Organiser les serveurs en groupes
       name_hostname_ip: Nom, hostname, IP…
       search_server: Rechercher un serveur
       all_systems: Tous les systèmes
       system: Système
-      all_states: Tous les états
       unreachable: Injoignables
       without_inventory: Sans inventaire
       docker_watch: Docker à surveiller
@@ -68,16 +76,19 @@ fr:
       filter: Filtrer
       list: Liste
       grid: Grille
-      view_label: Vue %{label_downcase}
       server_matches_these_filters: Aucun serveur ne correspond à ces filtres.
       server_group: Aucun serveur dans ce groupe.
       server_yet: Aucun serveur pour le moment.
-      remove_filters: Retirer les filtres
       add_servers_group: Ajouter des serveurs au groupe
       add_your_first_server: Ajouter votre premier serveur
       refresh_statuses: Actualiser les statuts
       groups: Groupes
       display: Affichage
+      columns: Colonnes
+      columns_shown: Colonnes affichées
+      apply: Appliquer
+      export_csv: Exporter la liste (CSV)
+      load_now: Charge actuelle
       server: Serveur
       load_24_h: Charge 24 h
       memory: Mémoire
@@ -91,17 +102,25 @@ fr:
       scan_keys_whole_fleet: Scanner les clés de tout le parc
       import_servers: Importer des serveurs
     show:
+      commands: Commandes lancées par Elio
+      duplicate: Dupliquer
       add_note: Ajouter une note
       see_keys: Clés SSH du serveur
       search_whole_fleet: Chercher sur tout le parc
-      activities: activités
       refresh_inventory: Actualiser l'inventaire
+      notes:
+        one: "%{count} note"
+        other: "%{count} notes"
       edit: Modifier
-      server_sections: Sections du serveur
       authorized_ssh_keys: Clés SSH autorisées
       public_keys_can_log: Clés publiques qui peuvent se connecter à ce serveur, sur chaque compte qu'Elio peut lire. Les clés s'ajoutent au compte de connexion d'Elio, ou à un autre compte si Elio a root.
-      activity_server_yet: Aucune activité sur ce serveur pour le moment.
+      temporary_accesses:
+        zero: Accès temporaires et leur historique
+        one: Accès temporaires (%{count} en cours) et leur historique
+        other: Accès temporaires (%{count} en cours) et leur historique
     row:
+      select_server: Cocher « %{server_name} »
+      coolify_projects: "Projets Coolify : %{names}"
       load_over_24_h: Charge sur 24 h (en % des processeurs)
       refresh_status: Actualiser le statut
       refresh_status_2: Actualiser le statut de %{server_name}
@@ -109,7 +128,6 @@ fr:
       edit_2: Modifier %{server_name}
       host_name_machine: Hostname de la machine
       security_html: "%{security} sécu"
-      down_html: "%{down} hors ligne"
     card:
       checked_prefix: "· vérifié "
       cpu: CPU
@@ -121,6 +139,8 @@ fr:
       answer: Pas de réponse
       inventory_yet: Pas encore d'inventaire
     form:
+      test_connection: Tester la connexion
+      test_connection_help: Essaie l'hôte, le port et l'utilisateur ci-dessus avec la clé d'Elio, sans enregistrer.
       connection: Connexion
       connection_help: Comment Elio joint ce serveur, en SSH. L'utilisateur doit pouvoir utiliser sudo sans mot de passe pour un inventaire complet.
       addresses: Adresses
@@ -136,18 +156,25 @@ fr:
       extra_addresses: Adresses supplémentaires
       optional: "(facultatif)"
       ip_addresses_through_which: Adresses IP par lesquelles ce serveur est joint mais qu'il ne voit pas lui-même (NAT, IP de basculement…). Les adresses de ses interfaces sont relevées par l'inventaire.
+      expected_ports: Ports attendus
+      health_thresholds: Seuils de santé
+      expected_ports_help: Ports que ce serveur peut exposer publiquement, en plus de ceux de ses groupes. Tout autre port public est signalé comme inattendu.
+      expected_containers: Conteneurs attendus
+      expected_containers_help: Conteneurs Docker qui doivent tourner sur ce serveur, par nom. Un conteneur arrêté ou absent met son état Docker en critique.
       groups: Groupes
     new:
+      copy_subtitle: 'Copie de « %{name} » : même port, même utilisateur et mêmes groupes. Renseignez le nom et l''hôte.'
       subtitle: Elio s'y connecte en SSH, en lecture seule, avec sa clé.
-      servers: "← Serveurs"
     edit:
+      duplicate: Dupliquer
       modify: Modifier
-      servers: "← Serveurs"
       delete_server: Supprimer le serveur
       edit_html: Modifier « %{name_was} »
-      delete_server_2: Supprimer ce serveur
-      server_removed_elio_keys: 'Le serveur est retiré d''Elio. Les clés installées sur la machine, dont celle d''Elio, restent en place : retirez-les d''abord depuis la page du serveur si nécessaire. L''historique d''activité est conservé.'
       title: Modifier %{name}
+    connection_test:
+      succeeded: Elio peut se connecter à ce serveur.
+      root_access: 'Accès root : %{access}.'
+      partial: Ports, firewall, Docker, crontabs des utilisateurs et clés des autres comptes ne seront lus qu'en partie. Connectez-vous en root, ou donnez à ce compte sudo sans mot de passe (ou le groupe docker, pour Docker seul).
     delete_button:
       warning: "« %{server_name} » sera retiré d'Elio, avec son historique de clés lues. Les clés installées sur la machine, dont celle d'Elio, n'en seront pas retirées."
       delete_server: Supprimer le serveur
@@ -195,11 +222,8 @@ fr:
       whole_group: 'Tout le groupe :'
   dashboard:
     index:
+      fleet_note: "Note du parc"
       see_all: Tout voir
-      critical_thresholds_exceeded: seuils critiques dépassés
-      including_unreachable:
-        one: dont %{count} injoignable
-        other: dont %{count} injoignables
       welcome: Bienvenue dans Elio
       welcome_subtitle: Aucun serveur pour l'instant. Suivez les étapes pour commencer.
       no_server: Aucun serveur
@@ -208,10 +232,21 @@ fr:
       unreachable:
         one: "%{count} injoignable"
         other: "%{count} injoignables"
-      critical_caption: seuils critiques, injoignables
+      critical_caption: seuils critiques dépassés
       serious_vulnerabilities: Vulnérabilités graves
       fixable: corrigeables, sur le système des serveurs
+      fixable_more:
+        one: "corrigeables · %{count} de plus qu'il y a 7 jours"
+        other: "corrigeables · %{count} de plus qu'il y a 7 jours"
+      fixable_fewer:
+        one: "corrigeables · %{count} de moins qu'il y a 7 jours"
+        other: "corrigeables · %{count} de moins qu'il y a 7 jours"
+      fixable_same: "corrigeables · autant qu'il y a 7 jours"
       most_serious_first: du plus grave au moins grave
+      attention_all:
+        one: "Tout voir (%{count} de plus) →"
+        other: "Tout voir (%{count} de plus) →"
+      attention_fewer: Voir seulement les plus graves
       group_crit:
         one: "Critique · %{count}"
         other: "Critique · %{count}"
@@ -231,6 +266,12 @@ fr:
         one: "%{count} à surveiller"
         other: "%{count} à surveiller"
       group_fine: rien à signaler
+      group_in_list: "Voir dans la liste des serveurs →"
+      server_unreachable: injoignable
+      failed_runs: Exécutions en échec
+      failed_runs_since:
+        one: "%{count} ces dernières 24 h"
+        other: "%{count} ces dernières 24 h"
       online: En ligne
       answer_their_ssh_port: répondent sur leur port SSH
       watch: À surveiller
@@ -239,6 +280,7 @@ fr:
       nothing_report_servers_reachable: 'Rien à signaler : serveurs joignables, santé normale, toutes les clés sont dans le trousseau.'
       key_deleted: Clé supprimée
       expired_being_removed: expiré, suppression en cours
+      expires_prefix: "expire "
       inventory_html: "· inventaire %{last_inventory_at}"
       scan_keys: Scanner les clés
       do: À traiter
@@ -247,6 +289,9 @@ fr:
       temporary_access: Accès temporaires
       ongoing_html: "%{count} en cours"
     checklist:
+      automations: "Voir les automatisations"
+      notifications: "Ajouter un canal"
+      hide: "Masquer ces étapes"
       generate_key: Générer la clé
       add_server: Ajouter un serveur
       open_test: Ouvrir %{order} pour tester
@@ -257,45 +302,64 @@ fr:
     show:
       port: Port %{port}
       check_port_again: Revérifier le port
+      availability_day: "%{percent} % sur 24 h"
+      availability_month: "%{percent} % sur 30 j"
+      availability_detail:
+        one: "%{reached} vérification planifiée réussie sur %{count}"
+        other: "%{reached} vérifications planifiées réussies sur %{count}"
       checked_html: vérifié %{last_checked_at}
   server_groups:
+    note_of: "Note du groupe %{name}"
     form:
+      note: "Note"
+      note_placeholder: "Ce que l'équipe doit savoir : qui appeler, quand il peut s'arrêter… (Markdown)"
+      note_hint: "Affichée en haut de la page de chacun de ses serveurs, et de la liste filtrée sur le groupe. N'y mettez jamais de mot de passe."
+      prompt_instructions: "Consignes pour une IA"
+      prompt_instructions_placeholder: "Ex. : Ces serveurs ne peuvent pas redémarrer avant 20 h."
+      prompt_instructions_hint: "Ajoutées aux prompts pour une IA de ses serveurs, après celles des réglages. N'y mettez jamais de mot de passe ni de jeton."
       name: Nom
       production: Production
       cancel: Annuler
       save: Enregistrer
       create_group: Créer le groupe
       expected_ports: Ports attendus
+      health_thresholds: Seuils de santé
       optional: "(facultatif)"
-      ports_servers_group_may: 'Ports que les serveurs du groupe peuvent exposer publiquement. Tout autre port public est signalé comme inattendu. Vide : pas de vérification.'
+      ports_servers_group_may: 'Ports ou plages (8000-8100) que les serveurs du groupe peuvent exposer publiquement. Tout autre port public est signalé comme inattendu. Vide : pas de vérification.'
+      expected_ports_proto: Protocole des ports écrits sans protocole
+      vulnerability_alert_severity: Alertes de vulnérabilités
+      settings_severity: Comme dans les réglages (%{label})
+      vulnerability_alert_severity_hint: À partir de quelle gravité une vulnérabilité corrigeable rend ses serveurs critiques et est notifiée. Un serveur dans plusieurs groupes suit le plus strict.
       ssh_sources: Sources autorisées pour le SSH
       ssh_sources_hint: 'Les règles de firewall proposées pour ses serveurs n''ouvrent le SSH qu''à ces sources. Aucune cochée : pas de restriction venant de ce groupe.'
+      ufw_ipv6: "IPv6 dans les règles de firewall"
+      ufw_ipv6_open: "Ouvert : ses serveurs ont besoin d'IPv6"
+      ufw_ipv6_blocked: "Bloqué, sauf ces ports :"
+      ufw_ipv6_default_open: "Comme dans les réglages (ouvert)"
+      ufw_ipv6_default_blocked: "Comme dans les réglages (bloqué)"
+      ufw_ipv6_ports: "Ports ouverts en IPv6"
+      ufw_ipv6_ports_placeholder: "80, 443/tcp"
+      ufw_ipv6_hint: "Dans les règles ufw proposées. Un serveur dans plusieurs groupes garde l'IPv6 ouvert si l'un d'eux en a besoin."
       servers: Serveurs
       check_uncheck_all: Tout cocher / décocher
       server_yet_you_can: 'Aucun serveur pour le moment : vous pourrez en ajouter au groupe plus tard.'
     edit:
-      groups: "← Groupes"
       heading_html: Modifier le groupe « %{group_name} »
     index:
       no_group: Aucun groupe
       group_actions: Actions du groupe « %{group_name} »
-      servers: "← Serveurs"
       new_group: Nouveau groupe
       edit: Modifier
       edit_group: Modifier le groupe %{group_name}
-      delete: Supprimer
-      delete_group: Supprimer le groupe %{group_name}
       group_will_deleted_servers: Le groupe « %{group_name} » sera supprimé. Ses serveurs ne seront pas touchés.
       delete_group_2: Supprimer le groupe
       create_group: Créer un groupe
       server: Aucun serveur
       group_groups_filter_servers: Aucun groupe. Les groupes servent à filtrer les serveurs et à en sélectionner plusieurs d'un coup (ex. « Production », « Clients »).
     new:
-      groups: "← Groupes"
       heading: Nouveau groupe de serveurs
   server_imports:
     new:
-      servers: "← Serveurs"
       import: Importer %{t}
       content: Contenu
       file: "… ou fichier"
@@ -313,8 +377,21 @@ fr:
         nom,hôte,port,utilisateur,groupes
         API,10.0.0.12,22,deploy,Production|API
       ssh_config_help_html: Un serveur par bloc %{host} (sans %{star}), avec %{host_name}, %{port} et %{user}.
+      check_again: Vérifier à nouveau
+      host: Hôte
+      port: Port
+      includes_not_read_html: 'Fichiers inclus non lus (%{files}) : seul le texte collé est lu, collez aussi leur contenu.'
+      collect_inventory: Lancer le premier inventaire des serveurs importés
+      collect_inventory_help: En tâche de fond, sur ceux où Elio peut déjà se connecter ; les autres attendent que sa clé y soit installée.
+      from_extensions: Depuis les extensions
+      from_extensions_text:
+        one: "%{count} serveur connu de %{sources} n'est pas encore dans Elio."
+        other: "%{count} serveurs connus de %{sources} ne sont pas encore dans Elio."
+      from_extensions_preview: Les voir dans l'aperçu
+      limits: "%{size} Ko et %{rows} serveurs au plus par import."
   servers_controller:
-    created: Le serveur « %{server_name} » a été ajouté. Installez-y la clé d'Elio puis testez la connexion.
+    created: Le serveur « %{server_name} » a été ajouté. Si Elio peut déjà s'y connecter, son premier inventaire se lance en tâche de fond ; sinon installez-y la clé d'Elio puis testez la connexion.
+    connection_invalid: Vérifiez les champs de connexion
     updated: Le serveur « %{server_name} » a été modifié.
     deleted: Le serveur « %{server_name} » a été supprimé d'Elio. Les clés installées dessus n'ont pas été retirées.
   server_groups_controller:
@@ -327,10 +404,20 @@ fr:
     imported:
       one: "%{count} serveur importé. Installez-y la clé d'Elio puis lancez un scan des clés."
       other: "%{count} serveurs importés. Installez-y la clé d'Elio puis lancez un scan des clés."
+    imported_and_collecting:
+      one: "%{count} serveur importé. Son premier inventaire se lance en tâche de fond si Elio peut déjà s'y connecter ; sinon installez-y la clé d'Elio."
+      other: "%{count} serveurs importés. Leur premier inventaire se lance en tâche de fond sur ceux où Elio peut déjà se connecter ; installez la clé d'Elio sur les autres."
   server_inventories_controller:
+    label_selection: Inventaire de %{t}
     label_one: Inventaire de « %{first_name} »
     label_fleet: Inventaire du parc (%{t})
     started: "%{label} lancé."
+  fleet_runs:
+    none_selected: Aucun serveur coché.
+    already_running: Déjà en cours sur ces serveurs.
+    skipped:
+      one: "%{count} serveur déjà en cours de lecture a été laissé de côté."
+      other: "%{count} serveurs déjà en cours de lecture ont été laissés de côté."
   server_scans_controller:
     label: Scan des clés (%{t})
     started: Scan des clés lancé.
@@ -349,8 +436,19 @@ fr:
     inventory_text: Elio relève le système, la santé, les paquets, les services et les ports du serveur.
     add_key: Ajouter une clé au trousseau
     add_key_text: La clé publique d'un membre de l'équipe ou d'un serveur.
+    automations: "Activer les automatisations"
+    automations_text: "Elio relève alors les serveurs tout seul, à l'intervalle choisi pour chaque tâche."
+    notifications: "Configurer les notifications"
+    notifications_text: "Slack, Discord, email ou webhook : être prévenu d'un problème sans ouvrir Elio."
   attention_list:
+    elio_key: "Clé SSH d'Elio"
+    key_rotation:
+      one: "utilisée depuis %{count} mois : à remplacer"
+      other: "utilisée depuis %{count} mois : à remplacer"
     actions:
+      updates: Voir les mises à jour
+      system: Voir le système
+      rotate_key: "Remplacer la clé"
       probes: Voir les sondes
       dns: Voir le DNS
       hosting: Voir l'hébergement
@@ -372,6 +470,8 @@ fr:
     install_key: Installer la clé
     see_keys: Voir les clés
     no_inventory: Pas encore d'inventaire
+    support_ending: "%{name} : fin du support le %{date}"
+    see_systems: Voir les systèmes
     see_packages: Voir les mises à jour
     see_vulnerabilities: Voir les vulnérabilités
     unknown_keys:
@@ -383,6 +483,12 @@ fr:
     vulnerabilities:
       one: "%{count} vulnérabilité grave corrigeable"
       other: "%{count} vulnérabilités graves corrigeables"
+    exploited:
+      one: "%{count} vulnérabilité exploitée par des attaquants (CISA KEV), corrigeable"
+      other: "%{count} vulnérabilités exploitées par des attaquants (CISA KEV), corrigeables"
+    exploited_images:
+      one: "%{count} vulnérabilité exploitée par des attaquants (CISA KEV), corrigeable, dans des images Docker"
+      other: "%{count} vulnérabilités exploitées par des attaquants (CISA KEV), corrigeables, dans des images Docker"
     image_vulnerabilities:
       one: "%{count} vulnérabilité grave corrigeable dans des images Docker"
       other: "%{count} vulnérabilités graves corrigeables dans des images Docker"
@@ -392,6 +498,9 @@ fr:
       elio_has_ssh_key: Elio n'a pas encore de clé SSH pour se connecter aux serveurs.
       ask_administrator_generate: Demandez à un administrateur de la générer.
       elio_s_key_install: Commande d'installation de la clé Elio
+      other_accounts: Autre compte (sudo, compte dédié) ou restriction à l'adresse d'Elio
+      sudoers: "Pour que ce compte lise tout (Docker, firewall, clés des autres comptes), donnez-lui ensuite sudo sans mot de passe, avec le même compte :"
+      sudoers_command: "Commande donnant sudo au compte"
       install_html: 'Le serveur ne connaît pas encore la clé d''Elio. Connectez-vous-y en %{login} et lancez cette commande, puis réessayez :'
   server_group:
     colors:
@@ -403,12 +512,14 @@ fr:
       indigo: Indigo
       violet: Violet
       pink: Rose
+    expected_ports_protos:
+      any: Sans protocole, TCP et UDP
+      tcp: Sans protocole, TCP seulement
+      udp: Sans protocole, UDP seulement
   server_notes:
     deleted_user: un utilisateur supprimé
     tab:
-      title: Notes
       intro: 'Ce que l''équipe doit savoir sur ce serveur : son rôle, une procédure, un incident. Le Markdown est accepté.'
-      none: Aucune note pour l'instant.
     form:
       placeholder: 'Écrire une note… (Markdown : **gras**, `code`, listes, liens, tableaux)'
       label: Note
@@ -418,17 +529,86 @@ fr:
       preview: Aperçu
       preview_empty: Rien à afficher.
     note:
+      about: "À propos de :"
       edited: modifiée
       edit: Modifier
       delete: Supprimer
       delete_confirm: Cette note sera supprimée.
+      pinned: épinglée
+      pin: Épingler
+      unpin: Désépingler
+    pinned:
+      title: Notes épinglées
+      in_journal: Dans le journal
   server_notes_controller:
     added: Note ajoutée.
     updated: Note modifiée.
     deleted: Note supprimée.
+  muted_problems:
+    index:
+      title: Problèmes mis de côté
+      subtitle: Vus ou ignorés par l'équipe. Ils ne comptent plus dans la santé de leur serveur et ne sont plus notifiés.
+      none: Aucun problème mis de côté
+      none_help: "Sur la page d'un serveur, le menu d'un problème à traiter le marque comme vu pour un temps, ou l'ignore."
+    new:
+      title: Ignorer un problème
+      subtitle: Il ne comptera plus dans la santé du serveur et ne sera plus notifié, jusqu'à ce que vous le repreniez.
+      note: Pourquoi ?
+      note_placeholder: Normal sur ce serveur…
+      help: La raison est montrée à l'équipe. Un avertissement qui devient critique revient aussitôt.
+      help_exploited: "La raison est montrée à l'équipe. L'alerte revient si la CISA signale la vulnérabilité comme exploitée, sauf si elle l'est déjà."
+      submit: Ignorer
+    menu:
+      label: Mettre ce problème de côté
+      seen:
+        one: Vu, pour %{count} jour
+        other: Vu, pour %{count} jours
+      ignore: Ignorer…
+    muted_problem:
+      ignored: "Ignoré : %{note}"
+      seen: Vu, jusqu'au %{date}
+      badge: Mis de côté
+      take_back: Reprendre
+  muted_problems_controller:
+    seen:
+      one: Problème marqué comme vu pour %{count} jour.
+      other: Problème marqué comme vu pour %{count} jours.
+    ignored: Problème ignoré.
+    back: Problème repris.
+    gone: Ce problème n'est plus là.
+  server_note_pins_controller:
+    pinned: Note épinglée en haut de la page du serveur.
+    unpinned: Note désépinglée.
   my_key_accesses_controller:
     no_key: "Aucune clé n'est à vous : choisissez-la d'abord dans « Mes clés SSH »."
     added: "« %{name} » ajoutée sur le compte %{account} pendant %{label}, jusqu'à %{time}."
     add_failed: "Clé non ajoutée : %{error_title} — %{error_details}"
     removed: "« %{name} » retirée du compte %{account}."
     remove_failed: "Clé non retirée : %{error_title} — %{error_details}"
+  server_commands:
+    index:
+      title: Commandes lancées par Elio
+      distribution: "Variantes pour la distribution de ce serveur : %{distros}."
+      show: Voir la commande
+      distribution_unknown: Distribution encore inconnue (pas d'inventaire) ; les variantes par défaut sont affichées, Elio choisit la bonne à la connexion.
+      intro_html: Toutes les commandes qu'Elio peut lancer sur ce serveur, telles qu'écrites dans <code class="font-mono">config/ssh_commands.yml</code>, le seul endroit où des commandes sont écrites. Elles ne font que lire, sauf celles des clés SSH, lancées seulement quand vous ajoutez ou retirez une clé. Les valeurs notées <code class="font-mono">@{nom}</code> sont remplies au lancement, toujours échappées pour le shell.
+      count:
+        one: 1 commande
+        other: "%{count} commandes"
+      writes: Peut écrire
+      root: Root
+      variant: "Variante : %{variant}"
+      any_system: Tout système
+      shell: Envoyée comme script (sh -c)
+      low_priority: "Priorité basse (nice, ionice)"
+      sudo: Précédée de sudo -n
+      timeout:
+        one: Arrêtée après 1 seconde
+        other: Arrêtée après %{count} secondes
+      roles:
+        connection: Connexion
+        inventory: Inventaire
+        keys: Clés SSH
+  server_expected_ports_controller:
+    added: "%{port} est désormais attendu sur « %{server_name} » : il n'est plus signalé."
+    invalid: Port invalide.

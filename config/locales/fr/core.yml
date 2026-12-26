@@ -18,6 +18,31 @@ fr:
     settings: Paramètres
     server_groups: Groupes de serveurs
     account: Mon compte
+  sidebar_counts:
+    unreachable:
+      one: "%{count} serveur injoignable sur %{total}"
+      other: "%{count} serveurs injoignables sur %{total}"
+    servers:
+      one: "%{count} serveur"
+      other: "%{count} serveurs"
+    temporary_accesses:
+      one: "%{count} accès temporaire en cours"
+      other: "%{count} accès temporaires en cours"
+    vulnerabilities:
+      one: "%{count} vulnérabilité corrigeable qui alerte"
+      other: "%{count} vulnérabilités corrigeables qui alertent"
+    docker_critical:
+      one: "%{count} serveur avec un problème Docker critique"
+      other: "%{count} serveurs avec un problème Docker critique"
+    docker_warning:
+      one: "%{count} serveur avec un problème Docker à surveiller"
+      other: "%{count} serveurs avec un problème Docker à surveiller"
+    scheduled_tasks:
+      one: "%{count} serveur avec une tâche en échec ou en retard"
+      other: "%{count} serveurs avec une tâche en échec ou en retard"
+    running_tasks:
+      one: "%{count} exécution en cours"
+      other: "%{count} exécutions en cours"
   command_palette:
     pages: Pages
     groups: Groupes
@@ -40,16 +65,44 @@ fr:
       vulnerability_feeds: import
       docker_settings: alerts
       group: serveurs du groupe
+      background: en arrière-plan
     import_servers: Importer des serveurs
     add_server: Ajouter un serveur
     add_key: Ajouter une clé au trousseau
     notifications: Notifications
     vulnerability_feeds: Bases de vulnérabilités
     jobs: Suivi technique des jobs
+    actions: Actions
+    inventory_fleet: Inventorier tous les serveurs
+    inventory_fleet_confirm:
+      one: "Inventorier maintenant le %{count} serveur du parc ? L'inventaire tourne en arrière-plan."
+      other: "Inventorier maintenant les %{count} serveurs du parc ? L'inventaire tourne en arrière-plan."
+  command_searches_controller:
+    groups:
+      cves: CVE
+      packages: Paquets
+      notes: Notes
+    servers:
+      one: "%{count} serveur"
+      other: "%{count} serveurs"
+    cve_not_on_fleet: absente du parc
   shared:
+    health_threshold_fields:
+      disk_warn: 'Disque : attention (%)'
+      disk_crit: 'Disque : critique (%)'
+      inodes_warn: 'Inodes : attention (%)'
+      inodes_crit: 'Inodes : critique (%)'
+      memory_warn: 'Mémoire : attention (%)'
+      memory_crit: 'Mémoire : critique (%)'
+      swap_warn: 'Swap : attention (%)'
+      swap_crit: 'Swap : critique (%)'
+      load_warn: 'Charge : attention (× processeurs)'
+      not_watched: Non surveillé
+      help_server: "Vide : le seuil en gris, celui de ses groupes (le plus strict) ou des réglages généraux."
+      help_group: "Vide : le seuil en gris, celui des réglages généraux. Un serveur dans plusieurs groupes prend le plus strict ; ses propres seuils passent avant."
     command_palette:
       label: Recherche rapide
-      placeholder: key
+      placeholder: Serveur, paquet, CVE, action…
       no_results: Aucun résultat.
       navigate: naviguer
       open: ouvrir
@@ -59,6 +112,7 @@ fr:
       label: Rechercher (⌘K)
       text: Rechercher…
     confirm_dialog:
+      type_name: "Pour confirmer, tapez"
       title: Êtes-vous sûr ?
       cancel: Annuler
       confirm: Confirmer
@@ -86,25 +140,66 @@ fr:
       sign_out: Déconnexion
     application:
       open_menu: Ouvrir le menu
+    my_key_reminder:
+      text: "Votre clé « %{name} » sur %{server} (compte %{account}) est retirée à %{time}."
+      extend: Prolonger ou retirer
+    plain_http_notice:
+      text: "Elio est consulté en HTTP simple : les mots de passe et les cookies de session circulent en clair sur le réseau. Acceptable sur un réseau local de confiance ; sinon, placez Elio derrière un reverse proxy HTTPS (README, section « Sécurité »)."
+      hide: Masquer
   errors:
     forbidden:
       title: Accès refusé
       ask: Demandez à un administrateur si vous avez besoin de ce droit.
-      back: Retour à la vue d'ensemble
+      back: Retour à la page précédente
+      overview: Retour à la vue d'ensemble
   title: "%{page} · Elio"
   authorization:
     forbidden: Votre rôle (%{role}) ne permet pas cette action.
+    forbidden_needs: 'Votre rôle (%{role}) ne permet pas cette action : il faut le rôle %{roles}.'
+    or: ou
   throttled:
     too_many: 'Trop de tentatives : réessayez dans quelques minutes.'
   ui:
+    old_data: "Lu le %{date} : donnée ancienne, vérifiez que l'inventaire de ce serveur tourne encore."
+    since_prefix: "apparu "
     extension_settings: Réglages de l'extension
     trend: Tendance
-    over_24_hours: "%{label} sur 24 heures"
     now: "%{value} maintenant"
     no_measure: pas encore de mesure
-    hours_ago_24: il y a 24 h
-    hours_12: 12 h
+    chart_periods:
+      24h:
+        over: "%{label} sur 24 heures"
+        start: il y a 24 h
+        middle: 12 h
+      7d:
+        over: "%{label} sur 7 jours"
+        start: il y a 7 jours
+        middle: 3,5 jours
+      30d:
+        over: "%{label} sur 30 jours"
+        start: il y a 30 jours
+        middle: 15 jours
+      90d:
+        over: "%{label} sur 90 jours"
+        start: il y a 90 jours
+        middle: 45 jours
+      1y:
+        over: "%{label} sur 1 an"
+        start: il y a 1 an
+        middle: 6 mois
     now_axis: maintenant
+    average_and_maximum: "moyenne %{average} · maximum %{maximum}"
+    chart_maxima: "maximum de chaque jour"
+    chart_events:
+      reboot:
+        one: "%{count} redémarrage ou mise à niveau du système"
+        other: "%{count} redémarrages ou mises à niveau du système"
+      deployment:
+        one: "%{count} déploiement"
+        other: "%{count} déploiements"
+      deploy_failed:
+        one: "%{count} déploiement échoué"
+        other: "%{count} déploiements échoués"
     breadcrumb: Fil d'Ariane
     more_actions: Plus d'actions
     more: Plus
@@ -115,6 +210,7 @@ fr:
       one: "%{count} modification non enregistrée"
       other: "%{count} modifications non enregistrées"
     clear_filters: Effacer les filtres
+    sort_by: Trier par %{column}
   count:
     servers:
       one: "%{count} serveur"
@@ -155,9 +251,6 @@ fr:
     lines_in_error:
       one: "%{count} ligne en erreur"
       other: "%{count} lignes en erreur"
-    unreachable:
-      one: "%{count} injoignable"
-      other: "%{count} injoignables"
     packages_installed:
       one: "%{count} paquet installé"
       other: "%{count} paquets installés"
@@ -190,6 +283,13 @@ fr:
     import:
       no_server: Aucun serveur trouvé dans le fichier.
       group_too_long: Groupe « %{name} » trop long
+      empty: Collez ou choisissez un fichier.
+      too_big: Le fichier est trop gros (%{size} Ko maximum).
+      not_utf8: Le fichier n'est pas en UTF-8.
+      unknown_format: Format inconnu.
+      invalid_csv: 'CSV invalide : %{message}'
+      too_many: Trop de lignes (%{max} serveurs maximum par import).
+      option_ignored: "%{option} ignoré : Elio se connecte directement à l'hôte."
   image_registry:
     client:
       auth_https_only: Adresse d'authentification refusée (HTTPS seulement)
@@ -206,21 +306,24 @@ fr:
       inactive: "%{tool} inactif"
   flash:
     two_factor:
-      mandatory: 'La double authentification est obligatoire pour votre rôle : activez-la pour continuer.'
       mandatory_role: La double authentification est obligatoire pour votre rôle (%{role}).
   nouns:
+    problems: problèmes
     servers: serveurs
     monitors: sondes
     resources: ressources
     images: images
     packages: paquets
     keys: clés
+    containers: conteneurs
   words:
+    type: Type
+    ttl: TTL
+    image: Image
     source: Source
     none: aucun
     'yes': oui
     'no': non
-    monitors: Sondes
     addresses: Adresses
     monitor: Sonde
     target: Cible
@@ -230,7 +333,6 @@ fr:
     registry: Registre
     format: Format
     active: Actif
-    automations: Automatisations
     test: Tester
     status: Statut
     progress: Progression
@@ -243,9 +345,6 @@ fr:
     color: Couleur
     when: Quand
     user: Utilisateur
-    inventory: Inventaire
-    project: Projet
-    ttl: TTL
     keyring: Trousseau
     algorithm: Algorithme
     actions: Actions
@@ -257,7 +356,6 @@ fr:
     line: Ligne
     address: Adresse
     process: Processus
-    fleet: Parc
     known: Connue
     cancel: Annuler
     clock: Horloge
@@ -281,13 +379,10 @@ fr:
     save: Enregistrer
     cvss_score: note CVSS
     exploitation: exploitation
-    a_records: enregistrements A / AAAA
-    back_keyring: "← Clés SSH"
     unknown: inconnu
     container_name: conteneur %{name}
     available: disponible
     fixes_html: corrige %{count}
-    running: en cours
     including_fixable:
       one: dont %{count} corrigeable
       other: dont %{count} corrigeables
@@ -295,3 +390,73 @@ fr:
     fixable: corrigeable
     no_fix: pas de correctif
     unexpected: inattendu
+  installation_doctor:
+    title: 'Elio %{version} : vérification de cette installation'
+    fix: 'À faire : %{fix}'
+    statuses:
+      ok: ok
+      warning: attention
+      failure: ÉCHEC
+    summary:
+      ok: Tout va bien.
+      failures:
+        one: 1 problème à corriger
+        other: "%{count} problèmes à corriger"
+      warnings:
+        one: 1 avertissement
+        other: "%{count} avertissements"
+    secrets:
+      subject: Secrets
+      ok: SECRET_KEY_BASE et les clés de chiffrement sont définis
+      missing: 'Non définis : %{variables}'
+      fix: pour une nouvelle installation, les générer avec bin/elio-keys et les mettre dans .env ; pour une installation qui a des données, remettre ceux de son .env d'origine (les données chiffrées ne se lisent pas avec d'autres clés)
+    database:
+      subject: Base %{name}
+      ok: connectée, à jour
+      pending:
+        one: connectée, 1 migration à lancer
+        other: connectée, %{count} migrations à lancer
+      pending_fix: redémarrer Elio (les migrations sont lancées au démarrage), ou bin/rails db:migrate
+      missing: n'existe pas
+      missing_fix: redémarrer Elio (les bases sont créées au démarrage), ou bin/rails db:prepare
+      unreachable: 'connexion impossible : %{error}'
+      unreachable_fix: vérifier que PostgreSQL tourne, ainsi que PGHOST et ELIO_DATABASE_PASSWORD
+    encrypted_data:
+      subject: Données chiffrées
+      ok: la clé SSH d'Elio se déchiffre
+      no_key: la clé SSH d'Elio n'est pas encore générée
+      no_key_fix: Paramètres → Général → générer la clé SSH d'Elio
+      unreadable: 'la clé SSH d''Elio ne se déchiffre pas : les clés de chiffrement ne sont pas celles avec lesquelles elle a été enregistrée'
+      unreadable_fix: remettre les valeurs ACTIVE_RECORD_ENCRYPTION_* du .env d'origine de cette installation, puis redémarrer Elio
+    feeds:
+      subject: Flux %{label}
+      none_subject: Flux de vulnérabilités
+      ok: mis à jour le %{date}
+      no_server: aucun serveur inventorié, aucun flux nécessaire
+      never: jamais téléchargé
+      never_fix: il est téléchargé par les automatisations ; ou Vulnérabilités → mettre à jour les flux, ou l'importer à la main
+      failed: 'dernière mise à jour en échec (%{date}) : %{error}'
+      failed_fix: voir Vulnérabilités → flux ; en réseau fermé, importer le flux à la main
+      unreachable: '%{host} ne répond pas : %{error}'
+      unreachable_fix: autoriser le HTTPS sortant vers %{host}, ou définir un miroir (variables ELIO_*_URL), ou importer le flux à la main
+    scores:
+      subject: Scores de gravité
+      ok: aucune erreur au dernier passage des fournisseurs activés
+      failed: '%{names} : %{error}'
+      failed_fix: voir Paramètres → Vulnérabilités
+    address:
+      subject: Adresse
+      ok: "%{host}, HTTPS"
+      no_host: 'ELIO_HOST n''est pas défini : les emails et notifications n''ont pas de lien vers Elio, et tout nom d''hôte est accepté'
+      no_host_fix: définir ELIO_HOST avec le domaine d'Elio (elio.example.com)
+      plain_http: 'ELIO_FORCE_SSL=false : HTTP en clair, les mots de passe circulent sans chiffrement'
+      plain_http_fix: mettre Elio derrière un proxy HTTPS (docker-compose.caddy.yml), puis retirer ELIO_FORCE_SSL
+    mail:
+      subject: Emails
+      ok: "%{server} accepte la connexion"
+      authenticated: "%{server} accepte les identifiants d'Elio"
+      not_tried: "%{server} configuré (non essayé)"
+      disabled: 'SMTP_ADDRESS n''est pas défini : pas d''emails (liens d''invitation à copier à la main, pas de mot de passe oublié, pas de notifications par email)'
+      disabled_fix: définir SMTP_ADDRESS, SMTP_PORT, ELIO_MAIL_FROM, et SMTP_USERNAME / SMTP_PASSWORD si le serveur les demande
+      failed: '%{server} : %{error}'
+      failed_fix: vérifier SMTP_ADDRESS, SMTP_PORT, SMTP_TLS (true pour SMTPS), SMTP_USERNAME, SMTP_PASSWORD, et que cette machine peut joindre le serveur

@@ -1,6 +1,10 @@
 <% content_for :title, t("title", page: t("nav.packages")) %>
 
-<%= page_header t("nav.packages"), subtitle: t(".which_servers_have_package") %>
+<%= page_header t("nav.packages"), subtitle: t(".which_servers_have_package") do %>
+  <%= actions_menu do %>
+    <%= menu_item t(".export_csv"), packages_path(format: :csv), icon: :arrow_down_tray, class: "export-csv", data: { turbo: false } %>
+  <% end %>
+<% end %>
 
 <%= form_with url: packages_path, method: :get, data: { turbo_action: "advance" }, class: "packages-search" do |f| %>
   <%= filter_bar do %>
@@ -8,8 +12,15 @@
           aria: { label: t(".package_name") }, class: "input w-80 py-1.5" %>
     <%= f.button class: "btn btn-secondary" do %><%= icon :magnifying_glass %> <%= t(".search") %><% end %>
     <% if @q.present? %><%= link_to t("ui.clear_filters"), packages_path, class: "text-xs text-accent hover:underline" %><% end %>
-    <% if @servers_without_inventory.positive? %>
-      <%= filter_bar_end do %><span class="text-xs text-ink-3"><%= t(".packages_inventory_yet_html", t: (t("count.servers_have", count: @servers_without_inventory))) %></span><% end %>
+    <% if @servers_without_inventory.positive? || @q.blank? %>
+      <%= filter_bar_end do %>
+        <% if @servers_without_inventory.positive? %><span class="text-xs text-ink-3"><%= t(".packages_inventory_yet_html", t: (t("count.servers_have", count: @servers_without_inventory))) %></span><% end %>
+        <% if @q.blank? %>
+          <%= view_toggle [ [ "packages", t(".by_package"), :list_bullet, packages_path ], [ "servers", t(".by_server"), :server_stack, packages_path(view: "servers") ],
+                          [ "systems", t(".by_system"), :calendar, packages_path(view: "systems") ] ],
+                current: @view, label: t(".group_by") %>
+        <% end %>
+      <% end %>
     <% end %>
   <% end %>
 <% end %>
@@ -24,7 +35,7 @@
             <span class="text-xs text-ink-3"><%= t("count.servers", count: rows.map(&:server_id).uniq.size) %> · <%= t("count.versions", count: @versions[name].size) %></span>
           </div>
           <table class="table-dense">
-            <thead><tr><th class="pl-4"><%= t("words.version") %></th><th><%= t(".update") %></th><th class="pr-4"><%= t(".servers") %></th></tr></thead>
+            <thead><tr><th class="pl-4"><%= t("words.version") %></th><th><%= t(".update") %></th><th><%= t(".origin") %></th><th class="pr-4"><%= t(".servers") %></th></tr></thead>
             <tbody>
               <% @versions[name].each do |version, packages| %>
                 <tr class="package-version">
@@ -37,6 +48,7 @@
                       <span class="text-ink-3"><%= t(".up_date") %></span>
                     <% end %>
                   </td>
+                  <td class="package-origin text-xs text-ink-3"><%= packages.select(&:origin).uniq(&:origin).map(&:origin_label).join(", ") %></td>
                   <td class="pr-4">
                     <div class="flex flex-wrap gap-1.5">
                       <% packages.map(&:server).uniq.sort_by(&:name).each do |server| %>
@@ -55,6 +67,10 @@
   <% else %>
     <div class="card"><%= empty_state t(".package_contains_html", q: @q), icon: :magnifying_glass %></div>
   <% end %>
+<% elsif @view == "systems" %>
+  <%= render "systems", releases: @releases %>
+<% elsif @view == "servers" %>
+  <%= render "security_by_server", by_server: @by_server, pager: @pager %>
 <% else %>
   <section class="security-updates card">
     <div class="card-header">
@@ -62,12 +78,15 @@
       <span class="text-xs text-ink-3"><%= t("count.packages", count: @pager.total) %></span>
     </div>
     <% if @security.any? %>
-      <table class="table-dense">
+      <table class="table-dense table-cards" data-controller="table-cards">
         <thead><tr><th class="pl-4"><%= t(".package") %></th><th><%= t(".available_version") %></th><th class="pr-4"><%= t(".servers_concerned") %></th></tr></thead>
         <tbody>
           <% @security.each do |name, packages| %>
             <tr class="security-update">
-              <td class="pl-4 font-medium"><%= link_to name, packages_path(q: name), class: "hover:text-accent hover:underline" %></td>
+              <td class="pl-4 font-medium">
+                <%= link_to name, packages_path(q: name), class: "hover:text-accent hover:underline" %>
+                <% if packages.any?(&:reboot?) %><%= status_badge :warn, t(".reboot"), icon: :arrow_path, class: "reboot-needed ml-1" %><% end %>
+              </td>
               <td class="font-mono text-xs text-ink-2"><%= packages.map(&:available_version).uniq.join(", ") %></td>
               <td class="pr-4">
                 <div class="flex flex-wrap gap-1.5">

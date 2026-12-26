@@ -7,8 +7,12 @@
              safe_join([ t(".feeds_not_downloaded_yet"), (safe_join([ " — ", link_to(t(".settings_vulnerabilities"), settings_vulnerabilities_path, class: "text-accent hover:underline") ]) if can?(:administer)), "." ].compact)
            end %>
 <%= page_header t("nav.vulnerabilities"), subtitle: safe_join([ t(@origin == "image" ? ".cves_images" : ".cves_packages_fleet"), tag.span(feeds, class: "vulnerability-feeds-state block") ]) do %>
-  <% if can?(:administer) %>
-    <%= actions_menu do %>
+  <%= actions_menu do %>
+    <%# The export follows the filters of the page (not its view nor its page): every row behind them. %>
+    <%= menu_item t(".export_csv"), vulnerabilities_path(filters.except(:view).merge(format: :csv)), icon: :arrow_down_tray, class: "export-csv", data: { turbo: false } %>
+    <%= menu_item t(".export_json"), vulnerabilities_path(filters.except(:view).merge(format: :json)), icon: :arrow_down_tray, class: "export-json", data: { turbo: false } %>
+    <% if can?(:administer) %>
+      <%= menu_separator %>
       <%= menu_item t(".refresh_feeds"), refresh_settings_vulnerabilities_path, icon: :arrow_path, method: :post %>
       <%= menu_item t(".settings_vulnerabilities"), settings_vulnerabilities_path, icon: :cog %>
     <% end %>
@@ -17,11 +21,11 @@
 
 <%= stat_tiles do %>
   <%= stat_tile t(".vulnerabilities"), @summary[:cves], t(".distinct_cves"), icon: :shield_exclamation, id: "stat-cves",
-                href: vulnerabilities_path(filters.slice(:origin, :group, :view)), active: !@fixable_only && @severity.nil? %>
+                href: vulnerabilities_path(filters.slice(:origin, :group, :server, :view)), active: !@fixable_only && @severity.nil? %>
   <%= stat_tile t(".fixable"), @summary[:fixable], t(".update_exists"), tone: (:warn if @summary[:fixable].positive?), icon: :arrow_up_circle, id: "stat-fixable",
-                href: vulnerabilities_path(filters.slice(:origin, :group, :view).merge(fixable: 1)), active: @fixable_only && @severity.nil? %>
+                href: vulnerabilities_path(filters.slice(:origin, :group, :server, :view).merge(fixable: 1)), active: @fixable_only && @severity.nil? %>
   <%= stat_tile t(".serious_fixable"), @summary[:serious], t(".high_critical"), tone: (:crit if @summary[:serious].positive?), icon: :x_mark, id: "stat-serious",
-                href: vulnerabilities_path(filters.slice(:origin, :group, :view).merge(fixable: 1, severity: "high")), active: @fixable_only && @severity == "high" %>
+                href: vulnerabilities_path(filters.slice(:origin, :group, :server, :view).merge(fixable: 1, severity: "high")), active: @fixable_only && @severity == "high" %>
   <%= stat_tile t(".servers_affected"), @summary[:servers], nil, icon: :server_stack, id: "stat-affected" %>
 <% end %>
 
@@ -34,22 +38,34 @@
   <%= filter_bar do %>
   <%= hidden_field_tag :view, @view %>
   <%= hidden_field_tag :origin, @origin %>
+  <%= hidden_field_tag :sort, @sort if @sort %>
   <%= f.search_field :q, value: @q, placeholder: t(".cve_package_e_g"), aria: { label: t(".search") },
         data: { action: "input->auto-submit#submitLater" }, class: "input w-60 py-1.5" %>
   <%= f.select :severity, [ [ t(".all_severities"), "" ], *Vulnerability::SEVERITIES.keys.excluding("unknown").map { |key| [ key == "critical" ? Vulnerability.severity_label(key) : t("vulnerability.at_least", severity: Vulnerability.severity_label(key)), key ] } ],
         { selected: @severity }, aria: { label: t(".minimum_severity") }, data: { action: "change->auto-submit#submit" }, class: "input w-auto py-1.5" %>
   <%= f.select :group, [ [ t(".all_groups"), "" ], *@groups.map { |group| [ group.name, group.id ] } ], { selected: @group&.id },
         aria: { label: t(".group") }, data: { action: "change->auto-submit#submit" }, class: "input w-auto py-1.5" %>
+  <%= f.select :server, [ [ t(".all_servers"), "" ], *@servers.map { |server| [ server.name, server.id ] } ], { selected: @server&.id },
+        aria: { label: t(".server") }, data: { action: "change->auto-submit#submit" }, class: "input w-auto max-w-48 py-1.5" %>
+  <%= f.select :epss, [ [ t(".any_epss"), "" ], *VulnerabilitiesController::EPSS_THRESHOLDS.map { |value| [ t(".epss_at_least", percentage: number_to_percentage(value, precision: 0)), value ] } ],
+        { selected: @epss }, aria: { label: t(".epss_label") }, title: t(".epss_help"), data: { action: "change->auto-submit#submit" }, class: "input w-auto py-1.5" %>
   <label class="flex items-center gap-1.5 text-sm text-ink-2"><%= t(".fixable_only_html", submit: (check_box_tag :fixable, "1", @fixable_only, data: { action: "change->auto-submit#submit" })) %></label>
+  <label class="flex items-center gap-1.5 text-sm text-ink-2" title="<%= t(".exploited_help") %>"><%= check_box_tag :exploited, "1", @exploited_only, data: { action: "change->auto-submit#submit" } %><%= t(".exploited_only") %></label>
   <noscript><%= f.submit t(".filter"), class: "btn btn-secondary" %></noscript>
   <% end %>
 <% end %>
 
 <%= search_results_frame do %>
+<% if @concentration %>
+  <p class="vulnerability-concentration mb-3 text-sm text-ink-2" data-package="<%= @concentration[:package] %>">
+    <%= t(".concentration_html", package: tag.span(@concentration[:package], class: "font-mono font-medium text-ink"), percentage: number_to_percentage(@concentration[:share] * 100, precision: 0),
+                                 count: number_with_delimiter(@concentration[:count]), total: number_with_delimiter(@summary[:cves])) %>
+  </p>
+<% end %>
 <div class="-mt-1 mb-3 flex justify-end">
 <div class="vulnerability-view-toggle flex rounded-lg border border-line bg-surface p-0.5 text-xs" role="group" aria-label="<%= t(".group_2") %>">
   <% [ [ "packages", t(".package"), :cube ], [ "cves", t(".cve"), :list_bullet ] ].each do |view, label, icon_name| %>
-    <%= link_to vulnerabilities_path(request.query_parameters.except("page").merge("view" => view)), data: { view: view }, aria: { pressed: @view == view },
+    <%= link_to vulnerabilities_path(request.query_parameters.except("page").merge("view" => view)), data: { view: view }, aria: { current: (@view == view ? "true" : nil) },
           class: "inline-flex items-center gap-1 rounded-md px-2 py-1 #{@view == view ? "bg-subtle font-medium text-ink" : "text-ink-3 hover:text-ink"}" do %>
       <%= icon icon_name, class: "h-4 w-4" %><%= label %>
     <% end %>
@@ -61,13 +77,17 @@
   <div class="card"><%= render "servers/vulnerability_packages", server: nil, groups: @package_groups, pager: @pager %></div>
 <% elsif @rows.any? %>
   <div class="card overflow-x-auto" data-controller="modal">
-    <table id="vulnerabilities" class="table-dense">
-      <thead><tr><th class="pl-4"><%= t(".severity") %></th><th><%= t("words.score") %></th><th>CVE</th><th><%= t(".packages") %></th><th><%= t(".servers") %></th><th class="pr-4"><%= t("words.fix") %></th></tr></thead>
+    <%# The severity header goes back to the usual order (fixable, most serious first). %>
+    <% sort_path = ->(sort) { vulnerabilities_path(request.query_parameters.except("page", "sort").merge("sort" => sort).compact) } %>
+    <table id="vulnerabilities" data-controller="table-cards" class="table-dense table-cards">
+      <thead><tr><%= sort_header t(".severity"), sort_path.(nil), direction: ("desc" unless @sort), class: "pl-4" %><th><%= t("words.score") %></th>
+        <%= sort_header "EPSS", sort_path.("epss"), direction: ("desc" if @sort == "epss"), sorted_on: "EPSS", class: "col-num" %><th>CVE</th><th><%= t(".packages") %></th><th><%= t(".servers") %></th><th class="pr-4"><%= t("words.fix") %></th></tr></thead>
       <tbody>
         <% @rows.each do |row| %>
           <tr class="fleet-vulnerability hover:bg-subtle" data-cve="<%= row.cve %>">
             <td class="pl-4"><%= severity_badge(row.severity) %></td>
-            <td><%= cve_score(@ratings[row.cve]) %></td>
+            <td><%= cve_score(@ratings[row.cve], compact: true) %></td>
+            <td class="cve-epss col-num text-xs text-ink-2"><%= (epss = @ratings[row.cve]&.epss) ? epss_percentage(epss) : tag.span("—", class: "text-ink-3") %></td>
             <td class="font-mono text-xs whitespace-nowrap"><%= link_to row.cve, vulnerability_path(row.cve), class: "vulnerability-link hover:text-accent hover:underline",
                                                                         data: { turbo_frame: "vulnerability-detail", action: "modal#open" } %></td>
             <td class="font-mono text-xs"><%= row.packages.join(", ") %>
@@ -76,7 +96,7 @@
               <span class="font-medium"><%= row.servers.size %></span> ·
               <%= safe_join(row.servers.first(3).map { |server| link_to(server.name, server_path(server, tab: "vulnerabilities"), class: "hover:text-accent hover:underline") }, ", ") %><%= " …" if row.servers.size > 3 %>
             </td>
-            <td class="pr-4 text-xs"><%= row.fixable ? status_badge(:good, t("words.fixable")) : tag.span(t(".fix"), class: "text-ink-3") %></td>
+            <td class="pr-4 text-xs"><%= row.fixable ? status_badge(:good, t("words.fixable")) : distro_status_badge(row.distro_status) || tag.span(t(".fix"), class: "text-ink-3") %></td>
           </tr>
         <% end %>
       </tbody>
@@ -85,6 +105,6 @@
   </div>
   <%= render "shared/pagination", pager: @pager, noun: t(".vulnerabilities_2") %>
 <% else %>
-  <p class="card mt-3 px-4 py-6 text-sm text-ink-3"><%= @q.present? || @severity || @fixable_only || @group ? t(".vulnerability_matches") : t(".known_vulnerability_fleet") %></p>
+  <p class="card mt-3 px-4 py-6 text-sm text-ink-3"><%= filters? ? t(".vulnerability_matches") : t(".known_vulnerability_fleet") %></p>
 <% end %>
 <% end %>

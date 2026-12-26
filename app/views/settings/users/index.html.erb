@@ -7,8 +7,9 @@
   <%= form_with model: @invitation, url: settings_invitations_path, class: "mt-4 flex flex-wrap items-end gap-3" do |f| %>
     <div class="min-w-60 flex-1">
       <%= f.label :email, t(".email"), class: "label" %>
-      <%= f.email_field :email, required: true, placeholder: "alice@example.com",
-            class: "input mt-1" %>
+      <%= f.email_field :email, required: true, multiple: true, name: "invitation[email]", placeholder: "alice@example.com, bob@example.com",
+            aria: { describedby: "invitation-emails-help" }, class: "input mt-1" %>
+      <p id="invitation-emails-help" class="mt-1 text-xs text-ink-3"><%= t(".emails_help", count: Invitation::MAX_AT_ONCE) %></p>
     </div>
     <div>
       <%= f.label :role, t(".role"), class: "label" %>
@@ -43,6 +44,22 @@
       <% end %>
     </ul>
   <% end %>
+
+  <% if @expired_invitations.any? %>
+    <h3 class="mt-6 text-sm font-semibold text-ink-2"><%= t(".expired") %></h3>
+    <p class="mt-1 text-xs text-ink-3"><%= t(".expired_intro", count: Invitation::KEPT.in_days.to_i) %></p>
+    <ul id="expired-invitations" class="mt-2 divide-y divide-line rounded-md border border-line">
+      <% @expired_invitations.each do |invitation| %>
+        <li id="<%= dom_id(invitation) %>" class="expired-invitation flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
+          <div class="min-w-0 flex-1">
+            <p class="font-medium text-ink-2"><%= invitation.email %> <span class="ml-1 rounded-full bg-subtle px-2 py-0.5 text-xs font-medium text-ink-2"><%= invitation.role_label %></span></p>
+            <p class="text-xs text-ink-3"><%= t(".invited_by_html", email: invitation.invited_by.email, expiry: relative_time_tag(invitation.expires_at, prefix: t(".expired_at"))) %></p>
+          </div>
+          <%= button_to t(".resend"), resend_settings_invitation_path(invitation), aria: { label: t(".resend_label", email: invitation.email) }, class: "btn btn-secondary" %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
 </section>
 
 <section id="security" class="card p-5">
@@ -72,28 +89,45 @@
           <p class="text-xs text-ink-3">
             <% if user.deactivated? %>
               <span class="user-state font-medium text-crit-ink"><%= t(".deactivated") %></span> <%= relative_time_tag user.deactivated_at %>
+            <% elsif user.access_locked? %>
+              <span class="user-state font-medium text-warn-ink"><%= t(".locked") %></span>, <%= relative_time_tag user.locked_at + User.unlock_in, prefix: t(".lock_ends") %>
             <% elsif user.last_sign_in_at %>
               <%= t(".last_sign_in") %> <%= relative_time_tag user.last_sign_in_at %>
             <% else %>
               <%= t(".never_signed_in") %>
             <% end %>
+            <% if (last_action = @last_actions[user.id]) %>
+              · <span class="user-last-action"><%= t(".last_action") %> <%= relative_time_tag last_action %></span>
+            <% end %>
             · <span class="user-two-factor"><%= user.two_factor_enabled? ? t(".two_factor_on") : t(".two_factor_off") %></span>
+            <% if user.password_change_required? %>
+              · <span class="user-password-change font-medium text-warn-ink"><%= t(".must_change_password") %></span>
+            <% end %>
           </p>
         </div>
         <%= form_with model: user, url: settings_user_path(user), class: "flex flex-wrap items-center gap-2", data: { controller: "auto-submit" } do |f| %>
-          <%= f.select :role, User.role_options, {}, aria: { label: t(".role_of", email: user.email) }, class: select_class, data: { action: "change->auto-submit#submit" } %>
+          <%= f.select :role, User.role_options, {}, id: nil, aria: { label: t(".role_of", email: user.email) }, class: select_class, data: { action: "change->auto-submit#submit" } %>
           <noscript><%= f.submit t("words.save"), class: "btn btn-secondary" %></noscript>
         <% end %>
-        <% if user.deactivated? %>
-          <%= button_to t(".reactivate"), reactivate_settings_user_path(user), class: "btn btn-secondary" %>
-        <% elsif user != current_user || user.two_factor_enabled? %>
+        <%# Same menu for every account: Deactivate and Reactivate at the same place. %>
+        <%= actions_menu label: t(".actions_of", email: user.email) do %>
+          <%= menu_item t(".journal"), activities_path(q: user.email), icon: :clock %>
           <% if user != current_user %>
-            <%= actions_menu label: t(".actions_of", email: user.email) do %>
-              <% if user.two_factor_enabled? %>
-                <%= menu_item t(".reset_two_factor"), reset_two_factor_settings_user_path(user), icon: :key, method: :post,
-                              confirm: t(".reset_two_factor_confirm", email: user.email), data: { confirm_label: t(".reset") } %>
-                <%= menu_separator %>
-              <% end %>
+            <% if user.access_locked? && !user.deactivated? %>
+              <%= menu_item t(".unlock"), unlock_settings_user_path(user), icon: :lock_closed, method: :post %>
+            <% end %>
+            <% unless user.deactivated? || user.password_change_required? %>
+              <%= menu_item t(".require_password_change"), require_password_change_settings_user_path(user), icon: :key, method: :post,
+                            confirm: t(".require_password_change_confirm", email: user.email), data: { confirm_label: t(".require") } %>
+            <% end %>
+            <% if user.two_factor_enabled? %>
+              <%= menu_item t(".reset_two_factor"), reset_two_factor_settings_user_path(user), icon: :shield_exclamation, method: :post,
+                            confirm: t(".reset_two_factor_confirm", email: user.email), data: { confirm_label: t(".reset") } %>
+            <% end %>
+            <%= menu_separator %>
+            <% if user.deactivated? %>
+              <%= menu_item t(".reactivate"), reactivate_settings_user_path(user), icon: :arrow_path, method: :post %>
+            <% else %>
               <%= menu_item t(".deactivate"), deactivate_settings_user_path(user), icon: :x_mark, method: :post, danger: true,
                             confirm: t(".deactivate_confirm", email: user.email), data: { confirm_label: t(".deactivate") } %>
             <% end %>
@@ -103,6 +137,42 @@
     <% end %>
   </ul>
   <%= render "shared/pagination", pager: @pager, noun: t(".users") %>
+</section>
+
+<section id="roles" class="card p-5">
+  <h2 class="text-sm font-semibold"><%= t(".roles") %></h2>
+  <p class="mt-1 text-xs text-ink-3"><%= t(".roles_intro") %></p>
+  <div class="mt-4 overflow-x-auto rounded-md border border-line">
+    <table class="permissions-matrix table-dense w-full">
+      <thead>
+        <tr>
+          <th scope="col"><%= t(".permission") %></th>
+          <% User.roles.each_key do |role| %>
+            <th scope="col" class="w-24 text-center"><%= User.role_label(role) %></th>
+          <% end %>
+        </tr>
+      </thead>
+      <tbody>
+        <% User::PERMISSIONS.each do |permission, roles| %>
+          <tr id="permission-<%= permission %>">
+            <th scope="row" class="font-normal whitespace-normal">
+              <span class="block font-medium text-ink"><%= t(".permissions.#{permission}.label") %></span>
+              <span class="block text-xs text-ink-3"><%= t(".permissions.#{permission}.description") %></span>
+            </th>
+            <% User.roles.each_key do |role| %>
+              <td class="text-center">
+                <% if roles.include?(role) %>
+                  <span class="allowed inline-flex text-ink"><%= icon :check, class: "h-4 w-4" %><span class="sr-only"><%= t(".allowed") %></span></span>
+                <% else %>
+                  <span class="denied text-ink-3" aria-hidden="true">–</span><span class="sr-only"><%= t(".denied") %></span>
+                <% end %>
+              </td>
+            <% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
 </section>
 <% end %>
 <%= render "settings/frame", page: page %>

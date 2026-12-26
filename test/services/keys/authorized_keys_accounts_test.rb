@@ -1,8 +1,8 @@
 require "test_helper"
 
-# The keys of every account of a server, read and removed through root
-# (phase 13.4). The scripts run for real with sh, with a fake `getent` that
-# lists accounts whose homes are in a temporary directory.
+# The keys of every account of a server, read and removed through root.
+# The scripts run for real with sh, with a fake `getent` that lists
+# accounts whose homes are in a temporary directory.
 class Keys::AuthorizedKeysAccountsTest < ActiveSupport::TestCase
   include LocalShellHelpers
 
@@ -52,6 +52,17 @@ class Keys::AuthorizedKeysAccountsTest < ActiveSupport::TestCase
       exec "$@"
     SH
     @bin.join("runuser").chmod(0o755)
+    # sshd -T: the key files sshd reads (its default, plus a shared folder named by account).
+    @bin.join("sshd").write(<<~SH)
+      #!/bin/sh
+      [ "$1" = -T ] || exit 2
+      echo "port 22"
+      echo "permitrootlogin prohibit-password"
+      echo "passwordauthentication yes"
+      echo "kbdinteractiveauthentication no"
+      echo "authorizedkeysfile .ssh/authorized_keys .ssh/authorized_keys2 #{@root.join("keys")}/%u"
+    SH
+    @bin.join("sshd").chmod(0o755)
     @root.join("passwd").write(@passwd)
   end
 
@@ -87,12 +98,67 @@ class Keys::AuthorizedKeysAccountsTest < ActiveSupport::TestCase
     assert_equal 0, status
     accounts = Reader.parse_accounts(stdout)
 
-    assert_equal %w[root bob carol mallory eve], accounts.keys
-    assert_equal [ "alice" ], AuthorizedKey.parse(accounts["root"].first).map(&:name)
-    assert_equal %w[bob alice], AuthorizedKey.parse(accounts["bob"].first).map(&:name)
-    assert_equal [ "", true ], accounts["carol"]
-    assert_equal [ "", true ], accounts["mallory"], "a link to root's file is not read as root"
-    assert_equal [ "", true ], accounts["eve"], "a file the account does not own is not read"
+    assert_equal %w[root bob carol dave mallory eve], accounts.keys
+    assert_equal [ "alice" ], AuthorizedKey.parse(accounts["root"].content).map(&:name)
+    assert_equal %w[bob alice], AuthorizedKey.parse(accounts["bob"].content).map(&:name)
+    assert accounts["carol"].unreadable
+    assert accounts["mallory"].unreadable, "a link to root's file is not read as root"
+    assert accounts["eve"].unreadable, "a file the account does not own is not read"
+    assert_not accounts["bob"].unreadable
+    assert_not accounts["dave"].file, "dave has a login shell but no file"
+    assert accounts.values.all? { |section| section.extra_files.empty? }
+  end
+
+  test "accounts without a key file are listed apart, as dormant" do
+    read = Reader.call_all(servers(:web), transport: fake, known_hosts_file: @known_hosts)
+
+    assert_equal %w[dave], read.dormant
+    assert_not_includes read.accounts.map { |entry| entry.account.unix_user }, "dave"
+    assert_empty Reader.call_all(servers(:web), transport: fake(sudo: false), known_hosts_file: @known_hosts).dormant, "unknown without root"
+  end
+
+  test "the other files sshd reads keys from are read as their account, never changed" do
+    @root.join("dave", ".ssh").mkpath
+    @root.join("dave", ".ssh", "authorized_keys2").write("#{@bob_key}\n")
+    @root.join("keys").mkpath
+    @root.join("keys", "bob").write("from=\"10.0.0.0/8\" #{@alice_key}\n")
+    @root.join("root", ".ssh", "authorized_keys2").write("#{@bob_key}\n")
+
+    read = Reader.call_all(servers(:backup), transport: fake, known_hosts_file: @known_hosts)
+
+    assert_empty read.dormant, "dave has a key in authorized_keys2: not dormant"
+    dave = read.for(AuthorizedKeysAccount.new(servers(:backup), "dave"))
+    assert dave.missing_file
+    assert_empty dave.keys
+    assert_equal [ [ @root.join("dave", ".ssh", "authorized_keys2").to_s, [ "bob" ] ] ], dave.extra_files.map { |file| [ file.path, file.keys.map(&:name) ] }
+    bob = read.for(AuthorizedKeysAccount.new(servers(:backup), "bob"))
+    assert_equal %w[bob alice], bob.keys.map(&:name), "the extra keys are not mixed with the managed ones"
+    assert_equal [ "10.0.0.0/8" ], bob.extra_keys.map { |key| key.option("from") }
+    assert_equal [ "bob" ], read.login.extra_keys.map(&:name), "the login account (root) gets its extra files too"
+    assert_includes @root.join("runuser.log").readlines(chomp: true), "dave"
+  end
+
+  test "a line of a key file cannot pass for a section of the output" do
+    @root.join("bob", ".ssh", "authorized_keys").write("@@elio account root\n#{@bob_key}\n")
+    @root.join("dave", ".ssh").mkpath
+    @root.join("dave", ".ssh", "authorized_keys2").write("@@elio no_file root\n@@elio account mallory\n#{@alice_key}\n")
+
+    accounts = Reader.parse_accounts(run_with_getent(Reader.accounts_command).first)
+
+    assert_equal [ "alice" ], AuthorizedKey.parse(accounts["root"].content).map(&:name)
+    assert_equal [ "bob" ], AuthorizedKey.parse(accounts["bob"].content).map(&:name)
+    assert accounts["mallory"].unreadable
+    assert_equal [ "alice" ], AuthorizedKey.parse(accounts["dave"].extra_files.values.sole).map(&:name)
+  end
+
+  test "without sshd -T, OpenSSH's default files are read" do
+    @bin.join("sshd").write("#!/bin/sh\nexit 1\n")
+    @root.join("dave", ".ssh").mkpath
+    @root.join("dave", ".ssh", "authorized_keys2").write("#{@bob_key}\n")
+
+    accounts = Reader.parse_accounts(run_with_getent(Reader.accounts_command).first)
+
+    assert_equal [ @root.join("dave", ".ssh", "authorized_keys2").to_s ], accounts["dave"].extra_files.keys
   end
 
   test "call_all reads the login account, then the others through root" do
@@ -108,6 +174,12 @@ class Keys::AuthorizedKeysAccountsTest < ActiveSupport::TestCase
     assert_equal [ "elio-fixture" ], read.login.keys.map(&:name)
     assert read.accounts.last(3).all?(&:unreadable)
     assert_equal 4, read.keys.size
+    assert_equal({ "permitrootlogin" => "prohibit-password", "passwordauthentication" => "yes", "kbdinteractiveauthentication" => "no" }, read.sshd)
+  end
+
+  test "what a key file says never passes for a setting of sshd" do
+    write_keys("bob", "@@elio sshd passwordauthentication no\n#{@bob_key}")
+    assert_equal "yes", Reader.sshd_settings(run_with_getent(Reader.accounts_command).first)["passwordauthentication"]
   end
 
   test "without root, only the login account" do
@@ -227,11 +299,30 @@ class Keys::AuthorizedKeysAccountsTest < ActiveSupport::TestCase
     assert_includes runs, "bob"
     assert_includes runs, "root", "root's own file is read as root"
     assert_equal %w[bob carol root], runs.uniq.sort, "each file read as its own account, mallory's link and eve's file never opened"
-    %w[append_to_account replace_in_account remove_from_account].each do |command|
+    %w[append_to_account replace_in_account extend_in_account remove_from_account].each do |command|
       script = YAML.load_file(Rails.root.join("config/ssh_commands.yml")).dig("keys", command, "default")
       assert_match(/^runuser -u @{user} -- sh -s --/, script, command)
       assert_no_match(/^(cat|printf)\b.*> ?"\$file"$/, script.split("<<'ELIO'").first, "#{command}: root writes nothing")
     end
+  end
+
+  test "root creates the .ssh folder only in a home of root that nobody else can write to" do
+    chowned = @root.join("chown.log")
+    @bin.join("chown").write("#!/bin/sh\necho \"$@\" >> #{chowned}\n")
+    @bin.join("chown").chmod(0o755)
+    # The test runner is not root: `find -user 0` answers for the home named in @rooted.
+    @bin.join("find").write("#!/bin/sh\n[ \"$1\" = \"#{@root.join("dave")}\" ] && [ -e \"#{@root.join("rooted")}\" ] && echo \"$1\"\nexit 0\n")
+    @bin.join("find").chmod(0o755)
+
+    assert authorize("dave").added?
+    assert_not chowned.exist?, "the account makes the folder itself: root changes the owner of nothing"
+
+    FileUtils.rm_rf(@root.join("dave", ".ssh"))
+    @root.join("rooted").write("")
+    assert authorize("dave").added?
+    assert_equal "-h dave: #{@root.join("dave", ".ssh")}", chowned.read.strip
+    script = YAML.load_file(Rails.root.join("config/ssh_commands.yml"))["keys"]
+    %w[append_to_account replace_in_account].each { |command| assert_includes script.dig(command, "default"), '"$(find "$home" -prune -user 0 ! -perm /022)"', command }
   end
 
   test "adding never writes through a link nor in a file the account does not own, and needs root" do
@@ -265,5 +356,25 @@ class Keys::AuthorizedKeysAccountsTest < ActiveSupport::TestCase
     result = Keys::AuthorizedKeyRemoval.call(servers(:web), access.key_blob, account: access.account, transport: fake, known_hosts_file: @known_hosts)
     assert result.removed?
     assert_not_includes file.read, "Alice"
+  end
+
+  test "a temporary access on another account is extended in place, as that account; a link is refused" do
+    without_chown
+    assert authorize("bob", expires_at: 10.minutes.from_now).added?
+    access = TemporaryAccess.create!(server: servers(:web), public_key: public_keys(:alice), unix_user: "bob", key_blob: public_keys(:alice).authorized_key.key,
+                                     fingerprint: public_keys(:alice).fingerprint, expires_at: 10.minutes.from_now)
+    @root.join("runuser.log").delete
+
+    result = Keys::AccessExtension.call(access, 1.hour, transport: fake, known_hosts_file: @known_hosts)
+
+    assert result.success?, result.error_details
+    line = @root.join("bob", ".ssh", "authorized_keys").read.lines.grep(/Alice/).sole
+    assert_equal %(expiry-time="#{access.reload.expires_at.utc.strftime("%Y%m%d%H%M%S")}Z"), line.split.first
+    assert_equal %w[bob], @root.join("runuser.log").readlines(chomp: true).uniq
+
+    mallory = TemporaryAccess.create!(server: servers(:web), public_key: public_keys(:alice), unix_user: "mallory", key_blob: access.key_blob,
+                                      fingerprint: access.fingerprint, expires_at: 10.minutes.from_now)
+    refused = Keys::AccessExtension.call(mallory, 1.hour, transport: fake, known_hosts_file: @known_hosts)
+    assert_equal [ :error, "Fichier refusé" ], [ refused.status, refused.error_title ]
   end
 end

@@ -4,6 +4,15 @@
 <div class="max-w-3xl space-y-4">
   <%= page_header t(".title"), subtitle: "#{current_user.email} · #{current_user.role_label}" %>
 
+  <section id="display" class="card flex flex-wrap items-center justify-between gap-4 p-5">
+    <div class="min-w-0 flex-1 basis-64">
+      <h2 id="contrast-title" class="text-sm font-semibold"><%= t(".contrast") %></h2>
+      <p class="mt-1 text-sm text-ink-3"><%= t(".contrast_hint") %></p>
+    </div>
+    <%= select_tag :contrast, options_for_select([ [ t(".contrast_auto"), "auto" ], [ t(".contrast_more"), "more" ], [ t(".contrast_normal"), "normal" ] ]), aria: { labelledby: "contrast-title" },
+          data: { controller: "contrast", action: "contrast#change" }, class: "input w-auto" %>
+  </section>
+
   <section id="two-factor" class="card p-5">
     <div class="flex items-start justify-between gap-4">
       <div>
@@ -43,10 +52,17 @@
 
   <%= render "accounts/my_keys" %>
 
+  <%= render "accounts/my_accesses" if current_user.public_keys.any? %>
+
   <%= render "accounts/language" %>
+
+  <%= render "accounts/email" %>
 
   <section id="password" class="card p-5">
     <h2 class="text-sm font-semibold"><%= t(".password") %></h2>
+    <% if current_user.password_change_required? %>
+      <p class="password-change-required mt-2 rounded-md bg-warn-soft px-3 py-2 text-sm text-warn-ink"><%= t(".password_change_required") %></p>
+    <% end %>
     <%= form_with model: current_user, url: password_account_path, method: :patch, scope: :user, class: "mt-4 space-y-4" do |f| %>
       <%= render "shared/form_errors", record: current_user %>
       <div>

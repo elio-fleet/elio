@@ -7,7 +7,7 @@
     <div class="flex items-center gap-2 text-xs text-ink-3">
       <%= inventory_status_badge(snapshot) %>
       <% if snapshot&.collected_at %>
-        <%= t(".read_html", collected_at: (relative_time_tag snapshot.collected_at)) %>
+        <%= t(".read_html", collected_at: (data_age snapshot.collected_at)) %>
       <% end %>
     </div>
   </div>
@@ -23,7 +23,12 @@
       </div>
       <div class="flex justify-between gap-4 py-1.5">
         <dt class="text-ink-3"><%= t("words.kernel") %></dt>
-        <dd class="font-mono text-xs"><%= os["kernel"] %> <span class="text-ink-3"><%= os["arch"] %></span></dd>
+        <dd class="flex flex-wrap items-center justify-end gap-2 text-right">
+          <span class="font-mono text-xs"><%= os["kernel"] %> <span class="text-ink-3"><%= os["arch"] %></span></span>
+          <% if os["kernel_latest"] %>
+            <%= status_badge(:warn, t(".kernel_latest", version: os["kernel_latest"]), class: "kernel-latest", title: t(".kernel_latest_hint")) %>
+          <% end %>
+        </dd>
       </div>
       <div class="flex justify-between gap-4 py-1.5">
         <dt class="text-ink-3"><%= t("words.machine") %></dt>
@@ -33,11 +38,44 @@
           <% if os["memory_bytes"] %> <%= t(".memory_html", human_bytes: (human_bytes(os["memory_bytes"]))) %><% end %>
         </dd>
       </div>
+      <% if os["cpu_model"] || os["cpu_cores"] %>
+        <div class="flex justify-between gap-4 py-1.5">
+          <dt class="text-ink-3"><%= t(".processor") %></dt>
+          <dd class="cpu text-right">
+            <%= os["cpu_model"] %>
+            <% cores = [ (t(".physical_cores", count: os["cpu_cores"]) if os["cpu_cores"]), (t(".sockets", count: os["cpu_sockets"]) if os["cpu_sockets"].to_i > 1) ].compact %>
+            <% if cores.any? %><span class="text-xs text-ink-3"><%= " · " if os["cpu_model"] %><%= cores.join(" · ") %></span><% end %>
+          </dd>
+        </div>
+      <% end %>
+      <% if os["hardware"] %>
+        <div class="flex justify-between gap-4 py-1.5">
+          <dt class="text-ink-3"><%= Inventory::Collectors::Os.container?(os["virtualization"]) ? t(".host_hardware") : t(".hardware") %></dt>
+          <dd class="hardware text-right"><%= os["hardware"] %></dd>
+        </div>
+      <% end %>
+      <% if os["hypervisor"] == "proxmox" %>
+        <div class="flex justify-between gap-4 py-1.5">
+          <dt class="text-ink-3"><%= t(".hypervisor") %></dt>
+          <dd class="hypervisor text-right"><%= [ "Proxmox VE", os["hypervisor_version"] ].compact.join(" ") %></dd>
+        </div>
+      <% end %>
       <% if os["booted_at"] %>
         <div class="flex justify-between gap-4 py-1.5">
           <dt class="text-ink-3"><%= t(".started") %></dt>
           <dd><%= relative_time_tag Time.iso8601(os["booted_at"]) %></dd>
         </div>
+      <% end %>
+      <% if @restarts.present? %>
+        <details class="system-restarts py-1.5">
+          <summary class="cursor-pointer text-xs text-ink-3 hover:text-ink"><%= t(".restarts") %></summary>
+          <ul class="mt-1.5 space-y-1.5">
+            <% @restarts.each do |activity| %>
+              <li class="system-restart text-xs text-ink-2" data-kind="<%= activity.kind %>"><%= link_to activity.summary, activity_path(activity), class: "hover:text-accent hover:underline" %>
+                <span class="text-ink-3">· <%= relative_time_tag(activity.data["booted_at"] ? Time.iso8601(activity.data["booted_at"]) : activity.created_at) %></span></li>
+            <% end %>
+          </ul>
+        </details>
       <% end %>
       <div class="flex justify-between gap-4 py-1.5">
         <dt class="text-ink-3"><%= t(".host_name") %></dt>
@@ -46,7 +84,12 @@
       <% if os["timezone"] %>
         <div class="flex justify-between gap-4 py-1.5">
           <dt class="text-ink-3"><%= t(".time_zone") %></dt>
-          <dd><%= os["timezone"] %></dd>
+          <dd class="text-right">
+            <%= os["timezone"] %>
+            <% if app_settings.unexpected_time_zone?(os["timezone"]) %>
+              <span class="time-zone-unexpected block text-xs text-warn-ink"><%= t(".time_zone_expected", zone: app_settings.expected_time_zone) %></span>
+            <% end %>
+          </dd>
         </div>
       <% end %>
       <div class="flex justify-between gap-4 py-1.5">

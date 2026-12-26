@@ -28,12 +28,31 @@ class Ssh::CheckTest < ActiveSupport::TestCase
     assert_match(/\Aecho elio-check-\h{8}\z/, fake.commands.sole)
   end
 
+  test "with privilege, also probes sudo -n once the login works" do
+    without = FakeSsh.new(handler: echo_handler, responses: { "sudo -n true" => FakeSsh::Response.new("", "a password is required\n", 1) })
+    with = FakeSsh.new(handler: echo_handler, responses: { "sudo -n true" => FakeSsh::Response.new("", "", 0) })
+
+    assert_equal "none", Ssh::Check.call(servers(:web), privilege: true, transport: without, known_hosts_file: @known_hosts).privilege
+    assert_equal "sudo", Ssh::Check.call(servers(:web), privilege: true, transport: with, known_hosts_file: @known_hosts).privilege
+    assert_nil check(with).privilege, "not probed unless asked"
+    assert_equal 3, with.commands.size
+  end
+
   test "uses a different token on each call" do
     fake = FakeSsh.new(handler: echo_handler)
 
     2.times { check(fake) }
 
     assert_equal 2, fake.commands.uniq.size
+  end
+
+  test "runs on a connection already open instead of opening one" do
+    fake = FakeSsh.new(handler: echo_handler)
+
+    result = Ssh::Connection.open(servers(:web), transport: fake, known_hosts_file: @known_hosts) { |ssh| Ssh::Check.call(servers(:web), ssh: ssh) }
+
+    assert result.success?
+    assert_equal 1, fake.sessions.size
   end
 
   test "fails when the output does not match the token" do
@@ -83,6 +102,7 @@ class Ssh::CheckTest < ActiveSupport::TestCase
     assert_equal :host_key_changed, result.reason
     assert_equal "SHA256:abc", result.host_key[:new]
     assert_equal [], result.host_key[:known]
+    assert_not result.host_key[:new_algorithm], "nothing was pinned to compare with"
   end
 
   test "explains when the server cannot be reached" do

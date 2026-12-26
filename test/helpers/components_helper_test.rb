@@ -3,6 +3,7 @@ require "test_helper"
 class ComponentsHelperTest < ActionView::TestCase
   include UiHelper
   include IconsHelper
+  include ApplicationHelper
 
   test "page_header: breadcrumb, title, badges, subtitle and the actions of the block" do
     render html: page_header("db-prod", subtitle: "admin@198.51.100.20", crumbs: [ [ "Serveurs", "/servers" ], "db-prod" ], badges: status_badge(:crit, "Critique")) { tag.a("Modifier", class: "btn") }
@@ -40,6 +41,17 @@ class ComponentsHelperTest < ActionView::TestCase
     assert_select ".stat-tiles div.stat-tile .stat-value", "7"
   end
 
+  test "sort_header: a link, the arrow and aria-sort on the current column only" do
+    headers = safe_join([ sort_header("Disque", "/servers?sort=disk&dir=asc", direction: "desc"),
+                          sort_header("Charge 24 h", "/servers?sort=load", sorted_on: "Charge actuelle") ])
+    render html: tag.table(tag.thead(tag.tr(headers)))
+
+    assert_select "th[scope=col][aria-sort=descending][data-sort-direction=desc] a.sort-header[href='/servers?sort=disk&dir=asc'][title='Trier par disque']", text: "Disque" do
+      assert_select "svg", 1
+    end
+    assert_select "th:not([aria-sort]) a.sort-header[title='Trier par charge actuelle'] svg", 0
+  end
+
   test "filter_chip: active, count and dot" do
     render html: safe_join([ filter_chip("Tous", "/servers", active: true, count: 7), filter_chip("Production", "/servers?group=1", dot: "bg-red-500") ])
 
@@ -51,8 +63,8 @@ class ComponentsHelperTest < ActionView::TestCase
   test "view_toggle marks the current view" do
     render html: view_toggle([ [ "list", "Liste", :list_bullet, "/servers" ], [ "grid", "Grille", :squares_2x2, "/servers?view=grid" ] ], current: "grid")
 
-    assert_select ".view-toggle a[aria-pressed=true][data-view=grid]", "Grille"
-    assert_select ".view-toggle a[aria-pressed=false][data-view=list]", 1
+    assert_select ".view-toggle a[aria-current=true][data-view=grid]", "Grille"
+    assert_select ".view-toggle a:not([aria-current])[data-view=list]", 1
   end
 
   test "tabs: current tab, coloured count, select for small screens and More menu" do
@@ -88,6 +100,13 @@ class ComponentsHelperTest < ActionView::TestCase
     assert_select "ul.attention-list li.attention-item[data-tone=crit]", text: /Disque \/ à 94 %/
     assert_select "li.attention-item a.server-chip[href='/servers/1']", "db-prod"
     assert_select "li.attention-item a.attention-action[href='/servers/1#disks']", text: /Voir le disque/
+    assert_select "li.attention-item time.attention-since", 0
+  end
+
+  test "attention_item: since when, with the date as tooltip" do
+    render html: attention_list { attention_item(:warn, "Redémarrage requis", since: 2.days.ago) }
+
+    assert_select "li.attention-item time.attention-since[title]", text: "apparu il y a 2 jours"
   end
 
   test "status_line, empty_state, timeline_item, group_tag and source_tag" do
@@ -116,5 +135,9 @@ class ComponentsHelperTest < ActionView::TestCase
     assert_select "section.form-section h2", "Seuils"
     assert_select "section.form-section p", "Au-delà…"
     assert_select "section.form-section input[name=x]"
+  end
+
+  test "menu_item keeps its look when it is given a class" do
+    assert_match(/class="dropdown-item [^"]* export-csv"/, menu_item("Export", "/x", class: "export-csv"))
   end
 end

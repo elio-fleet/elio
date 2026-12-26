@@ -21,6 +21,19 @@ module InventoryHelper
     end
   end
 
+  # A listen address of ss, with what it means when it is not a plain IP:
+  # "0.0.0.0 every IPv4 interface", "127.0.0.1 this machine only".
+  def listen_address(address)
+    meaning = case address.to_s
+    when "0.0.0.0" then "all_ipv4"
+    when "::" then "all_ipv6"
+    when "*", "" then "all"
+    else "loopback" if Inventory::IpScope.of(address) == "local"
+    end
+    hint = tag.span(t("inventory_helper.listen_address.#{meaning}"), class: "font-sans text-ink-3") if meaning
+    tag.span(safe_join([ tag.span(address.presence || "*", class: "font-mono"), hint ].compact, " "), class: "listen-address block")
+  end
+
   def period_label(period) = t("inventory_helper.periods.#{period}", default: period.to_s)
 
   # Readable schedules of a timer ("OnCalendar=*-*-* 06:00:00" → "every day at 6:00").
@@ -51,12 +64,58 @@ module InventoryHelper
     end
   end
 
-  def image_update_badge(state)
-    case state
-    when :available then status_badge(:warn, t("inventory_helper.image_update.available"), class: "image-update")
+  # Privileged container or Docker socket mounted: whoever controls the
+  # container is root on the host.
+  def container_risk_badges(container)
+    badges = %w[privileged docker_socket].select { |key| container[key] }.map do |key|
+      status_badge(:warn, t("inventory_helper.container.#{key}"), class: "container-risk ml-1", title: t("inventory_helper.container.#{key}_hint"))
+    end
+    safe_join(badges)
+  end
+
+  # Published ports with their exposure: every interface, the machine only,
+  # or one address.
+  def container_ports(container)
+    ports = Array(container["ports"])
+    return if ports.empty?
+
+    items = ports.map do |port|
+      address = port["address"].include?(":") ? "[#{port["address"]}]" : port["address"]
+      tag.span(title: t("inventory_helper.container.exposure.#{port["exposure"]}_hint")) do
+        safe_join([ "#{address}:#{port["port"]}→#{port["target"]} ", tag.span(t("inventory_helper.container.exposure.#{port["exposure"]}"), class: ("text-ink-2" if port["exposure"] == "all")) ])
+      end
+    end
+    tag.span(safe_join(items, ", "), class: "container-ports block max-w-xs truncate font-mono text-[11px] text-ink-3")
+  end
+
+  # Networks and mounts (volume or host path → path in the container).
+  def container_attachments(container)
+    mounts = Array(container["mounts"]).map { |mount| "#{mount["source"] || mount["type"]}:#{mount["destination"]}#{":ro" if mount["read_only"]}" }
+    parts = [ (t("inventory_helper.container.networks", list: container["networks"].join(", ")) if container["networks"].present?),
+              (t("inventory_helper.container.mounts", list: mounts.join(", ")) if mounts.any?) ].compact
+    return if parts.empty?
+
+    text = parts.join(" · ")
+    tag.span(text, class: "container-attachments block max-w-xs truncate text-[11px] text-ink-3", title: text)
+  end
+
+  # `update` (ImageUpdate): names the newer fix of a pinned version, and the last version of its major below;
+  # when a new version is available, since when and where to read what changed.
+  def image_update_badge(state, update = nil)
+    major = (tag.span(t("inventory_helper.image_update.in_major", major: update.latest_in_major[/\d+/], version: update.latest_in_major), class: "image-update-major block text-[11px] text-ink-3") if update&.latest_in_major.present?)
+    badge = case state
+    when :available then status_badge(:warn, update&.latest_patch.present? ? t("inventory_helper.image_update.newer", version: update.latest_patch) : t("inventory_helper.image_update.available"), class: "image-update")
     when :current then tag.span(t("inventory_helper.image_update.current"), class: "image-update text-xs text-ink-3")
     else tag.span("—", class: "image-update text-xs text-ink-3", title: t("inventory_helper.image_update.unknown"))
     end
+    safe_join([ badge, (image_update_details(update) if state == :available && update), major ].compact)
+  end
+
+  def image_update_details(update)
+    parts = []
+    parts << relative_time_tag(update.published_on, prefix: t("inventory_helper.image_update.published")) if update.published_on
+    parts << link_to(t("inventory_helper.image_update.release_notes"), update.release_notes_url, target: "_blank", rel: "noopener noreferrer", class: "text-accent hover:underline") if update.release_notes_url
+    tag.span(safe_join(parts, " · "), class: "image-update-details block text-[11px] text-ink-3") if parts.any?
   end
 
   def scan_label(scanner) = t("inventory_helper.scanners.#{scanner.presence || "none"}", default: scanner.to_s)
@@ -128,14 +187,31 @@ module InventoryHelper
     status_badge(SEVERITY_TONES.fetch(severity.to_s, :neutral), Vulnerability.severity_label(severity), class: "severity", data: { severity: severity })
   end
 
-  # Badge of an inventory snapshot that is not plainly ok.
+  # Why Debian leaves a CVE without a fix (no_dsa, postponed, ignored), explained on hover; nil for any other.
+  def distro_status_badge(status)
+    return unless Vulnerability::DISTRO_STATUSES.key?(status.to_s)
+
+    status_badge(:neutral, Vulnerability.distro_status_label(status), title: Vulnerability.distro_status_label(status, :help), class: "distro-status font-sans",
+                                                                      data: { distro_status: status })
+  end
+
+  # Badge of an inventory snapshot that is not plainly ok. "Partial" links to
+  # the overview's explanation of what is missing and why (servers/partial_collection).
   def inventory_status_badge(snapshot)
     case snapshot&.status
     when "error" then status_badge(:crit, t("inventory_helper.snapshot.error"), title: snapshot.message, class: "inventory-status")
-    when "partial" then status_badge(:warn, t("inventory_helper.snapshot.partial"), title: snapshot.message, class: "inventory-status")
+    when "partial"
+      link_to(server_path(snapshot.server_id, anchor: "partial-collection"), class: "partial-collection-link", title: snapshot.message, data: { turbo_frame: "_top" }) do
+        status_badge(:warn, t("inventory_helper.snapshot.partial"), class: "inventory-status hover:underline")
+      end
     when "unsupported" then status_badge(:neutral, t("inventory_helper.snapshot.unsupported"), title: snapshot.message, class: "inventory-status")
     end
   end
+
+  # Tab of the server page that shows an inventory category.
+  INVENTORY_TABS = { "packages" => "packages", "services" => "services", "docker" => "docker", "ports" => "firewall", "scheduled_tasks" => "schedules" }.freeze
+
+  def inventory_category_tab(category) = INVENTORY_TABS.fetch(category.to_s, "overview")
 
   def network_kind_label(kind) = t("inventory.network_kinds.#{kind}", default: kind.to_s.capitalize)
 

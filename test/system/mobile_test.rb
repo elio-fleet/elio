@@ -18,8 +18,8 @@ class MobileTest < ApplicationSystemTestCase
 
   test "no page is wider than the screen" do
     [ root_path, servers_path, servers_path(view: "grid"), server_path(servers(:web)), server_path(servers(:web), tab: "keys"), server_path(servers(:web), tab: "firewall"),
-      ports_path, packages_path, public_keys_path, activities_path, tasks_path, settings_automations_path, settings_users_path,
-      scheduled_tasks_path, vulnerabilities_path, settings_vulnerabilities_path, docker_path, settings_docker_path, new_settings_score_provider_path,
+      ports_path, packages_path, packages_path(view: "servers"), public_keys_path, activities_path, tasks_path, settings_automations_path, settings_users_path,
+      scheduled_tasks_path, vulnerabilities_path, settings_vulnerabilities_path, docker_path, docker_path(tab: "containers"), settings_docker_path, new_settings_score_provider_path,
       server_path(servers(:web), tab: "vulnerabilities") ].each do |path|
       visit path
       assert_selector "h1"
@@ -34,5 +34,15 @@ class MobileTest < ApplicationSystemTestCase
     find("button[aria-label='Ouvrir le menu']").click
     within("nav.main-nav") { click_on "Journal" }
     assert_selector "h1", text: "Journal"
+  end
+
+  test "a list is shown as cards: each value with the title of its column, nothing to scroll" do
+    visit servers_path
+    row = find("#servers tbody tr", match: :first)
+    assert_equal "flow-root", row.find("td.server-disk").style("display")["display"]
+    assert_equal "Disque", row.find("td.server-disk")["data-label"]
+    assert_selector "#servers td.table-card-title a", text: servers(:web).name
+    overflow = evaluate_script("(() => { const list = document.querySelector('#servers').parentElement; return list.scrollWidth - list.clientWidth })()")
+    assert_operator overflow, :<=, 0
   end
 end

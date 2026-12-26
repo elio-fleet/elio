@@ -85,6 +85,15 @@ class Integrations::GandiTest < ActiveSupport::TestCase
     end
   end
 
+  test "the automatic renewal turned off: logged once, not on the first sync" do
+    @integration.update!(settings: @integration.settings.merge("alert_autorenew_off" => true))
+    sync
+    assert_equal 0, Activity.of_kind(:gandi_autorenew_off).count
+    @integration.reload.update_columns(state: @integration.state.merge("autorenew_off" => [ "example.net" ]))
+    2.times { sync }
+    assert_equal [ "Domaine Gandi example.com : le renouvellement automatique est désactivé" ], Activity.of_kind(:gandi_autorenew_off).map(&:summary)
+  end
+
   test "test the connection, readable errors" do
     assert_equal "Connecté à Gandi : 3 domaines lisibles, 2 sur LiveDNS. Elio ne fait que lire : ne donnez au jeton que des droits de lecture.", Integrations::Gandi.test_connection(@integration)
 
@@ -115,5 +124,22 @@ class Integrations::GandiTest < ActiveSupport::TestCase
   test "the settings page explains the token and lists the domains read" do
     sync
     assert_includes ApplicationController.render(partial: "integrations/gandi/help", locals: { integration: @integration.reload }), "example.net"
+  end
+
+  test "the expiry date of the token, typed in the settings, is announced before it" do
+    @integration.update!(settings: @integration.settings.merge("token_expires_on" => 5.days.from_now.to_date.iso8601))
+    @integration.sync!
+    assert_equal 5.days.from_now.to_date, @integration.reload.credential_expires_at.to_date
+    assert_equal 1, Activity.of_kind(:integration_credential_expiring).count
+
+    field = Integrations::Gandi.fields.find { |candidate| candidate.key == "token_expires_on" }
+    assert_equal "2027-01-31", field.cast("2027-01-31")
+    assert_nil field.cast("soon")
+  end
+
+  test "the page of a domain in the Gandi admin" do
+    id = "0b1b5c4e-1111-2222-3333-444455556666"
+    assert_equal "https://admin.gandi.net/domain/#{id}/example.com/overview", Integrations::Gandi.admin_url("fqdn" => "example.com", "organization" => id)
+    assert_equal "https://admin.gandi.net/domain", Integrations::Gandi.admin_url("fqdn" => "example.com", "organization" => "../x")
   end
 end

@@ -11,8 +11,8 @@ class IntegrationConnectionTest < ActiveSupport::TestCase
     assert_equal [ "https://one.example/team-alpha", "secret-token" ], [ connection.value(:url), connection.value(:token) ]
     assert_raises(ArgumentError) { connection.value(:alert) }
 
-    connection.assign_form("url" => "https://two.example", "token" => "")
-    assert_equal [ "https://two.example", "secret-token" ], [ connection.value(:url), connection.value(:token) ]
+    connection.assign_form("url" => "https://one.example/two", "token" => "")
+    assert_equal [ "https://one.example/two", "secret-token" ], [ connection.value(:url), connection.value(:token) ]
 
     raw = IntegrationConnection.connection.select_value("SELECT secrets FROM integration_connections WHERE id = #{connection.id}")
     assert_not_includes raw, "secret-token"
@@ -28,7 +28,7 @@ class IntegrationConnectionTest < ActiveSupport::TestCase
     assert_not connection.valid?
     assert_match "adresse http(s) attendue", connection.errors.full_messages.to_sentence
 
-    connection.assign_form("url" => "https://ok.example")
+    connection.assign_form("url" => "https://ok.example", "token" => "x")
     connection.name = "   "
     assert connection.valid?
     assert_nil connection.name

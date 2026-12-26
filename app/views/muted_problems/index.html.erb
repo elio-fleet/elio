@@ -1,0 +1,9 @@
+<% content_for :title, t("title", page: t(".title")) %>
+<%= page_header t(".title"), subtitle: t(".subtitle"), crumbs: [ [ t("nav.overview"), root_path ], t(".title") ] %>
+
+<% if @pager.records.any? %>
+  <ul class="muted-problems card"><%= render partial: "muted_problems/muted_problem", collection: @pager.records, locals: { show_server: true } %></ul>
+  <%= render "shared/pagination", pager: @pager, noun: t("nouns.problems") %>
+<% else %>
+  <div class="card"><%= empty_state t(".none"), t(".none_help"), icon: :check_circle %></div>
+<% end %>

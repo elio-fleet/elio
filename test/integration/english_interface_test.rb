@@ -65,7 +65,7 @@ class EnglishInterfaceTest < ActionDispatch::IntegrationTest
   end
 
   test "the fleet pages" do
-    data = [ ".sidebar-groups", ".account-link", "#servers td:nth-child(2)", ".server-card-header", ".server-group-filter", "#activities", "#recent-activity ul", "#attention ul" ]
+    data = [ ".sidebar-groups", ".account-link", "#servers td.server-name", ".server-card-header", ".server-group-filter", "#activities", "#recent-activity ul", "#attention ul" ]
     assert_english root_path, except: data
     assert_english servers_path, except: data
     assert_english servers_path(view: "grid"), except: data
@@ -74,17 +74,24 @@ class EnglishInterfaceTest < ActionDispatch::IntegrationTest
     assert_english server_groups_path, except: data + [ "table td:first-child" ]
     assert_english new_server_group_path, except: data
     assert_english new_server_import_path, except: data
+    Activity.record!(:host_key_mismatch, server: servers(:web), new_fingerprint: "SHA256:new", key_type: "ssh-ed25519", new_algorithm: false)
+    assert_english host_key_batch_path, except: data + [ "#pending-host-keys td:nth-child(2)" ]
   end
 
   test "the inventory pages" do
-    data = [ ".sidebar-groups", ".account-link", ".server-group-filter", "#servers td:nth-child(2)" ]
+    data = [ ".sidebar-groups", ".account-link", ".server-group-filter", "#servers td.server-name" ]
     %w[overview packages services firewall schedules journal].each do |tab|
       assert_english server_path(servers(:web), tab: tab), except: data
     end
     assert_english server_packages_path(servers(:web)), except: data
+    assert_english server_commands_path(servers(:web)), except: data
     assert_english packages_path, except: data
+    assert_english packages_path(view: "servers"), except: data
     assert_english packages_path(q: "openssl"), except: data
     assert_english ports_path, except: data
+    assert_english muted_problems_path, except: data
+    servers(:web).update_columns(health_reasons: [ { "tone" => "warn", "key" => "health.reboot_required", "params" => {} } ])
+    assert_english new_server_muted_problem_path(servers(:web), problem: MutedProblem.token(servers(:web).health_reasons.first)), except: data
     assert_english scheduled_tasks_path, except: data
   end
 
@@ -99,7 +106,9 @@ class EnglishInterfaceTest < ActionDispatch::IntegrationTest
     data = [ ".sidebar-groups", ".account-link", "textarea" ]
     assert_english server_path(servers(:web), tab: "firewall"), except: data
     assert_english settings_path, except: data + [ "#ssh-key", ".ssh-source" ]
+    server_groups(:production).update!(note: "Call Bob", prompt_instructions: "No restart")
     assert_english edit_server_group_path(server_groups(:production)), except: data
+    assert_english servers_path(group: server_groups(:production).id), except: data + [ "#servers", ".server-group-filter", ".group-filter" ]
     assert_english settings_firewall_path, except: data + [ ".ssh-source" ]
   end
 
@@ -108,8 +117,14 @@ class EnglishInterfaceTest < ActionDispatch::IntegrationTest
     assert_english public_keys_path, except: data
     assert_english public_key_path(public_keys(:alice)), except: data
     assert_english new_public_key_path, except: data
+    assert_english new_ssh_key_path, except: data
     assert_english edit_public_key_path(public_keys(:alice)), except: data
     assert_english server_path(servers(:web), tab: "keys"), except: data
+    blob = public_keys(:alice).authorized_key.key
+    servers(:web).temporary_accesses.create!(public_key: public_keys(:alice), unix_user: "deploy", key_blob: blob, fingerprint: public_keys(:alice).fingerprint, expires_at: 1.hour.from_now)
+    servers(:web).temporary_accesses.create!(public_key: public_keys(:alice), unix_user: "root", key_blob: blob, fingerprint: public_keys(:alice).fingerprint,
+                                             expires_at: 1.hour.ago, ended_at: 1.hour.ago, extensions_count: 2)
+    assert_english server_temporary_accesses_path(servers(:web)), except: data + [ ".temporary-access .font-medium", ".past-temporary-access td:first-child" ]
     servers(:web).notes.create!(body: "Front **nginx**", user: users(:one))
     assert_english server_path(servers(:web), tab: "journal"), except: data + [ ".note-body" ]
     assert_english settings_path, except: data
@@ -117,8 +132,10 @@ class EnglishInterfaceTest < ActionDispatch::IntegrationTest
 
   test "the activity, tasks and notifications pages" do
     data = [ ".sidebar-groups", ".account-link", "#activities li span.font-medium" ]
-    Activity.record!(:server_unreachable, server: servers(:web))
+    activity = Activity.record!(:server_unreachable, server: servers(:web))
     assert_english activities_path, except: data
+    assert_english activities_path(severity: "warning", kind: "server_unreachable"), except: data
+    assert_english activity_path(activity), except: data
     assert_english tasks_path, except: data
     assert_english activities_path(q: "web", from: "2026-01-01"), except: data
     assert_english tasks_path(q: "web"), except: data
@@ -140,10 +157,23 @@ class EnglishInterfaceTest < ActionDispatch::IntegrationTest
     assert_english server_path(servers(:web), tab: "vulnerabilities"), except: data
     assert_english server_path(servers(:web), tab: "docker"), except: data
     assert_english docker_path, except: data
+    assert_english docker_path(tab: "containers"), except: data
     assert_english docker_path(tab: "cves"), except: data
     assert_english settings_vulnerabilities_path, except: data
     assert_english settings_docker_path, except: data
     assert_english new_settings_score_provider_path, except: data
+  end
+
+  test "the Docker page with containers, sorted images and unused images" do
+    data = Inventory::Collectors::Docker.parse(Inventory::Collectors::Docker.sections(file_fixture("inventory/docker/debian13.txt").read), now: 1.day.ago)
+    data["disk"] = Inventory::Collectors::Docker.parse_df(file_fixture("inventory/docker/df.txt").read)
+    servers(:web).inventory_snapshots.create!(category: "docker", status: "ok", collected_at: Time.current, checked_at: Time.current, data: data.merge("docker" => "ok", "version" => "27.3.1"))
+    except = [ ".sidebar-groups", ".account-link", "code", ".font-mono", ".compose-project" ]
+    assert_english docker_path(sort: "size"), except: except
+    assert_select "#unused-images"
+    assert_english docker_path(tab: "containers"), except: except
+    assert_select "tr.fleet-container", 4
+    assert_english docker_path(tab: "containers", show: "trouble", q: "zzz"), except: except
   end
 
   test "vulnerabilities of a server and of its images, with the commands to fix them" do
@@ -154,6 +184,8 @@ class EnglishInterfaceTest < ActionDispatch::IntegrationTest
     end
     assert_english server_path(servers(:web), tab: "vulnerabilities"), except: data
     assert_english server_path(servers(:web), tab: "vulnerabilities", containers: "1", view: "cves"), except: data
+    CveScore.store("nvd", [ { cve: "CVE-2024-9143", score: 4.3, data: { "references" => [ { "url" => "https://www.debian.org/security/2024/dsa-5800", "kind" => "advisory" },
+                                                                                          { "url" => "https://github.com/openssl/openssl/commit/72ae83ad214d2eef262461365a1975707f862712", "kind" => "fix" } ] } } ])
     assert_english vulnerability_path("CVE-2024-9143", server_id: servers(:web).id), except: data
     assert_english vulnerability_path("CVE-2024-9143"), except: data
     assert_english docker_path(tab: "cves"), except: data
@@ -168,7 +200,7 @@ class EnglishInterfaceTest < ActionDispatch::IntegrationTest
     assert_english server_path(servers(:web), tab: "monitors"), except: data
     OvhResource.create!(kind: "ip", external_id: "203.0.113.10/32", name: "203.0.113.10/32", server: servers(:web),
                         data: { "mitigation" => { "203.0.113.10" => { "permanent" => false, "state" => "ok" } } })
-    assert_english server_path(servers(:web), tab: nil), except: data
+    assert_english server_path(servers(:web), tab: "overview"), except: data
     assert_english edit_settings_integration_path("ovh"), except: data
     assert_english edit_settings_integration_path("uptime_kuma"), except: data
     Integration.find_or_initialize_by(kind: "technitium").update!(enabled: true, settings: { "url" => "https://d.test" }, secrets: { "api_token" => "t" })
@@ -199,6 +231,10 @@ class EnglishInterfaceTest < ActionDispatch::IntegrationTest
     assert_english edit_settings_integration_path("manual_dns"), except: data
     assert_english new_settings_integration_connection_path("manual_dns"), except: data
     assert_english edit_settings_integration_connection_path("manual_dns", office), except: data + [ "h2", "textarea" ]
+    record = Dns::CsvEdit.new(office.value(:records)).records.first
+    assert_english settings_manual_dns_records_path(office), except: data
+    assert_english new_settings_manual_dns_record_path(office), except: data
+    assert_english edit_settings_manual_dns_record_path(office, record), except: data
   end
 
   test "the check finds French" do

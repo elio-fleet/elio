@@ -1,35 +1,38 @@
-# Name of your application. Used to uniquely configure containers.
+# Elio with Kamal, from the published image and with its own PostgreSQL on the
+# same server. Step by step, updates and rollbacks: docs/kamal.md.
 service: elio
 
-# Name of the container image.
-image: your-user/elio
+# The image published for each release, for amd64 and arm64: nothing to build.
+# Give the version to each command: bin/kamal deploy --skip-push --version <version>
+image: elio-fleet/elio
 
-# Deploy to these servers.
+registry:
+  server: ghcr.io
+  # Kamal always logs in, even for a public image: your GitHub user, and a
+  # token with the read:packages scope only.
+  username: your-github-user
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
 servers:
   web:
     - 192.168.0.1
-  # job:
-  #   hosts:
-  #     - 192.168.0.1
-  #   cmd: bin/jobs
 
-# Enable SSL auto certification via Let's Encrypt and allow for multiple apps on a single web server.
-# Remove this section when using multiple web servers and ensure you terminate SSL at your load balancer.
-#
-# Note: If using Cloudflare, set encryption mode in SSL/TLS setting to "Full" to enable CF-to-app encryption.
+# HTTPS with a Let's Encrypt certificate (ports 80 and 443 open).
+# If using Cloudflare, set its encryption mode to "Full".
 proxy:
   ssl: true
-  host: app.example.com
+  host: elio.example.com
+  # The traffic moves to the new version once /up answers there (it does when
+  # the migrations are done); otherwise the former version stays.
+  healthcheck:
+    path: /up
+    interval: 3
+    timeout: 5
 
-# Credentials for your image host.
-registry:
-  # Specify the registry server, if you're not using Docker Hub
-  # server: registry.digitalocean.com / ghcr.io / ...
-  username: your-user
-
-  # Always use an access token rather than real password when possible.
-  password:
-    - KAMAL_REGISTRY_PASSWORD
+# How long a new version may take to answer: the first start creates four
+# databases, an update may migrate a large one.
+deploy_timeout: 180
 
 # Inject ENV variables into containers (secrets come from .kamal/secrets).
 env:
@@ -43,18 +46,21 @@ env:
     - ELIO_DATABASE_PASSWORD
     # Asked to create the first admin account (see README): set it before the first deploy.
     - ELIO_SETUP_TOKEN
+    # Optional: the token of the detailed health on /up (see README).
+    # - ELIO_HEALTH_TOKEN
     # Uncomment with the SMTP_* settings to send emails (password reset, invitations, notifications).
     # - SMTP_PASSWORD
   clear:
     # Elio's own host name: links in the emails, and the only Host it answers to.
-    ELIO_HOST: app.example.com
+    ELIO_HOST: elio.example.com
+    # The PostgreSQL below, on Kamal's Docker network; or the address of yours.
+    PGHOST: elio-db
     # SMTP_ADDRESS: smtp.example.com
     # SMTP_USERNAME: elio@example.com
     # ELIO_MAIL_FROM: elio@example.com
     # ELIO_ACTIVITY_RETENTION_DAYS: 365
 
-    # Run the Solid Queue Supervisor inside the web server's Puma process to do jobs.
-    # When you start using multiple servers, you should split out job processing to a dedicated machine.
+    # Run the background jobs inside the web server's process.
     SOLID_QUEUE_IN_PUMA: true
 
     # Set number of processes dedicated to Solid Queue (default: 1)
@@ -63,71 +69,46 @@ env:
     # Set number of cores available to the application on each server (default: 1).
     # WEB_CONCURRENCY: 2
 
-    # Match this to any external database server to configure Active Record correctly
-    # Use elio-db for a db accessory server on same machine via local kamal docker network.
-    # DB_HOST: 192.168.0.2
-
     # Log everything from Rails
     # RAILS_LOG_LEVEL: debug
 
-# Aliases are triggered with "bin/kamal <alias>". You can overwrite arguments on invocation:
-# "bin/kamal logs -r job" will tail logs from the first server in the job section.
-aliases:
-  console: app exec --interactive --reuse "bin/rails console"
-  shell: app exec --interactive --reuse "bash"
-  logs: app logs -f
-  dbc: app exec --interactive --reuse "bin/rails dbconsole"
+# PostgreSQL. Not published on any port: only the containers of Kamal's
+# network reach it. Remove this section if you have your own server.
+accessories:
+  db:
+    image: postgres:17
+    host: 192.168.0.1
+    env:
+      clear:
+        POSTGRES_USER: elio
+      secret:
+        - POSTGRES_PASSWORD:ELIO_DATABASE_PASSWORD
+    volumes:
+      - elio_db:/var/lib/postgresql/data
 
-
-# Use a persistent storage volume for sqlite database files and local Active Storage files.
-# Recommended to change this to a mounted volume path that is backed up off server.
+# Outside the containers, so a deployment never loses it: the host keys of the
+# servers. To back up with the database (docs/kamal.md).
 volumes:
   - "elio_storage:/rails/storage"
-
 
 # Bridge fingerprinted assets, like JS and CSS, between versions to avoid
 # hitting 404 on in-flight requests. Combines all files from new and old
 # version inside the asset_path.
 asset_path: /rails/public/assets
 
-# Configure the image builder.
+# "bin/kamal <alias>".
+aliases:
+  console: app exec --interactive --reuse "bin/rails console"
+  shell: app exec --interactive --reuse "bash"
+  logs: app logs -f
+  dbc: app exec --interactive --reuse "bin/rails dbconsole"
+  doctor: app exec --reuse "bin/elio-doctor"
+
+# Only used to deploy your own changes: set image and registry above to yours,
+# and deploy without --skip-push nor --version.
 builder:
   arch: amd64
-
-  # # Build image via remote server (useful for faster amd64 builds on arm64 computers)
-  # remote: ssh://docker@docker-builder-server
-  #
-  # # Pass arguments and secrets to the Docker build process
-  # args:
-  #   RUBY_VERSION: 3.4.2
-  # secrets:
-  #   - GITHUB_TOKEN
-  #   - RAILS_MASTER_KEY
 
 # Use a different ssh user than root
 # ssh:
 #   user: app
-
-# Use accessory services (secrets come from .kamal/secrets).
-# accessories:
-#   db:
-#     image: mysql:8.0
-#     host: 192.168.0.2
-#     # Change to 3306 to expose port to the world instead of just local network.
-#     port: "127.0.0.1:3306:3306"
-#     env:
-#       clear:
-#         MYSQL_ROOT_HOST: '%'
-#       secret:
-#         - MYSQL_ROOT_PASSWORD
-#     files:
-#       - config/mysql/production.cnf:/etc/mysql/my.cnf
-#       - db/production.sql:/docker-entrypoint-initdb.d/setup.sql
-#     directories:
-#       - data:/var/lib/mysql
-#   redis:
-#     image: redis:7.0
-#     host: 192.168.0.2
-#     port: 6379
-#     directories:
-#       - data:/data

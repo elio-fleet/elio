@@ -56,8 +56,10 @@ class Integrations::Coolify::Fetch
     kind = resource_kind(resource["type"])
     return unless kind && resource["uuid"].present?
 
+    environment = environments[resource["environment_id"]] || {}
     data = { "type" => resource["type"], "description" => resource["description"].presence, "restart_count" => resource["restart_count"],
-             "last_online_at" => resource["last_online_at"] }.merge(environments[resource["environment_id"]] || {}).merge(send("#{kind}_data", resource)).compact
+             "last_online_at" => resource["last_online_at"] }.merge(environment.except("path")).merge(send("#{kind}_data", resource)).compact
+    data["coolify_path"] ||= "#{environment["path"]}/#{kind}/#{resource["uuid"]}" if environment["path"] && resource["uuid"].to_s.match?(Integrations::Coolify::Client::UUID)
     server_uuid = resource.dig("destination", "server", "uuid") || resource.dig("server", "uuid")
     Record.new(kind: kind, uuid: resource["uuid"], name: resource["name"].presence || resource["uuid"], status: resource["status"].presence,
                coolify_server_uuid: server_uuid, data: data)
@@ -105,7 +107,26 @@ class Integrations::Coolify::Fetch
     { "service_type" => service["service_type"].presence, "domains" => applications.flat_map { |app| self.class.domains(app["fqdn"]) }.uniq,
       "urls" => applications.flat_map { |app| self.class.urls(app["fqdn"]) }.uniq.presence,
       "images" => (applications + Array(service["databases"])).filter_map { |part| part["image"].presence }.uniq,
-      "parts" => (applications + Array(service["databases"])).filter_map { |part| { "name" => part["name"], "status" => part["status"] }.compact if part["name"] } }
+      "parts" => (applications + Array(service["databases"])).filter_map { |part| { "name" => part["name"], "status" => part["status"] }.compact if part["name"] },
+      "databases" => Array(service["databases"]).filter_map { |database| service_database(database) }.presence }
+  end
+
+  # Engine of a database inside a service, from its image ("postgres:16-alpine" → "postgresql").
+  SERVICE_ENGINES = { /\A(postgres|postgis|timescale)/ => "postgresql", /\Amysql/ => "mysql", /\Amariadb/ => "mariadb", /\Amongo/ => "mongodb",
+                      /\A(redis|valkey)/ => "redis", /\Akeydb/ => "keydb", /\Adragonfly/ => "dragonfly", /\Aclickhouse/ => "clickhouse" }.freeze
+
+  # A database inside a service (Coolify's ServiceDatabase: a part of the
+  # Compose file, e.g. the PostgreSQL of n8n): its state and whether it is
+  # made public, like a standalone database. Its backups are not readable
+  # through the API (GET /databases/{uuid}/backups only finds standalone ones).
+  def service_database(database)
+    return if database["name"].blank?
+
+    image = database["image"].to_s.strip
+    name = image.split("@").first.to_s.sub(/:[^\/]*\z/, "").split("/").last.to_s.downcase
+    engine = SERVICE_ENGINES.find { |pattern, _| name.match?(pattern) }&.last
+    { "name" => database["name"], "engine" => engine, "image" => image.presence, "status" => database["status"].presence,
+      "public" => (true if database["is_public"]), "public_port" => (database["public_port"] if database["is_public"]) }.compact
   end
 
   def database_data(database)
@@ -128,11 +149,14 @@ class Integrations::Coolify::Fetch
     end
   end
 
-  # environment id => { "project" => name, "environment" => name }
+  # environment id => { "project" => name, "environment" => name, "path" => its
+  # page in Coolify ("/project/<uuid>/environment/<uuid>") when both uuids are known }
   def environments_by_id
     @client.projects.each_with_object({}) do |project, map|
       Array(@client.project(project["uuid"])["environments"]).each do |environment|
-        map[environment["id"]] = { "project" => project["name"], "environment" => environment["name"] }
+        uuids = [ project["uuid"], environment["uuid"] ]
+        path = "/project/#{uuids[0]}/environment/#{uuids[1]}" if uuids.all? { |uuid| uuid.to_s.match?(Integrations::Coolify::Client::UUID) }
+        map[environment["id"]] = { "project" => project["name"], "environment" => environment["name"], "path" => path }.compact
       end
     end
   end

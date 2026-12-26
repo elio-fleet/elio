@@ -15,7 +15,7 @@
     <h2 class="flex items-center gap-2 font-semibold"><%= icon :docker, class: "h-4 w-4 text-ink-3" %> Docker <% if data["version"] %><span class="text-xs font-normal text-ink-3"><%= data["version"] %></span><% end %></h2>
     <div class="flex items-center gap-3 text-xs text-ink-3">
       <%= inventory_status_badge(snapshot) %>
-      <% if snapshot&.collected_at %><span><%= t(".read_html", collected_at: (relative_time_tag snapshot.collected_at)) %></span><% end %>
+      <% if snapshot&.collected_at %><span><%= t(".read_html", collected_at: (data_age snapshot.collected_at)) %></span><% end %>
       <%= link_to t(".images_fleet"), docker_path, class: "font-medium text-accent hover:underline" %>
     </div>
   </div>
@@ -24,6 +24,8 @@
     <p class="docker-summary border-b border-line px-4 py-2.5 text-xs text-ink-2">
       <strong class="text-ink"><%= containers.count { |container| container["state"] == "running" } %></strong><%= t(".containers_running_html", count: containers.size) %>
       <% if (problems = troubled).positive? %>· <strong class="text-crit-ink"><%= t(".trouble_html", problems: problems) %></strong><% end %>
+      <% if (risky = containers.count { |container| container["privileged"] || container["docker_socket"] }).positive? %>· <strong class="docker-host-access text-warn-ink" title="<%= t(".host_access_hint") %>"><%= t(".host_access", count: risky) %></strong><% end %>
+      <% if (public_ports = containers.sum { |container| Array(container["ports"]).count { |port| port["exposure"] == "all" } }).positive? %>· <span class="docker-public-ports"><%= t(".public_ports", count: public_ports) %></span><% end %>
       · <strong class="text-ink"><%= images.size %></strong> <%= t(".images_unused_html", used: (images.count { |image| !image["used"] })) %>
       <% if (disk = data.dig("disk", "images")) %><%= t(".images_reclaimable_html", human_bytes: (human_bytes(disk["size"])), human_bytes2: (human_bytes(disk["reclaimable"]))) %><% end %>
       <%= t(".analysis") %> <%= data["scanner"] ? scan_label(data["scanner"]) : t(".elio_neither_trivy_nor") %>
@@ -47,7 +49,7 @@
     <% if containers.any? %>
       <div class="overflow-x-auto">
         <table class="table-dense">
-          <thead><tr><th class="pl-4"><%= t(".state") %></th><th><%= t("words.container") %></th><th>Image</th><th class="text-right"><%= t(".restarts") %></th><th class="text-right">CPU</th><th class="text-right"><%= t(".memory") %></th><th class="pr-4"><%= t(".since") %></th></tr></thead>
+          <thead><tr><th class="pl-4"><%= t(".state") %></th><th><%= t("words.container") %></th><th><%= t("words.image") %></th><th class="text-right"><%= t(".restarts") %></th><th class="text-right">CPU</th><th class="text-right"><%= t(".memory") %></th><th class="pr-4"><%= t(".since") %></th></tr></thead>
           <tbody>
             <% coolify_for = Integration.enabled?(:coolify) ? coolify_resource_finder(server) : ->(_container) { nil } %>
             <% containers.sort_by { |container| [ container["looping"] || container["health"] == "unhealthy" ? 0 : container["state"] == "running" ? 1 : 2, container["name"] ] }.each do |container| %>
@@ -58,10 +60,16 @@
                   <% if coolify %>
                     <span class="coolify-container font-medium" title="<%= container["name"] %>"><%= coolify_container_label(coolify, container) %></span>
                     <span class="block text-[11px] text-ink-3"><%= safe_join([ source_tag("Coolify"), " ", [ coolify.kind_label, coolify.data["project"], coolify.data["environment"] ].compact.join(" · ") ]) %></span>
+                    <% if (deployment = coolify.deployment_of(container)) %>
+                      <span class="container-deployment block text-[11px] text-ink-3"><%= t(".deployed_html", commit: tag.span(deployment["commit"].to_s.first(7), class: "font-mono"), at: relative_time_tag(Time.zone.parse(deployment["at"]))) %></span>
+                    <% end %>
                   <% else %>
                     <span class="font-mono text-xs"><%= container["name"] %></span>
                   <% end %>
-                  <% if container["project"] && !coolify %><span class="compose-project block text-[11px] text-ink-3" title="<%= Array(container["config_files"]).join(", ") %>"><%= container["project"] %> · <%= container["service"] %></span><% end %></td>
+                  <%= container_risk_badges(container) %>
+                  <% if container["project"] && !coolify %><span class="compose-project block text-[11px] text-ink-3" title="<%= Array(container["config_files"]).join(", ") %>"><%= container["project"] %> · <%= container["service"] %></span><% end %>
+                  <%= container_ports(container) %>
+                  <%= container_attachments(container) %></td>
                 <td class="font-mono text-xs text-ink-2"><%= container["image"] %></td>
                 <td class="text-right text-xs tabular-nums <%= "text-crit-ink" if container["looping"] %>"><%= container["restarts"] %></td>
                 <td class="text-right text-xs tabular-nums"><%= container["cpu_percent"] ? number_to_percentage(container["cpu_percent"], precision: 1) : "—" %></td>
@@ -81,10 +89,11 @@
     <% end %>
 
     <% elsif section == "images" %>
+    <% muted = server.muted_problems.active.includes(:user).index_by(&:subject) %>
     <% if images.any? %>
       <div class="overflow-x-auto">
         <table class="table-dense">
-          <thead><tr><th class="pl-4">Image</th><th><%= t(".created") %></th><th class="text-right"><%= t("words.size") %></th><th><%= t(".used") %></th><th><%= t("words.registry") %></th><th class="pr-4"><%= t(".vulnerabilities") %></th></tr></thead>
+          <thead><tr><th class="pl-4"><%= t("words.image") %></th><th><%= t(".created") %></th><th class="text-right"><%= t("words.size") %></th><th><%= t(".used") %></th><th><%= t("words.registry") %></th><th><%= t(".vulnerabilities") %></th><th class="pr-4"></th></tr></thead>
           <tbody>
             <% images.sort_by { |image| [ image["used"] ? 0 : 1, image["reference"].to_s ] }.each do |image| %>
               <% scan = data.dig("scans", image["id"]) || {} %>
@@ -92,18 +101,27 @@
               <tr class="docker-image" data-reference="<%= image["reference"] %>">
                 <td class="pl-4"><span class="font-mono text-xs"><%= image["tags"].presence&.join(", ") || tag.span(t(".tag"), class: "text-ink-3") %></span>
                   <% if Array(image["tags"]).any? { |tag| tag.end_with?(":latest") } %><%= status_badge :neutral, "latest", class: "ml-1", title: t(".moving_tag_real_version") %><% end %>
-                  <span class="block font-mono text-[11px] text-ink-3"><%= image["id"].delete_prefix("sha256:").first(12) %><% if image.dig("os", "name") %> · <%= image.dig("os", "name") %><% end %></span></td>
+                  <span class="block font-mono text-[11px] text-ink-3"><%= image["id"].delete_prefix("sha256:").first(12) %><% if image.dig("os", "name") %> · <%= image.dig("os", "name") %><% end %></span>
+                  <% if coolify_enabled? && (names = coolify_container_names(server, containers.select { |container| container["image"] == image["reference"] })).any? %><span class="image-resources block text-[11px] text-ink-3"><%= t("docker.cves.used_by") %> <%= names.join(", ") %></span><% end %></td>
                 <td class="text-xs whitespace-nowrap"><%= image["created_at"] ? relative_time_tag(Time.zone.parse(image["created_at"])) : "—" %></td>
                 <td class="text-right text-xs tabular-nums"><%= human_bytes(image["size"]) %></td>
                 <td class="text-xs"><%= image["used"] ? t("words.yes") : tag.span(t("words.no"), class: "text-warn-ink") %></td>
-                <td class="text-xs"><%= image_update_badge(ImageUpdate.state_for(image, updates)) %></td>
-                <td class="pr-4 text-xs">
+                <td class="text-xs"><%= image_update_badge(ImageUpdate.state_for(image, updates), updates[Array(image["tags"]).first]) %></td>
+                <td class="text-xs">
                   <% if total.to_i.positive? %>
                     <%= link_to server_path(server, tab: "docker", section: "vulnerabilities"), class: "hover:underline" do %><strong class="<%= fixable.to_i.positive? ? "text-crit-ink" : "text-ink" %>"><%= total %></strong> <%= t(".including_fixable_html", fixable: fixable) %><% end %>
                   <% elsif scan["error"] %><span class="text-warn-ink" title="<%= scan["error"] %>"><%= scan["error"].truncate(60) %></span>
                   <% elsif scan["count"] %><span class="text-good-ink"><%= t(".none") %></span>
                   <% else %><span class="text-ink-3"><%= scan_label(scan["method"]) %></span><% end %>
                   <% if scan["at"] && scan["method"] != "none" %><span class="block text-[11px] text-ink-3"><%= scan_label(scan["method"]) %> · <%= relative_time_tag Time.zone.parse(scan["at"]) %></span><% end %>
+                </td>
+                <td class="pr-4 text-right text-xs">
+                  <% if (problem = muted[MutedProblem.item_subject("image", image["reference"])]) %>
+                    <%= status_badge :neutral, t("muted_problems.muted_problem.badge"), class: "muted-badge", title: problem.note || t("muted_problems.muted_problem.seen", date: l(problem.until, format: :short)) %>
+                    <% if can?(:operate) %><%= button_to t("muted_problems.muted_problem.take_back"), server_muted_problem_path(server, problem), method: :delete, class: "take-back btn btn-ghost py-1 text-xs" %><% end %>
+                  <% elsif can?(:operate) && image["used"] && image["reference"].present? %>
+                    <%= render "muted_problems/menu", server: server, reference: { image: image["reference"] } %>
+                  <% end %>
                 </td>
               </tr>
             <% end %>

@@ -168,7 +168,7 @@ Devise.setup do |config|
 
   # ==> Configuration for :rememberable
   # The time the user will be remembered without asking for credentials again.
-  # "Remember me" skips the 30-minute inactivity timeout: keep it short (AUDIT.md S19).
+  # "Remember me" skips the 30-minute inactivity timeout: keep it short.
   config.remember_for = 7.days
 
   # Invalidates all the remember me tokens when the user signs out.
@@ -287,6 +287,11 @@ Devise.setup do |config|
   #   warden_config.intercept_401 = false
   #   warden_config.default_strategies(scope: :user).unshift :some_external_strategy
   # end
+  # Elio: messages that state the lock rule (Users::FailureApp); a lambda so
+  # the class is looked up at each call (reloaded in development).
+  config.warden do |warden_config|
+    warden_config.failure_app = ->(env) { Users::FailureApp.call(env) }
+  end
 
   # ==> Mountable engine configurations
   # When using Devise inside an engine, let's call it `MyEngine`, and this engine

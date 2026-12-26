@@ -18,12 +18,13 @@ class CveScore < ApplicationRecord
     upsert_all(rows, unique_by: %i[cve provider_key]) if rows.any?
   end
 
-  # CVEs of `cves` to ask a provider for: never asked or asked too long ago.
+  # CVEs of `cves` to ask a provider for: never asked, then asked too long
+  # ago, each in the order of `cves` (the most useful first).
   def self.due(provider_key, cves)
     known = where(provider_key: provider_key, cve: cves).pluck(:cve, :score, :fetched_at).to_h { |cve, score, at| [ cve, [ score, at ] ] }
     cves.select do |cve|
       score, at = known[cve]
       at.nil? || at < (score ? REFRESH : REFRESH_MISSING).ago
-    end.sort_by { |cve| known.key?(cve) ? 1 : 0 }
+    end.partition { |cve| !known.key?(cve) }.flatten
   end
 end

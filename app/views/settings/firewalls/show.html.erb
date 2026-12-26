@@ -11,6 +11,10 @@
       <%= f.check_box :ufw_block_ipv6, class: "mt-0.5 rounded border-line" %>
       <span><span class="font-medium"><%= t("settings.show.ufw_block_ipv6") %></span><span class="block text-xs text-ink-3"><%= t("settings.show.ufw_block_ipv6_hint") %></span></span>
     </label>
+    <div class="max-w-md pl-6">
+      <%= f.label :ufw_ipv6_ports, t("settings.show.ufw_ipv6_ports"), class: "label text-xs" %>
+      <%= f.text_field :ufw_ipv6_ports, placeholder: "80, 443/tcp", autocomplete: "off", class: "input mt-1 font-mono" %>
+    </div>
     <label class="flex items-start gap-2 text-sm">
       <%= f.check_box :ovh_ipv6_health, class: "mt-0.5 rounded border-line" %>
       <span><span class="font-medium"><%= t("settings.show.ovh_ipv6_health") %></span><span class="block text-xs text-ink-3"><%= t("settings.show.ovh_ipv6_health_hint") %></span></span>
@@ -23,6 +27,18 @@
     <p class="ssh-sources-warning mt-2 flex gap-2 rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn-ink">
       <%= icon :exclamation_triangle, class: "h-4 w-4 shrink-0" %> <%= t("settings.show.ssh_sources_elio") %>
     </p>
+    <% if @elio_addresses.any? %>
+      <div class="elio-addresses mt-3 text-xs text-ink-2">
+        <p><%= t("settings.show.elio_addresses") %></p>
+        <% taken = SshSource.pluck(:name).map(&:downcase) %>
+        <ul class="mt-1.5 flex flex-wrap gap-2">
+          <% @elio_addresses.each do |address| %>
+            <% name = taken.include?("elio") || @elio_addresses.many? ? "Elio #{address}".first(40) : "Elio" %>
+            <li><%= button_to t("settings.show.add_elio_address", address: address), settings_ssh_sources_path, params: { ssh_source: { name: name, cidr: address } }, class: "btn btn-secondary" %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
     <% sources = SshSource.ordered.to_a %>
     <% if sources.any? %>
       <ul class="ssh-sources mt-3 divide-y divide-line rounded-lg border border-line">

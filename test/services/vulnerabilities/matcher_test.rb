@@ -61,6 +61,63 @@ class Vulnerabilities::MatcherTest < ActiveSupport::TestCase
     assert_includes Inventory::HealthStatus.evaluate(servers(:web).reload).reasons.map(&:text), "2 vulnérabilités graves corrigeables", "even the unrated ones; nginx has no fix"
   end
 
+  test "the severity of the server's groups, and an exploited CVE whatever its severity" do
+    packages(dpkg("openssl", "3.0.14-1~deb12u1"))
+    AppSetting.current.update!(vulnerability_alert_severity: "medium")
+    server_groups(:production).update!(vulnerability_alert_severity: "critical")
+    packages(dpkg("libc6", "2.36-9+deb12u9", source: "glibc"))
+    assert_empty Activity.of_kind(:vulnerability_found), "medium: below the group's severity"
+
+    packages(dpkg("openssl", "3.0.14-1~deb12u1"))
+    CveRating.create!(cve: "CVE-2025-0395", exploited: true)
+    packages(dpkg("libc6", "2.36-9+deb12u9", source: "glibc"))
+    assert_equal [ "CVE-2025-0395" ], Activity.of_kind(:vulnerability_found).sole.data["cves"], "exploited, although medium"
+  end
+
+  test "an inventory matches only the source packages that changed, none when nothing did" do
+    openssh, openssl = dpkg("openssh-server", "1:9.2p1-2+deb12u2", source: "openssh"), dpkg("libssl3", "3.0.14-1~deb12u1", source: "openssl")
+    packages(openssh, openssl)
+    rows = servers(:web).server_vulnerabilities
+    rows.update_all(description: "matched before")
+
+    packages(openssh, openssl)
+    assert_equal [ "matched before" ], rows.distinct.pluck(:description)
+
+    packages(openssh, dpkg("libssl3", "3.0.14-1~deb12u2", source: "openssl"), dpkg("nginx", "1.22.1-9"))
+    assert_equal [ "matched before" ], rows.where(source_package: "openssh").distinct.pluck(:description)
+    assert_equal %w[CVE-2024-9143], rows.where(source_package: "openssl").pluck(:cve), "upgraded: one fixed"
+    assert_equal %w[CVE-2023-44487], rows.where(source_package: "nginx").pluck(:cve), "installed"
+
+    packages(openssh)
+    assert_equal %w[openssh], rows.distinct.pluck(:source_package), "removed"
+  end
+
+  test "an inventory matches in full after another kernel, a feed being updated, or a match by an older Elio" do
+    openssh = dpkg("openssh-server", "1:9.2p1-2+deb12u2", source: "openssh")
+    packages(openssh)
+    rows = servers(:web).server_vulnerabilities
+    full = lambda do
+      rows.update_all(description: "matched before")
+      packages(openssh)
+      rows.distinct.pluck(:description) != [ "matched before" ]
+    end
+    assert_not full.call
+
+    os = servers(:web).inventory_snapshots.find_by!(category: "os")
+    os.update!(data: os.data.merge("kernel" => "6.1.0-99-amd64"))
+    assert full.call, "kernel"
+    assert_not full.call
+
+    VulnerabilityFeed.for("debian").update!(matching: true)
+    assert full.call, "feed being updated"
+    VulnerabilityFeed.for("debian").update!(matching: false)
+    assert full.call, "the match made meanwhile is not trusted"
+    assert_not full.call
+
+    servers(:web).update_columns(vulnerabilities_basis: servers(:web).reload.vulnerabilities_basis.sub(/\A\d+/, "0"))
+    assert full.call, "older matching"
+  end
+
   test "nothing without a feed or for another distribution" do
     record_os(servers(:db), id: "alpine", version_id: "3.20")
     record_packages(servers(:db), [ dpkg("openssl", "1.0") ])
@@ -71,7 +128,7 @@ class Vulnerabilities::MatcherTest < ActiveSupport::TestCase
     assert_nil servers(:db).reload.vulnerabilities_checked_at, "the Ubuntu feed was never loaded"
   end
 
-  test "the kernel: signed images belong to linux, the running one counts (real DB-1 packages)" do
+  test "the kernel: signed images belong to linux, the running one counts (real packages)" do
     Vulnerability.create!(source: "debian", release: "bookworm", package: "linux", cve: "CVE-2026-0001", fixed_version: "6.12.100-1", severity: "high")
     Vulnerability.create!(source: "debian", release: "bookworm", package: "linux", cve: "CVE-2026-0002", fixed_version: "6.12.110-1", severity: "high")
     servers(:web).inventory("os").update!(data: servers(:web).inventory("os").data.merge("kernel" => "6.12.107+deb13-amd64"))
@@ -85,7 +142,7 @@ class Vulnerabilities::MatcherTest < ActiveSupport::TestCase
     assert_equal %w[linux-image-6.12.107+deb13-amd64 linux-libc-dev], rows.sole.packages
   end
 
-  test "during a collection, the CVEs follow the kernel just collected, not the one loaded before (real DB-3 case)" do
+  test "during a collection, the CVEs follow the kernel just collected, not the one loaded before (a real case)" do
     Vulnerability.create!(source: "debian", release: "bookworm", package: "linux", cve: "CVE-2026-0002", fixed_version: "6.12.113-1", severity: "high")
     server = Server.includes(:inventory_snapshots).find(servers(:web).id)
     server.inventory("os").update_columns(data: server.inventory("os").data.merge("kernel" => "6.12.107+deb13-amd64"))

@@ -5,7 +5,7 @@
   <div class="card-header">
     <h2 class="flex items-center gap-2 font-semibold"><%= icon :shield_exclamation, class: "h-4 w-4 text-ink-3" %> <%= t("nav.vulnerabilities") %></h2>
     <div class="flex items-center gap-3 text-xs text-ink-3">
-      <% if server.vulnerabilities_checked_at %><span><%= t(".checked_html", vulnerabilities_checked_at: (relative_time_tag server.vulnerabilities_checked_at)) %></span><% end %>
+      <% if server.vulnerabilities_checked_at %><span><%= t(".checked_html", vulnerabilities_checked_at: (data_age server.vulnerabilities_checked_at)) %></span><% end %>
       <%= link_to t(".whole_fleet"), vulnerabilities_path, class: "font-medium text-accent hover:underline" %>
     </div>
   </div>
@@ -34,12 +34,13 @@
         <%= link_to t(".docker_tab"), server_path(server, tab: "docker", section: "vulnerabilities"), class: "image-vulnerabilities-link font-medium text-accent hover:underline" %>
       </p>
     <% end %>
+    <% if @fix_commands %><%= render "servers/fix_plan", server: server, fix: @fix_commands %><% end %>
 
     <div class="vulnerability-toolbar flex flex-wrap items-center gap-3 border-b border-line px-4 py-2 text-xs">
       <div class="vulnerability-view-toggle flex rounded-lg border border-line bg-surface p-0.5" role="group" aria-label="<%= t(".group") %>">
         <% [ [ "packages", t(".package"), :cube ], [ "cves", t(".cve"), :list_bullet ] ].each do |view, label, icon_name| %>
           <%= link_to server_path(server, request.query_parameters.except("page", "package", "sort").merge("tab" => "vulnerabilities", "view" => view)),
-                data: { view: view }, aria: { pressed: @vulnerability_view == view },
+                data: { view: view }, aria: { current: (@vulnerability_view == view ? "true" : nil) },
                 class: "inline-flex items-center gap-1 rounded-md px-2 py-1 #{@vulnerability_view == view ? "bg-subtle font-medium text-ink" : "text-ink-3 hover:text-ink"}" do %>
             <%= icon icon_name, class: "h-4 w-4" %><%= label %>
           <% end %>
@@ -83,10 +84,11 @@
                 <td class="font-mono text-xs whitespace-nowrap">
                   <%= link_to vulnerability.cve, vulnerability_path(vulnerability.cve, server_id: server.id), class: "vulnerability-link after:absolute after:inset-0 hover:text-accent",
                         data: { turbo_frame: "vulnerability-detail", action: "modal#open" } %>
+                  <% if @muted_subjects.include?(MutedProblem.item_subject("cve", vulnerability.cve)) %><%= status_badge :neutral, t("muted_problems.muted_problem.badge"), class: "muted-badge ml-1 font-sans" %><% end %>
                 </td>
                 <td class="font-mono text-xs" title="<%= [ vulnerability.packages.join(", "), ("image #{vulnerability.image}" if vulnerability.image) ].compact.join(" · ") %>"><%= vulnerability.source_package %></td>
                 <td class="pr-4 font-mono text-xs whitespace-nowrap"><%= vulnerability.installed_version %> →
-                  <% if vulnerability.fixable? %><span class="text-good-ink"><%= vulnerability.fixed_version %></span><% else %><span class="font-sans text-ink-3"><%= t(".fix") %></span><% end %></td>
+                  <% if vulnerability.fixable? %><span class="text-good-ink"><%= vulnerability.fixed_version %></span><% else %><%= distro_status_badge(vulnerability.distro_status) || tag.span(t(".fix"), class: "font-sans text-ink-3") %><% end %></td>
               </tr>
             <% end %>
           </tbody>

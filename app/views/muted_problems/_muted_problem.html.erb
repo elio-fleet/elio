@@ -1,0 +1,14 @@
+<%# A problem set aside: what, until when or why, by whom, and "take it back".
+    Locals: muted_problem, show_server (its server's name, on the list of the fleet). %>
+<li class="muted-problem flex flex-wrap items-start gap-x-4 gap-y-1 border-t border-line px-4 py-2 text-sm first:border-t-0" data-subject="<%= muted_problem.subject %>">
+  <div class="min-w-0 flex-1">
+    <p class="text-ink-2"><%= muted_problem.text %> <% if local_assigns[:show_server] %><%= server_chip muted_problem.server.name, server_path(muted_problem.server) %><% end %></p>
+    <p class="text-xs text-ink-3">
+      <%= muted_problem.ignored? ? t("muted_problems.muted_problem.ignored", note: muted_problem.note) : t("muted_problems.muted_problem.seen", date: l(muted_problem.until, format: :short)) %>
+      · <%= muted_problem.author_name %> · <%= relative_time_tag muted_problem.created_at %>
+    </p>
+  </div>
+  <% if can?(:operate) %>
+    <%= button_to t("muted_problems.muted_problem.take_back"), server_muted_problem_path(muted_problem.server, muted_problem), method: :delete, form: { data: { turbo_frame: "_top" } }, class: "take-back btn btn-ghost shrink-0 py-1 text-xs" %>
+  <% end %>
+</li>

@@ -83,17 +83,18 @@ module Elio
       # db-prod: everything the server page shows.
       snapshot(db, "ports", Inventory::Collectors::Ports.parse(sections(FIX.join("ports/debian12.txt"))))
       network = Inventory::Collectors::Network.parse(sections(FIX.join("network/debian13-wireguard.txt")))
-      snapshot(db, "network", network)
+      snapshot(db, "network", network.merge("elio_address" => "203.0.113.5"))
       db.update_columns(Inventory::Collectors::Network.server_attributes(network))
-      services = File.read(FIX.join("services/debian12.txt"))
-      units = Inventory::Collectors::Services.parse_units(services.split("@@elio unit-files").first.sub("@@elio units\n", ""),
-                                                          Inventory::Collectors::Services.parse_unit_files(services.split("@@elio unit-files\n").last.split("@@elio docker").first))
+      services = sections(FIX.join("services/debian12.txt"))
+      units = Inventory::Collectors::Services.parse_units(services["units"], Inventory::Collectors::Services.parse_unit_details(services["unit-details"]))
       snapshot(db, "services", { "units" => units, "containers" => Inventory::Collectors::Services.parse_containers(File.read(FIX.join("services/docker_ps.txt"))), "docker" => "ok" })
       snapshot(db, "scheduled_tasks", Inventory::Collectors::ScheduledTasks.parse(File.read(FIX.join("scheduled_tasks/debian13.txt")), now: Time.zone.at(1_762_000_000)))
       docker = Inventory::Collectors::Docker.parse(sections(FIX.join("docker/debian13.txt")))
+      docker["disk"] = Inventory::Collectors::Docker.parse_df(File.read(FIX.join("docker/df.txt")))
       docker["images"].each { |image| image["reference"] = image["tags"].first || image["id"] }
       snapshot(db, "docker", docker.merge("docker" => "ok", "version" => "27.3.1", "scans" => { "sha256:#{"a" * 64}" => { "method" => "elio", "at" => AGO.ago.iso8601, "count" => 12 } }))
-      ImageUpdate.create!(reference: "nginx:1.27", registry: "docker.io", repository: "library/nginx", tag: "1.27", remote_digest: "sha256:#{"9" * 64}", checked_at: AGO.ago)
+      ImageUpdate.create!(reference: "nginx:1.27", registry: "docker.io", repository: "library/nginx", tag: "1.27", remote_digest: "sha256:#{"9" * 64}", checked_at: AGO.ago,
+                          details_for: "sha256:#{"9" * 64}", published_at: 3.days.ago)
       packages = Inventory::Collectors::Packages
       debian = File.read(FIX.join("packages/debian12.txt"))
       data = packages.summarize(packages.parse_dpkg(debian.split("@@elio upgradable").first.sub("@@elio dpkg\n", ""), packages.parse_upgradable(debian)) +
@@ -115,6 +116,7 @@ module Elio
       VulnerabilityFeed.for("debian").update!(refreshed_at: 2.hours.ago, origin: "download", entries_count: 56_329, releases: %w[bookworm])
       CveRating.refresh!
       ScoreProvider.all_providers.each { |provider| provider.update!(last_run_at: 3.hours.ago) }
+      Activity.record!(:server_rebooted, server: backup, user: nil, booted_at: 41.days.ago.iso8601, from_kernel: "6.1.0-23-amd64", to_kernel: "6.1.0-25-amd64").update_columns(created_at: 41.days.ago)
       { web: web, db: db, backup: backup }
     end
 
@@ -167,7 +169,14 @@ module Elio
 
         Runbook: https://wiki.example.internal/db-prod
       MD
-      db.notes.create!(user: admin, body: "> Incident 2026-11-03: disk full (WAL). `wal_keep_size` lowered to 2 GB.")
+      db.notes.create!(user: admin, pinned_at: 1.day.ago, body: "> Incident 2026-11-03: disk full (WAL). `wal_keep_size` lowered to 2 GB.")
+      db.server_groups.first&.update!(note: "On call: **Alice**, then Bob. No restart between 8 am and 8 pm.")
+    end
+
+    # What the team set aside, once the health is computed: a disk known to fill up.
+    def build_muted_problems(backup, admin:)
+      reason = Array(backup.reload.health_reasons).find { |problem| problem["key"] == "health.disk" }
+      MutedProblem.mute!(backup, reason, user: admin, note: "Larger disk ordered, delivered in January") if reason
     end
 
     # The extensions without their services (dev:demo): what their syncs
@@ -179,8 +188,12 @@ module Elio
       end
       [ [ "1", "[SRV] db-prod", "198.51.100.20", db, 1 ], [ "2", "[SRV] web-prod-1", "198.51.100.10", web, 1 ], [ "4", "[SRV] staging", "198.51.100.77", nil, 0 ],
         [ "6", "Old VPN gateway", "192.0.2.44", nil, 0 ] ].each do |id, name, host, server, status|
-        UptimeKumaMonitor.create!(monitor_id: id, name: name, monitor_type: "ping", hostname: host, status: status, server: server, matched_by: (server && "ip"),
-                                  uptime: { "1d" => (status == 1 ? 0.9995 : 0.91), "30d" => (status == 1 ? 0.9991 : 0.95) })
+        monitor = UptimeKumaMonitor.create!(monitor_id: id, name: name, monitor_type: "ping", hostname: host, status: status, server: server, matched_by: (server && "ip"),
+                                  uptime: { "1d" => (status == 1 ? 0.9995 : 0.91), "30d" => (status == 1 ? 0.9991 : 0.95) }, cert_days_remaining: { "2" => 41, "4" => 6 }[id],
+                                  response_time_ms: (status == 1 ? 21.4 : nil))
+        next unless status == 1
+
+        96.times { |i| monitor.samples.create!(recorded_at: (i * 15).minutes.ago, response_time_ms: 22 + 6 * Math.sin(i / 5.0) + (i == 40 ? 60 : 0)) }
       end
       OvhResource.create!(kind: "ip", external_id: "198.51.100.20/32", name: "198.51.100.20/32", server: db,
                           data: { "firewall" => { "198.51.100.20" => { "enabled" => true, "rules" => [
@@ -222,7 +235,8 @@ module Elio
         CoolifyResource.create!(connection: tools, kind: kind, uuid: "res#{index}", name: name, status: status, coolify_server_uuid: "srvweb1", server: web, matched_by: "address",
                                 data: data.merge("project" => (index < 2 || index == 4 ? "Billing" : "Tools"), "environment" => "production"))
       end
-      [ [ :coolify_deploy_failed, "back-office", "1c9e0d2", "feat: CSV export of the invoices", 5 ], [ :coolify_deployed, "api-billing", "623a4be", "chore: 0.5.15", 46 ] ].each do |kind, application, commit, message, hours|
+      [ [ :coolify_deploy_failed, "back-office", "1c9e0d2", "feat: CSV export of the invoices", 5 ], [ :coolify_deployed, "api-billing", "623a4be", "chore: 0.5.15", 46 ],
+        [ :coolify_deployed, "shop", "77b0c1e", "fix: rounding of the totals", 14 ] ].each do |kind, application, commit, message, hours|
         Activity.record!(kind, server: web, user: nil, application: application, commit: commit, message: message).update_columns(created_at: hours.hours.ago)
       end
       CoolifyResource.create!(connection: tools, kind: "server", uuid: "srvdb", name: "db-prod", coolify_server_uuid: "srvdb", server: db, matched_by: "address",

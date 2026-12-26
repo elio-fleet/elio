@@ -1,14 +1,19 @@
 <%# Styled replacement for confirm(), driven by app/javascript/confirm_dialog.js. %>
-<dialog id="confirm-dialog" aria-labelledby="confirm-dialog-title"
+<dialog id="confirm-dialog" role="alertdialog" aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-message"
         class="m-auto w-full max-w-md rounded-xl border border-line bg-surface p-0 shadow-xl backdrop:bg-neutral-950/40 backdrop:backdrop-blur-sm">
   <form method="dialog" class="p-6">
     <h2 id="confirm-dialog-title" class="text-base font-semibold text-ink"><%= t(".title") %></h2>
-    <p data-confirm-message class="mt-2 text-sm text-ink-2"></p>
+    <p id="confirm-dialog-message" data-confirm-message class="mt-2 text-sm text-ink-2"></p>
+    <%# Only for a deletion that cannot be undone (data-confirm-name). %>
+    <div data-confirm-typed hidden class="mt-4">
+      <label for="confirm-dialog-name" class="label"><%= t(".type_name") %> <strong data-confirm-expected class="break-all font-mono text-ink"></strong></label>
+      <input type="text" id="confirm-dialog-name" autocomplete="off" autocapitalize="off" spellcheck="false" class="input mt-1 font-mono text-sm">
+    </div>
     <div class="mt-6 flex justify-end gap-3">
-      <button value="cancel" class="btn btn-secondary"><%= t(".cancel") %></button>
+      <button value="cancel" data-confirm-cancel class="btn btn-secondary"><%= t(".cancel") %></button>
       <button value="confirm" data-confirm-accept data-variant="primary"
               class="btn text-white data-[variant=primary]:bg-accent-fill data-[variant=primary]:hover:bg-accent-fill-hover
-                     data-[variant=danger]:bg-crit data-[variant=danger]:hover:bg-crit-ink"><%= t(".confirm") %></button>
+                     data-[variant=danger]:bg-crit data-[variant=danger]:hover:brightness-90 disabled:cursor-not-allowed"><%= t(".confirm") %></button>
     </div>
   </form>
 </dialog>

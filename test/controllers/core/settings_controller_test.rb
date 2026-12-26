@@ -19,7 +19,7 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     assert_select "textarea#ssh-public-key", key.public_key
     assert_select "textarea#ssh-install-command", text: /echo '#{Regexp.escape(key.public_key)}' >> ~\/.ssh\/authorized_keys/
     assert_select "[data-controller=clipboard] button[data-action='clipboard#copy']", 2
-    assert_select "#ssh-key-actions form[action=?][data-turbo-confirm][data-confirm-variant=danger] button", ssh_key_path, text: "Régénérer la clé"
+    assert_select "#ssh-key-actions a[href=?]", new_ssh_key_path, text: "Régénérer la clé"
   end
 
   test "one Save for the language, the thresholds and the prompt instructions" do
@@ -42,6 +42,23 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     patch settings_path, params: { app_setting: { health_disk_warn: 0 } }
     assert_redirected_to settings_path
     assert_predicate flash[:alert], :present?
+  end
+
+  test "the retention: how long, how big the journal is, critical events never forgotten before the others" do
+    Activity.record!(:server_created, server: servers(:web))
+    sign_in users(:one)
+    get settings_path
+    assert_select "#retention input[name='app_setting[activity_retention_days]'][placeholder='365']"
+    assert_select "#retention .journal-size", /Le journal contient \d+ événements? depuis le/
+
+    patch settings_path, params: { app_setting: { activity_retention_days: 100, critical_retention_days: 700, health_retention_days: 90 } }
+    assert_equal [ 100, 700, 90 ], AppSetting.current.reload.then { |setting| [ setting.activity_days, setting.critical_activity_days, setting.health_retention_days ] }
+
+    [ { critical_retention_days: 50 }, { activity_retention_days: 0 }, { health_retention_days: 7 } ].each do |values|
+      patch settings_path, params: { app_setting: values }
+      assert_predicate flash[:alert], :present?, values.inspect
+    end
+    assert_equal [ 100, 700, 90 ], AppSetting.current.reload.then { |setting| [ setting.activity_days, setting.critical_activity_days, setting.health_retention_days ] }
   end
 
   test "never renders the private key" do
@@ -67,5 +84,29 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     sign_in users(:one)
     get root_path
     assert_select "nav a[href=?][title=Paramètres] svg", settings_path
+  end
+
+  test "shows the configuration read from the environment, never a secret value" do
+    variables = { "ELIO_HOST" => "elio.example.com", "SMTP_ADDRESS" => "smtp.example.com", "SMTP_PASSWORD" => "smtp-secret-value",
+                  "SMTP_USERNAME" => "smtp-user-value", "ELIO_SETUP_TOKEN" => "setup-secret-value",
+                  "ELIO_KEV_URL" => "https://user:mirror-secret-value@mirror.lan/kev.json" }
+    variables.each { |name, value| ENV[name] = value }
+    sign_in users(:one)
+
+    get settings_path
+
+    assert_select "#configuration" do
+      assert_select "[data-group=address] .attention-item[data-tone=good]", text: /elio\.example\.com, HTTPS/
+      assert_select "[data-group=mail] .attention-item[data-tone=good]", text: /smtp\.example\.com:587 configuré \(non essayé\)/
+      assert_select "[data-configuration=address] dd", text: "elio.example.com"
+      assert_select "[data-configuration=mail] dd", text: "définie", count: 2
+      assert_select "[data-configuration=mail] dd", text: "non définie (par défaut : 587)"
+      assert_select "[data-configuration=limits] dd", text: "non définie (par défaut : 4)"
+      assert_select "[data-configuration=feeds] dd", text: "https://mirror.lan/kev.json"
+      assert_select "[data-configuration=feeds] dd", text: "non définie (par défaut : le flux officiel)", count: 4
+    end
+    %w[smtp-secret-value smtp-user-value setup-secret-value mirror-secret-value].each { |secret| assert_not_includes response.body, secret }
+  ensure
+    variables.each_key { |name| ENV.delete(name) }
   end
 end

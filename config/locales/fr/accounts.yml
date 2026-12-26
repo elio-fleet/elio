@@ -2,26 +2,64 @@ fr:
   accounts:
     my_keys:
       title: Mes clés SSH
-      intro: Les clés du trousseau qui sont à vous. Le bouton « Ajouter ma clé temporairement » d'un serveur s'en sert.
+      intro: Les clés du trousseau qui sont à vous. Le bouton « Ajouter ma clé » d'un serveur s'en sert.
       none: Aucune clé n'est à vous pour l'instant.
       keyring_key: Une clé du trousseau
       claim: C'est ma clé
       release: Ce n'est pas ma clé
       release_confirm: "« %{name} » ne sera plus votre clé. Elle reste dans le trousseau et sur les serveurs."
-      missing_html: Votre clé n'est pas dans le trousseau ? %{link}, puis revenez ici.
-      add_to_keyring: Ajoutez-la
+      no_expiry: "Pas de date d'expiration."
+      set_expiry: "En choisir une"
+      gives_access:
+        one: "Installée sur 1 compte :"
+        other: "Installée sur %{count} comptes :"
+      more_accesses: "et %{count} de plus"
+      no_access: "Sur aucun serveur lu par Elio."
+      add: "Ajouter une nouvelle clé à moi"
+      name: "Nom"
+      name_placeholder: "Mon portable"
+      expires_on: "À remplacer avant le"
+      content: "Clé publique"
+      content_hint_html: "Le contenu du fichier <code>.pub</code>, par exemple : %{command}. Jamais la clé privée."
+      expires_hint: "Un an est proposé : remplacer une clé chaque année limite ce qu'une clé perdue peut ouvrir. Elio le rappelle 14 jours avant ; la clé continue de fonctionner après la date."
+      add_submit: "Ajouter ma clé"
+      default_account: Compte par défaut
+      default_account_placeholder: Le compte d'Elio
+      default_account_hint: Choisi d'abord par « Ajouter ma clé » sur un serveur où Elio a lu ce compte (root, deploy…). Vide, ou non lu sur le serveur, le compte d'Elio.
+      save_default_account: Enregistrer
+    my_accesses:
+      title: Mes accès temporaires
+      intro: Vos clés ajoutées pour un temps sur des serveurs (« Ajouter ma clé ») et pas encore terminées. Prolongez ou retirez-en une depuis les accès temporaires de son serveur.
+      none: Aucun en cours.
+    email:
+      title: Email
+      hint_confirm: "L'adresse avec laquelle vous vous connectez, où arrivent les réinitialisations de mot de passe. Un lien est envoyé à la nouvelle adresse ; l'email change une fois ce lien suivi (connecté avec votre compte)."
+      hint_immediate: "L'adresse avec laquelle vous vous connectez. Les emails ne sont pas configurés sur cet Elio : l'email change tout de suite."
+      pending: 'En attente de la confirmation de %{email} : suivez le lien envoyé à cette adresse.'
+      cancel: Annuler
+      new_email: Nouvel email
+      current_password: Mot de passe actuel
+      submit: Changer l'email
     language:
       title: Langue
       hint: La langue de l'interface pour vous. Automatique suit votre navigateur, sinon la langue de cet Elio.
       label: Langue de l'interface
       automatic: Automatique (navigateur)
       save: Enregistrer
+    default_key_account:
+      saved: Compte par défaut enregistré.
+      invalid: Nom de compte invalide (lettres, chiffres, « _ », « . » ou « - »).
     locale:
       saved: Langue enregistrée.
       invalid: Cette langue n'est pas disponible.
     show:
       title: Mon compte
       two_factor: Double authentification
+      contrast: "Contraste"
+      contrast_hint: "Textes plus foncés et bordures visibles, dans ce navigateur."
+      contrast_auto: "Comme le système le demande"
+      contrast_more: "Contraste renforcé"
+      contrast_normal: "Normal"
       two_factor_intro: Un code de votre application d'authentification (Google Authenticator, 1Password, Bitwarden…) est demandé après le mot de passe.
       enabled: Activée
       disabled: Désactivée
@@ -41,6 +79,7 @@ fr:
       password: Mot de passe
       current_password: Mot de passe actuel
       change_password: Changer le mot de passe
+      password_change_required: Un administrateur vous demande de choisir un nouveau mot de passe, différent de l'actuel, avant de continuer dans Elio.
   users:
     roles:
       admin: Admin
@@ -65,6 +104,7 @@ fr:
       title: Mot de passe oublié
       intro: 'Indiquez votre email : si un compte existe, vous recevrez un lien pour choisir un nouveau mot de passe (valable 2 heures).'
       submit: Recevoir le lien
+      unavailable: "Mot de passe oublié ? Aucun serveur d'email n'est configuré sur cette instance : demandez à un administrateur."
     reset:
       title: Nouveau mot de passe
       heading: Choisir un nouveau mot de passe
@@ -77,11 +117,18 @@ fr:
       token: Jeton de premier lancement
       token_hint_html: La valeur de la variable %{variable} du serveur.
       submit: Créer le compte
+      language: Langue de l'installation
+      failures: 'Elio n''est pas complètement installé : corrigez ceci, puis redémarrez-le.'
+      address_missing_html: 'La variable %{variable} n''est pas définie : les liens des emails et des notifications ne ramèneront pas à Elio. Donnez-lui l''adresse de cette page, %{address}.'
+      address_mismatch_html: '%{variable} vaut %{configured} mais cette page est ouverte à l''adresse %{address} : les liens des emails et des notifications mèneront à %{configured}. Changez la variable si c''est cette adresse la bonne.'
   two_factor_challenges:
     new:
       title: Double authentification
       intro: Saisissez le code à 6 chiffres de votre application d'authentification, ou un code de secours.
       invalid: Code invalide ou déjà utilisé.
+      attempts_left:
+        one: 'Encore un essai : après un nouvel échec, votre compte est verrouillé pendant %{duration}.'
+        other: Encore %{count} essais avant que votre compte soit verrouillé pendant %{duration}.
       code: Code
       submit: Vérifier
       cancel: Annuler et revenir à la connexion
@@ -101,15 +148,74 @@ fr:
       title: Codes de secours
       keep_html: Conservez ces codes en lieu sûr (gestionnaire de mots de passe). Chacun permet <strong>une</strong> connexion si vous perdez votre téléphone. <strong>Ils ne seront plus affichés.</strong>
       saved: J'ai enregistré mes codes
+      download: Télécharger
+      file_heading: Codes de secours Elio de %{email} (%{host}), générés le %{date}. Chaque code ne sert qu'une fois.
     new:
       title: Activer la double authentification
-      back: "← Mon compte"
       scan: 1. Scannez ce QR code avec votre application d'authentification
       qr_alt: QR code de double authentification
       manual: 'Impossible de scanner ? Saisissez cette clé :'
       enter: 2. Saisissez le code affiché par l'application
       code: Code de confirmation
       submit: Activer
+      mandatory: 'La double authentification est obligatoire pour votre rôle (%{role}) : activez-la pour continuer.'
+  account_emails:
+    update:
+      sent: Un lien de confirmation a été envoyé à %{email}. Votre email change une fois ce lien suivi.
+      changed: Email modifié.
+    confirm:
+      confirmed: Votre email est désormais %{email}.
+      invalid: "Ce lien n'est pas valide ou a expiré : demandez de nouveau le changement, connecté avec le compte qui l'a demandé."
+    destroy:
+      cancelled: Changement d'email annulé.
+  account_mailer:
+    backup_code_used:
+      subject: Un code de secours a servi à vous connecter à Elio
+      hello: Bonjour,
+      text: 'Un code de secours a servi à vous connecter à votre compte Elio %{email} le %{date} (adresse IP : %{ip}).'
+      left:
+        one: Il vous reste %{count} code de secours.
+        other: Il vous reste %{count} codes de secours.
+      none_left: 'Il ne vous reste aucun code de secours : générez-en de nouveaux dans votre compte.'
+      not_you: "Si ce n'était pas vous, quelqu'un connaît votre mot de passe et avait l'un de vos codes : changez votre mot de passe, générez de nouveaux codes de secours et prévenez un administrateur."
+      account: 'Votre compte : %{url}'
+    elio_key_regenerated:
+      subject: "La clé SSH d'Elio a été régénérée"
+      hello: "Bonjour,"
+      text: "%{by} a régénéré la clé SSH d'Elio le %{date} (adresse IP : %{ip})."
+      effect:
+        one: "Elio ne peut plus se connecter à %{count} serveur tant que la nouvelle clé publique n'y est pas ajoutée."
+        other: "Elio ne peut plus se connecter à %{count} serveurs tant que la nouvelle clé publique n'y est pas ajoutée."
+      not_expected: "Si personne dans l'équipe n'a voulu le faire, quelqu'un utilise peut-être ce compte : déconnectez-le, changez son mot de passe et vérifiez qui a accès."
+      settings: "La nouvelle clé et les serveurs à réparer : %{url}"
+    email_change_confirmation:
+      subject: Confirmez votre nouvel email pour Elio
+      hello: Bonjour,
+      text: 'Le compte Elio %{email} a demandé à utiliser désormais cette adresse (%{new_email}). Pour confirmer, ouvrez ce lien en étant connecté à ce compte :'
+      validity:
+        one: "Le lien est valable %{count} heure ; d'ici là, le compte garde son email actuel."
+        other: "Le lien est valable %{count} heures ; d'ici là, le compte garde son email actuel."
+      not_you: "Si vous ne l'avez pas demandé, ignorez cet email."
+    email_change_requested:
+      subject: L'email de votre compte Elio va changer
+      hello: Bonjour,
+      text: "Un changement de l'email de votre compte Elio %{email} vers %{new_email} a été demandé. Il n'a lieu qu'une fois suivi le lien envoyé à la nouvelle adresse."
+      not_you: "Si ce n'était pas vous, quelqu'un est connecté à votre compte : annulez le changement dans votre compte, changez votre mot de passe et prévenez un administrateur."
+      account: 'Votre compte : %{url}'
+    new_device_sign_in:
+      subject: Nouvelle connexion à Elio depuis un autre navigateur
+      hello: Bonjour,
+      text: 'Une connexion à votre compte Elio %{email} a eu lieu depuis un nouveau navigateur le %{date} (adresse IP : %{ip}).'
+      browser: 'Navigateur : %{browser}'
+      why: "Vous recevez cet email la première fois que vous vous connectez depuis un navigateur, ou après l'effacement de ses cookies. Si c'était vous, il n'y a rien à faire."
+      not_you: "Si ce n'était pas vous, quelqu'un connaît votre mot de passe : changez-le, activez la double authentification et prévenez un administrateur."
+      account: 'Votre compte : %{url}'
+    password_changed:
+      subject: Votre mot de passe Elio a été changé
+      hello: Bonjour,
+      text: Le mot de passe de votre compte Elio %{email} a été changé le %{date}. Les autres sessions de ce compte sont déconnectées.
+      not_you: "Si ce n'était pas vous, prévenez tout de suite un administrateur : quelqu'un a peut-être accès à votre compte ou à votre boîte mail."
+      account: 'Votre compte : %{url}'
   invitation_mailer:
     invite:
       subject: Invitation à rejoindre Elio
@@ -128,12 +234,19 @@ fr:
       signed_in: 'Vous êtes déjà connecté : déconnectez-vous pour accepter cette invitation.'
       emailed: Invitation envoyée par email à %{email}. Le lien reste copiable ci-dessous.
       created: Invitation créée pour %{email}. Copiez le lien et envoyez-le-lui.
+      emailed_many:
+        one: '%{count} invitation envoyée par email : %{emails}. Les liens restent copiables ci-dessous.'
+        other: '%{count} invitations envoyées par email : %{emails}. Les liens restent copiables ci-dessous.'
+      created_many:
+        one: '%{count} invitation créée : %{emails}. Copiez les liens et envoyez-les.'
+        other: '%{count} invitations créées : %{emails}. Copiez les liens et envoyez-les.'
+      too_many: Au plus %{count} adresses à la fois.
       failed: 'Invitation impossible : %{errors}'
       revoked: L'invitation de %{email} a été révoquée.
     two_factor:
       signed_in: Connexion réussie.
       too_many: 'Trop de tentatives : reconnectez-vous.'
-      locked: 'Trop d''essais ratés : votre compte est verrouillé pendant 15 minutes.'
+      locked: 'Trop d''essais ratés : votre compte est verrouillé pendant %{duration}.'
       expired: 'Session de connexion expirée : reconnectez-vous.'
       already_enabled: La double authentification est déjà activée.
       enabled: Double authentification activée.
@@ -151,11 +264,14 @@ fr:
       deactivated: "%{email} est désactivé : il ne peut plus se connecter."
       reactivated: "%{email} peut de nouveau se connecter."
       two_factor_reset: La double authentification de %{email} est réinitialisée.
+      unlocked: "%{email} peut de nouveau se connecter."
+      password_change_required: "%{email} devra choisir un nouveau mot de passe avant de continuer."
     security:
       mandatory_admins: Double authentification obligatoire pour les administrateurs.
       mandatory_operators: Double authentification obligatoire pour les opérateurs.
       mandatory_both: Double authentification obligatoire pour les administrateurs et opérateurs.
       optional: Double authentification facultative pour tous.
   account_keys_controller:
+    added: "« %{name} » est ajoutée au trousseau, comme votre clé."
     claimed: "« %{name} » est votre clé."
     released: "« %{name} » n'est plus votre clé."

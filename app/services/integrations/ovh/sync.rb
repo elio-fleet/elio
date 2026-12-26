@@ -29,7 +29,7 @@ class Integrations::Ovh::Sync
     end
 
     log_alerts
-    servers.each(&:refresh_health!)
+    Server.refresh_extension_health!(servers)
 
     counts = OvhResource.group(:kind).count.merge("dns_record" => DnsRecord.of_source("ovh").count.nonzero?).compact
     parts = %w[instance dedicated vps ip dns_record].filter_map { |kind| I18n.t("integrations.ovh.sync.counts.#{kind}", count: counts[kind]) if counts[kind] }
@@ -55,7 +55,12 @@ class Integrations::Ovh::Sync
     unmanaged = OvhResource.services.unattached.to_a
     once(state, "unmanaged", unmanaged.map(&:link_key)) do |key|
       service = unmanaged.find { |candidate| candidate.link_key == key }
-      Activity.record!(:ovh_service_unmanaged, user: nil, service: service.name, kind_label: service.kind_label) if @integration.value(:alert_unmanaged_service)
+      Activity.record!(:ovh_service_unmanaged, user: nil, service: service.name, kind: service.kind) if @integration.value(:alert_unmanaged_service)
+    end
+
+    mitigated = Integrations::Ovh.mitigated_ips
+    once(state, "mitigated", mitigated.keys) do |ip|
+      Activity.record!(:ovh_mitigation, server: mitigated[ip].server, user: nil, ip: ip) if @integration.value(:alert_mitigation)
     end
 
     @integration.update_columns(state: state)

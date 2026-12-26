@@ -1,31 +1,30 @@
-# Interface d'Elio — direction A « Console »
+# Elio's interface: direction A, "Console"
 
-> Le design system en usage : la page `/design` de l'application (hors production) et `app/helpers/components_helper.rb`. Ce dossier garde les premières maquettes, pour l'historique.
+> The design system in use is the `/design` page of the application (outside production) and `app/helpers/components_helper.rb`. This folder keeps the first mockups, for the record. Their pages are in French.
 
-
-Choisie le 2026-10-31 parmi trois maquettes. Référence pour la refonte de l'interface (phase 3 du plan).
+Chosen on 2026-10-31 among three mockups, as the reference for the redesign of the interface.
 
 ![Direction A](direction-a.png)
 
-## Principes
+## Principles
 
-- **Barre latérale** : logo, recherche ⌘K, navigation (Parc, Trousseau, Activité, Automatisations, Paramètres), groupes de serveurs avec leur nombre, compte en bas.
-- **Parc** : 4 indicateurs (en ligne, à surveiller, critiques, mises à jour de sécurité), filtres sur une ligne (groupes en pastilles, système, état, recherche), tableau dense : état, serveur (nom + `user@hôte`), système, courbe CPU 24 h, jauges mémoire et disque, mises à jour (dont sécurité), ports publics, « à noter ».
-- **Fiche serveur** : fil d'Ariane, en-tête (nom, état, groupe, résumé technique, actions), onglets avec compteurs (Vue d'ensemble, Paquets, Services, Ports, Clés SSH, Historique). Vue d'ensemble : 3 indicateurs (CPU, mémoire, disque), courbe 24 h avec seuil, ports exposés ; colonne de droite « À traiter », Système, Historique.
-- Repris de la direction C : la liste « À traiter » et les règles ufw suggérées à copier dans l'onglet Ports.
-- **Clair et sombre** : jetons de couleur en variables CSS (`input.css`), sombre sélectionné (pas une inversion automatique).
+- **Sidebar**: logo, ⌘K search, navigation, server groups with their size, account at the bottom.
+- **Fleet**: 4 figures (online, to watch, critical, security updates), filters on one line (groups as chips, system, state, search), a dense table: state, server (name and `user@host`), system, 24-hour CPU curve, memory and disk gauges, updates (security ones included), public ports, notes.
+- **Server page**: breadcrumb, header (name, state, group, technical summary, actions), tabs with counts. Overview: 3 figures (CPU, memory, disk), a 24-hour curve with its threshold, exposed ports; on the side, "To handle", System, History.
+- Taken from direction C: the "To handle" list, and the suggested ufw rules to copy.
+- **Light and dark**: colour tokens as CSS variables (`input.css`), the dark theme is designed, not an automatic inversion.
 
-## Règles de visualisation
+## Data display rules
 
-- Une couleur d'état (bon / attention / critique) n'est **jamais seule** : toujours une icône et un libellé.
-- Jauges : piste d'un gris du même ton, remplissage neutre, orange au-dessus du seuil d'attention, rouge au-dessus du seuil critique.
-- Courbes : trait de 2 px, discrètes (gris) dans les listes, colorées seulement dans la fiche ; seuils en pointillés.
-- Texte des valeurs en encre normale, jamais dans la couleur de la série.
+- A state colour (good / warning / critical) is **never alone**: always an icon and a label.
+- Gauges: a grey track of the same tone, a neutral fill, orange above the warning threshold, red above the critical one.
+- Curves: a 2 px line, discreet (grey) in the lists, coloured only on the server page; dashed thresholds.
+- Values are written in the normal text colour, never in the colour of the series.
 
-## Régénérer les maquettes
+## Build the mockups again
 
 ```sh
 cd docs/design/mockups && python3 gen.py
-RBENV_VERSION=3.4.2 bundle exec tailwindcss -i docs/design/mockups/input.css -o docs/design/mockups/out.css
+bundle exec tailwindcss -i docs/design/mockups/input.css -o docs/design/mockups/out.css
 ```
-(`gen.py` génère les 3 directions ; seules les pages A sont conservées ici. `out.css` n'est pas versionné : le générer avant d'ouvrir les pages.)
+(`gen.py` generates the 3 directions; only the pages of A are kept here. `out.css` is not versioned: build it before opening the pages.)

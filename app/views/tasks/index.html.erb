@@ -13,21 +13,30 @@
   <%= render "activities/journal_tabs", current: "runs" %>
 
   <%= render "tasks/workers_warning", workers_running: @workers_running %>
+  <%= render "tasks/now", now: @now if @now.any? %>
 
   <%= filter_bar do %>
   <nav class="task-filters flex flex-wrap gap-2" aria-label="<%= t(".status") %>">
     <% [ [ t(".all"), nil ], [ t(".queued"), "queued" ], [ t(".running"), "running" ], [ t(".done"), "succeeded" ], [ t(".failed"), "failed" ] ].each do |label, filter| %>
-      <%= filter_chip label, tasks_path(status: filter, **@search.to_params), active: @filter == filter, count: (task_filter_count(filter) if filter), data: { filter: filter || "all" } %>
+      <%= filter_chip label, tasks_path(status: filter, kind: @kind, **@search.to_params), active: @filter == filter, count: (task_filter_count(filter) if filter), data: { filter: filter || "all" } %>
     <% end %>
   </nav>
-  <%= render "activities/journal_search", search: @search, url: tasks_path, hidden: { status: @filter } %>
+  <% if @kinds.size > 1 || @kind %>
+    <nav class="task-kinds flex flex-wrap gap-2" aria-label="<%= t(".kind") %>">
+      <%= filter_chip t(".all_kinds"), tasks_path(status: @filter, **@search.to_params), active: @kind.nil?, data: { kind: "all" } %>
+      <% (@kinds | [ @kind ].compact).each do |kind| %>
+        <%= filter_chip t("background_task.kinds.#{kind}"), tasks_path(status: @filter, kind: kind, **@search.to_params), active: @kind == kind, data: { kind: kind } %>
+      <% end %>
+    </nav>
+  <% end %>
+  <%= render "activities/journal_search", search: @search, url: tasks_path, hidden: { status: @filter, kind: @kind } %>
   <% end %>
 
   <%= search_results_frame do %>
   <% if @search.any? %><p class="journal-search-count mb-2 text-xs text-ink-3"><%= t("activities.journal_search.count", count: @pager.total) %></p><% end %>
   <section class="card overflow-x-auto">
     <% if @tasks.any? %>
-      <table id="background-tasks" class="table-dense w-full">
+      <table id="background-tasks" data-controller="table-cards" class="table-dense table-cards w-full">
         <thead>
           <tr><th><%= t(".task") %></th><th><%= t("words.status") %></th><th><%= t("words.progress") %></th><th><%= t(".started") %></th><th><%= t(".started_2") %></th><th><%= t(".duration") %></th></tr>
         </thead>

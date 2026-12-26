@@ -16,6 +16,15 @@ class Ssh::CommandsTest < ActiveSupport::TestCase
     end
   end
 
+  test "every command is described in every language, the English text being the one of the file" do
+    commands = YAML.load_file(Rails.root.join("config/ssh_commands.yml")).flat_map { |role, list| list.map { |name, spec| [ "#{role}.#{name}", spec["description"] ] } }.to_h
+    I18n.available_locales.each do |locale|
+      texts = I18n.t("ssh_commands", locale: locale).flat_map { |role, list| list.map { |name, text| [ "#{role}.#{name}", text ] } }.to_h
+      assert_equal commands.keys.sort, texts.keys.sort, "commands.yml in #{locale}"
+      assert_equal commands, texts if locale == :en
+    end
+  end
+
   test "the variants of a command take the same values" do
     Ssh::Commands.all.each_value do |command|
       placeholders = command.variants.values.map { |template| template.scan(Ssh::Commands::PLACEHOLDER).flatten.sort.uniq }
@@ -42,6 +51,10 @@ class Ssh::CommandsTest < ActiveSupport::TestCase
     default = health.template(%w[rocky rhel centos fedora])
     assert_no_match "apt-get", default
     assert_equal default, health.template
+    assert_equal "debian", health.variant(%w[ubuntu debian])
+    assert_equal "default", health.variant(%w[rocky rhel])
+    assert_equal "default", health.variant
+    assert_equal "inventory", health.role
     assert Ssh::Commands.fetch("inventory.health").distro_specific?
     assert_not Ssh::Commands.fetch("inventory.os").distro_specific?
   end
@@ -84,5 +97,22 @@ class Ssh::CommandsTest < ActiveSupport::TestCase
     Ssh::Commands.fetch("inventory.health").variants.each_value do |template|
       assert_includes template, Inventory::Collectors::Health::EXCLUDED_FILESYSTEMS.map { |type| "-x #{type}" }.join(" ")
     end
+  end
+
+  test "the heavy commands lower their priority first, and run even where they cannot" do
+    heavy = Ssh::Commands.all.values.select(&:low_priority).map(&:key)
+    assert_equal %w[inventory.docker_image_packages inventory.grype_scan inventory.packages inventory.trivy_scan], heavy.sort
+
+    trivy = Ssh::Commands.render("inventory.trivy_scan", image: "nginx:1.27; touch /tmp/x")
+    assert trivy.start_with?("sh -c ")
+    script = Shellwords.split(trivy).last
+    assert_match(/\Arenice .*\nexec trivy image /, script)
+    assert_equal "nginx:1.27; touch /tmp/x", Shellwords.split(script.lines.last).last, "the value stays one word"
+
+    # Without renice nor ionice (an empty PATH), the command still answers.
+    probe = Ssh::Commands::Command.new(key: "x.y", description: "", writes: false, run_as: "user", timeout: 5, shell: false, low_priority: true, variants: { "default" => "/bin/echo @{value}" })
+    output, status = Open3.capture2({ "PATH" => "/nowhere" }, "/bin/sh", "-c", probe.render(value: "it's fine").sub("sh -c", "/bin/sh -c"))
+    assert status.success?
+    assert_equal "it's fine\n", output
   end
 end

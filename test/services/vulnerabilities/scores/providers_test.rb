@@ -25,6 +25,55 @@ class Vulnerabilities::Scores::ProvidersTest < ActiveSupport::TestCase
     end
   end
 
+  test "NVD with an API key: sent with the request, a faster pace, a refused key is an error and not an unknown CVE" do
+    nvd = provider("nvd")
+    assert_equal [ 6500, 200 ], [ nvd.setting("delay_ms"), nvd.setting("max_per_run") ]
+    nvd.update!(api_key: " 11111111-2222-3333-4444-555555555555 ")
+    assert_equal [ 700, 2000 ], [ nvd.setting("delay_ms"), nvd.setting("max_per_run") ]
+
+    sent = nil
+    empty = { vulnerabilities: [] }.to_json
+    stub_method(Integrations::Http, :get, ->(_, headers:, **) { (sent = headers) && empty }) { assert_nil lookup("nvd") }
+    assert_equal "11111111-2222-3333-4444-555555555555", sent["apiKey"]
+    I18n.available_locales.each do |locale|
+      I18n.with_locale(locale) do
+        refused = ->(*, service:, **) { raise Integrations::Error, I18n.t("integrations.http.answered", service: service, code: 404, truncate: "") }
+        stub_method(Integrations::Http, :get, refused) do
+          assert_equal I18n.t("vulnerabilities.scores.nvd.key_refused"), assert_raises(Integrations::Error) { lookup("nvd") }.message
+        end
+      end
+    end
+    assert_not nvd.update(api_key: "short"), "not a key"
+  end
+
+  test "the CVEs that can be fixed, then the most serious ones, are asked first" do
+    server = servers(:web)
+    vulnerable(server, "CVE-2024-0001", severity: "critical", fixed: nil)
+    vulnerable(server, "CVE-2024-0002", severity: "low")
+    vulnerable(server, "CVE-2024-0003", severity: "critical")
+    vulnerable(server, "CVE-2024-0004", severity: "high")
+    vulnerable(server, "GHSA-xxxx", severity: "critical")
+    cves = Vulnerabilities::Scores.fleet_cves
+    assert_equal %w[CVE-2024-0003 CVE-2024-0004 CVE-2024-0002 CVE-2024-0001], cves
+
+    CveScore.store("redhat", [ { cve: "CVE-2024-0003", score: 9 }, { cve: "CVE-2024-0002", score: nil } ])
+    CveScore.update_all(fetched_at: 1.year.ago)
+    assert_equal %w[CVE-2024-0004 CVE-2024-0001 CVE-2024-0003 CVE-2024-0002], CveScore.due("redhat", cves)
+
+    coverage = ScoreProvider.coverage
+    assert_equal [ 1, 2, 4, 2, 25 ], coverage["redhat"].then { [ it.scored, it.asked, it.total, it.never_asked, it.percent ] }
+    assert_equal [ 0, 4 ], coverage["nvd"].then { [ it.scored, it.never_asked ] }
+  end
+
+  test "a CVE unknown to a provider is not an error, whatever the language of the installation" do
+    I18n.available_locales.each do |locale|
+      I18n.with_locale(locale) do
+        unknown = ->(*, service:, **) { raise Integrations::Error, I18n.t("integrations.http.answered", service: service, code: 404, truncate: "") }
+        stub_method(Integrations::Http, :get, unknown) { assert_nil lookup("redhat"), locale }
+      end
+    end
+  end
+
   test "an unexpected error stops its provider only" do
     stub_method(Vulnerabilities::Scores::RedHat, :new, ->(*) { raise NoMethodError, "boom" }) do
       with_score_downloads({}) do
@@ -38,7 +87,8 @@ class Vulnerabilities::Scores::ProvidersTest < ActiveSupport::TestCase
   test "CVE.org: the score of the CNA" do
     with_score_answers("cveawg.mitre.org/api/cve/CVE-2024-6387" => "cveorg-CVE-2024-6387.json") do
       score = lookup("cveorg")
-      assert_equal [ 8.1, "3.1", "high", { "from" => "CNA" } ], [ score.score, score.version, score.severity, score.data ]
+      assert_equal [ 8.1, "3.1", "high", "CNA" ], [ score.score, score.version, score.severity, score.data["from"] ]
+      assert_equal [], score.data.fetch("references", []).reject { |reference| reference["kind"] == "fix" }, "Red Hat errata are not Debian or Ubuntu advisories"
     end
   end
 
@@ -47,6 +97,11 @@ class Vulnerabilities::Scores::ProvidersTest < ActiveSupport::TestCase
       score = lookup("nvd")
       assert_equal [ 8.1, "3.1" ], [ score.score, score.version ]
       assert_match "regression", score.data["description"]
+      references = score.data["references"].to_h { |reference| [ reference["url"], reference["kind"] ] }
+      assert_equal "advisory", references["https://ubuntu.com/security/notices/USN-6859-1"]
+      assert_equal "fix", references["https://github.com/openela-main/openssh/commit/e1f438970e5a337a17070a637c1b9e19697cad09"]
+      assert_nil references["https://access.redhat.com/errata/RHSA-2024:4312"]
+      assert_equal "advisory", score.data["references"].first["kind"], "advisories first"
     end
   end
 
@@ -100,6 +155,26 @@ class Vulnerabilities::Scores::ProvidersTest < ActiveSupport::TestCase
     assert_not CveScore.exists?(cve: "CVE-1999-0001")
   end
 
+  test "EPSS and KEV: a file that has not changed is not downloaded again, unless a CVE was never looked up in it" do
+    { "epss" => "epss.csv.gz", "kev" => "kev.json" }.each do |key, file|
+      sent = []
+      answer = ->(_url, validators: nil, **, &block) { sent << validators; block.call(score_fixture(file).to_s, { "etag" => %("v1") }) }
+      stub_method(Vulnerabilities::Download, :open, answer) { Vulnerabilities::Scores.fetcher(provider(key)).fetch(%w[CVE-2024-6387]) }
+
+      travel 8.days do
+        stub_method(Vulnerabilities::Download, :open, ->(_url, validators: nil, **) { sent << validators; :not_modified }) do
+          Vulnerabilities::Scores.fetcher(provider(key)).fetch(%w[CVE-2024-6387])
+        end
+        score = CveScore.find_by!(provider_key: key, cve: "CVE-2024-6387")
+        assert score.score.positive?, "#{key}: the score stays"
+        assert_in_delta Time.current, score.fetched_at, 1
+        stub_method(Vulnerabilities::Download, :open, answer) { Vulnerabilities::Scores.fetcher(provider(key)).fetch(%w[CVE-2024-6387 CVE-2024-0002]) }
+      end
+      assert_equal [ nil, { "etag" => %("v1") }, nil ], sent, key
+      assert CveScore.exists?(provider_key: key, cve: "CVE-2024-0002")
+    end
+  end
+
   test "custom HTML provider: a regex, or a CSS selector" do
     with_score_answers("cvefind.com/fr/cve/CVE-2024-6387.html" => "custom-page.html") do
       regex = custom_provider("regex" => '"name": "Base Score",\s*"value": "([\d.]+)"')
@@ -135,6 +210,7 @@ class Vulnerabilities::Scores::ProvidersTest < ActiveSupport::TestCase
     assert_not provider.valid?
     assert_equal [ "L'adresse doit commencer par https:// et contenir {cve}", "Délai entre deux requêtes : 200 ms minimum" ], provider.errors.full_messages - provider.errors.full_messages.grep(/Regex/)
     assert_match "Regex invalide", provider.errors.full_messages.grep(/Regex/).sole
+    I18n.with_locale(:en) { assert_includes provider.tap(&:valid?).errors.full_messages, "The address must start with https:// and contain {cve}" }
 
     json = ScoreProvider.new(key: "custom-y", kind: "custom").assign_custom(name: "Y", url_template: "https://y.test/{cve}", format: "json")
     assert_equal [ "Indiquez le chemin JSON de la note (ex. cvss3.cvss3_base_score)" ], json.tap(&:valid?).errors.full_messages

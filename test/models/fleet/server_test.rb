@@ -5,6 +5,42 @@ class ServerTest < ActiveSupport::TestCase
     Server.new({ name: "New", host: "10.0.0.1", username: "deploy" }.merge(attributes))
   end
 
+  test "partial collections are grouped by reason, categories in collection order" do
+    server = servers(:web)
+    server.inventory_snapshots.delete_all
+    { "docker" => "Pas d'accès à Docker", "ports" => "Sans accès root", "packages" => "Pas d'accès à Docker", "os" => nil }.each do |category, message|
+      server.inventory_snapshots.create!(category: category, status: (message ? "partial" : "ok"), message: message, data: {}, collected_at: Time.current, checked_at: Time.current)
+    end
+
+    assert_equal({ "Pas d'accès à Docker" => %w[packages docker], "Sans accès root" => %w[ports] }, server.reload.partial_collections)
+  end
+
+  test "expected ports: checked, squished, and a port added once" do
+    server = servers(:web)
+    assert_not server.update(expected_ports: "8081, http")
+    assert_includes server.errors[:expected_ports].sole, "http"
+
+    assert server.update(expected_ports: "  ")
+    assert_nil server.expected_ports
+    assert server.add_expected_port!(8081, "tcp")
+    assert server.add_expected_port!(51_820, "udp")
+    assert_equal "8081/tcp, 51820/udp", server.reload.expected_ports
+    assert_not server.add_expected_port!(8081, "tcp")
+    assert server.expected_port_list.include?(51_820, "udp")
+  end
+
+  test "expected containers: names only, one list separated by commas" do
+    server = servers(:web)
+    assert server.update(expected_containers: " nginx  shop-db-1,,nginx, worker.1 ")
+    assert_equal "nginx, shop-db-1, worker.1", server.expected_containers
+    assert_equal %w[nginx shop-db-1 worker.1], server.expected_container_names
+
+    assert_not server.update(expected_containers: "nginx, /db, $(id)")
+    assert_includes server.errors[:expected_containers].sole, "/db, $(id)"
+    assert server.update(expected_containers: " ")
+    assert_empty server.reload.expected_container_names
+  end
+
   test "fixtures are valid" do
     assert servers(:web).valid?
     assert servers(:db).valid?
@@ -25,6 +61,23 @@ class ServerTest < ActiveSupport::TestCase
     assert server.errors.of_kind?(:name, :taken)
   end
 
+  test "the same user on the same host and port is refused once, the host case aside" do
+    db = servers(:db)
+    server = build_server(host: db.host.upcase, port: db.port, username: db.username)
+    assert_not server.valid?
+    assert server.errors.of_kind?(:host, :taken)
+    assert_includes server.errors.full_messages, "Hôte est déjà utilisé par un autre serveur avec le même port et le même utilisateur"
+
+    assert build_server(host: db.host, port: db.port, username: "other").valid?
+    assert build_server(host: db.host, port: 2200, username: db.username).valid?
+  end
+
+  test "the database refuses a duplicate address too" do
+    db = servers(:db)
+    duplicate = build_server(host: db.host.upcase, port: db.port, username: db.username)
+    assert_raises(ActiveRecord::RecordNotUnique) { duplicate.save!(validate: false) }
+  end
+
   test "port defaults to 22" do
     assert_equal 22, Server.new.port
   end
@@ -39,7 +92,7 @@ class ServerTest < ActiveSupport::TestCase
   end
 
   test "host accepts IPv4, IPv6 and hostnames" do
-    [ "192.168.1.10", "::1", "2001:db8::1", "example.com", "srv-01.internal.example.com", "localhost" ].each do |host|
+    [ "192.168.1.11", "::1", "2001:db8::1", "example.com", "srv-01.internal.example.com", "localhost" ].each do |host|
       assert build_server(host: host).valid?, "#{host} should be valid"
     end
   end
@@ -110,8 +163,12 @@ class ServerTest < ActiveSupport::TestCase
     assert_equal [ "ssh_access_lost" ], Activity.pluck(:kind)
   end
 
-  test "going down and coming back is logged" do
+  test "going down is logged at the second failure in a row, and coming back once" do
     server = servers(:web) # reachable in the fixtures
+
+    server.record_reachability!(false)
+    assert_empty Activity.all, "one failure is not enough"
+    assert_equal false, server.reload.reachable, "the badge shows the last result"
 
     server.record_reachability!(false)
     server.record_reachability!(false)
@@ -119,11 +176,69 @@ class ServerTest < ActiveSupport::TestCase
     server.record_reachability!(true)
 
     assert_equal %w[server_unreachable server_back_online], Activity.order(:id).pluck(:kind)
-    assert server.reload.reachable
+    server.reload
+    assert server.reachable
+    assert_equal 0, server.ping_failures
+    assert_in_delta Time.current, server.last_reachable_at, 5.seconds
   end
 
-  test "a first check that finds the server down is logged" do
-    servers(:backup).record_reachability!(false)
+  test "a single failure between two successes logs nothing" do
+    server = servers(:web)
+
+    server.record_reachability!(false)
+    server.record_reachability!(true)
+    server.record_reachability!(false)
+
+    assert_empty Activity.all
+    assert_equal 1, server.reload.ping_failures
+  end
+
+  test "a server never seen answering is never declared down nor back" do
+    server = Server.create!(name: "New", host: "10.0.0.99", port: 2299, username: "root")
+
+    3.times { server.record_reachability!(false) }
+    server.update!(port: 22)
+    server.record_reachability!(true)
+
+    assert_empty Activity.all
+  end
+
+  test "a new address starts the reachability over" do
+    server = servers(:db) # declared down in the fixtures
+    server.update!(port: 22)
+
+    assert_equal 0, server.ping_failures
+    assert_nil server.last_reachable_at
+    server.record_reachability!(true)
+    assert_empty Activity.all
+  end
+
+  test "a server declared down comes back" do
+    servers(:db).record_reachability!(true)
+    assert_equal [ "server_back_online" ], Activity.pluck(:kind)
+  end
+
+  test "a port or SSH result is fresh for a few minutes, an SSH failure never" do
+    server = servers(:web)
+    server.assign_attributes(reachable: false, last_checked_at: 4.minutes.ago, ssh_ok: true, ssh_checked_at: 4.minutes.ago)
+    assert server.reachability_fresh?
+    assert server.ssh_fresh?
+
+    server.assign_attributes(last_checked_at: 6.minutes.ago, ssh_checked_at: 6.minutes.ago)
+    assert_not server.reachability_fresh?
+    assert_not server.ssh_fresh?
+
+    server.assign_attributes(reachable: nil, last_checked_at: Time.current, ssh_ok: false, ssh_checked_at: Time.current)
+    assert_not server.reachability_fresh?
+    assert_not server.ssh_fresh?
+  end
+
+  test "a server that answered before is logged down even without a check since" do
+    server = servers(:backup)
+    server.update_columns(last_reachable_at: 1.day.ago)
+
+    2.times { server.record_reachability!(false) }
+
     assert_equal [ "server_unreachable" ], Activity.pluck(:kind)
   end
 

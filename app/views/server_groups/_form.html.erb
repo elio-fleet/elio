@@ -24,9 +24,30 @@
   </fieldset>
 
   <div>
+    <%= f.label :note, class: label_class do %><%= t(".note") %> <span class="font-normal text-ink-3"><%= t(".optional") %></span><% end %>
+    <%= f.text_area :note, rows: 3, maxlength: ServerNote::MAX_LENGTH, placeholder: t(".note_placeholder"), class: "#{input_class} font-mono text-sm" %>
+    <p class="mt-1 text-xs text-ink-3"><%= t(".note_hint") %></p>
+  </div>
+
+  <div>
     <%= f.label :expected_ports, class: label_class do %><%= t(".expected_ports") %> <span class="font-normal text-ink-3"><%= t(".optional") %></span><% end %>
-    <%= f.text_field :expected_ports, placeholder: "22, 80, 443/tcp, 51820/udp", autocomplete: "off", class: "#{input_class} font-mono" %>
+    <div class="mt-1 flex flex-wrap gap-2">
+      <%= f.text_field :expected_ports, placeholder: "22, 80, 443/tcp, 8000-8100", autocomplete: "off", class: "input min-w-0 flex-1 basis-56 font-mono" %>
+      <%= f.select :expected_ports_proto, ServerGroup.expected_ports_proto_options, {}, aria: { label: t(".expected_ports_proto") }, class: "input w-auto" %>
+    </div>
     <p class="mt-1 text-xs text-ink-3"><%= t(".ports_servers_group_may") %></p>
+  </div>
+
+  <fieldset class="group-health-thresholds">
+    <legend class="<%= label_class %>"><%= t(".health_thresholds") %> <span class="font-normal text-ink-3"><%= t(".optional") %></span></legend>
+    <div class="mt-2"><%= render "shared/health_threshold_fields", f: f %></div>
+  </fieldset>
+
+  <div class="max-w-xs">
+    <%= f.label :vulnerability_alert_severity, class: label_class do %><%= t(".vulnerability_alert_severity") %> <span class="font-normal text-ink-3"><%= t(".optional") %></span><% end %>
+    <%= f.select :vulnerability_alert_severity, AppSetting.vulnerability_alert_options,
+          { include_blank: t(".settings_severity", label: AppSetting.vulnerability_alert_options.to_h.key(app_settings.vulnerability_alert_severity)) }, class: input_class %>
+    <p class="mt-1 text-xs text-ink-3"><%= t(".vulnerability_alert_severity_hint") %></p>
   </div>
 
   <% ssh_sources = SshSource.ordered.to_a %>
@@ -45,6 +66,22 @@
       <p class="mt-1 text-xs text-ink-3"><%= t(".ssh_sources_hint") %></p>
     </fieldset>
   <% end %>
+
+  <div>
+    <%= f.label :ufw_ipv6, class: label_class do %><%= t(".ufw_ipv6") %> <span class="font-normal text-ink-3"><%= t(".optional") %></span><% end %>
+    <div class="mt-1 flex flex-wrap gap-2">
+      <%= f.select :ufw_ipv6, [ [ t(".ufw_ipv6_open"), "open" ], [ t(".ufw_ipv6_blocked"), "blocked" ] ],
+            { include_blank: app_settings.ufw_block_ipv6 ? t(".ufw_ipv6_default_blocked") : t(".ufw_ipv6_default_open") }, class: "input w-auto max-w-full" %>
+      <%= f.text_field :ufw_ipv6_ports, placeholder: t(".ufw_ipv6_ports_placeholder"), aria: { label: t(".ufw_ipv6_ports") }, autocomplete: "off", class: "input min-w-0 flex-1 basis-56" %>
+    </div>
+    <p class="mt-1 text-xs text-ink-3"><%= t(".ufw_ipv6_hint") %></p>
+  </div>
+
+  <div>
+    <%= f.label :prompt_instructions, class: label_class do %><%= t(".prompt_instructions") %> <span class="font-normal text-ink-3"><%= t(".optional") %></span><% end %>
+    <%= f.text_area :prompt_instructions, rows: 2, maxlength: AppSetting::PROMPT_INSTRUCTIONS_MAX, placeholder: t(".prompt_instructions_placeholder"), class: "#{input_class} text-sm" %>
+    <p class="mt-1 text-xs text-ink-3"><%= t(".prompt_instructions_hint") %></p>
+  </div>
 
   <fieldset data-controller="check-all">
     <div class="flex items-center justify-between">

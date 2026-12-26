@@ -1,4 +1,4 @@
-# One DNS of the fleet, fed by sources (phase 14): the DNS records of the
+# One DNS of the fleet, fed by sources: the DNS records of the
 # OVHcloud extension (ovh_resources of kind dns_record) and of Technitium
 # (technitium_records) move into dns_records; the manual attachments, by
 # name and common to every source, into dns_links.

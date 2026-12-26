@@ -28,6 +28,17 @@ class Keys::BulkAccessTest < ActiveSupport::TestCase
     assert AccountSnapshot.exists?(server: servers(:web), unix_user: "deploy")
   end
 
+  test "an unexpected error on a server is its own outcome, the others are still told" do
+    granter = ->(server, *, **) { server.name == "Web" ? raise(ActiveRecord::ConnectionTimeoutError, "pool") : grant_result(:added) }
+    results = stub_method(Keys::AccessGrant, :call, granter) { Keys::BulkAccess.grant([ public_keys(:alice) ], [ servers(:backup), servers(:web) ]) }
+    assert_equal [ "ajoutée", "erreur interne (ActiveRecord::ConnectionTimeoutError)" ], results.map(&:message)
+    assert_equal [ false, true ], results.map(&:error?)
+  end
+
+  test "the database pool holds a connection for every server handled at the same time" do
+    assert_operator ActiveRecord::Base.connection_pool.size, :>, AppSetting::MAX_PARALLEL_SERVERS + ENV.fetch("RAILS_MAX_THREADS", 5).to_i
+  end
+
   test "a failed grant is an error and does not refresh the snapshot" do
     results = stub_method(Keys::AccessGrant, :call, grant_result(:error)) do
       Keys::BulkAccess.grant([ public_keys(:alice) ], [ servers(:web) ])
@@ -36,6 +47,27 @@ class Keys::BulkAccessTest < ActiveSupport::TestCase
     assert results.first.error?
     assert_equal "Connexion impossible — timeout", results.first.message
     assert_empty @reads
+  end
+
+  test "revokes the key from every known account, in the servers' order, and forgets it where it is gone" do
+    alice = public_keys(:alice)
+    [ [ servers(:web), "deploy" ], [ servers(:web), "www-app" ], [ servers(:backup), "root" ] ].each do |server, user|
+      AccountSnapshot.record!(server, AuthorizedKeysAccount.new(server, user), AuthorizedKey.parse(alice.content))
+    end
+    calls = []
+    remover = lambda do |server, _blob, account:, **|
+      calls << [ server.name, account.unix_user ]
+      status = account.unix_user == "www-app" ? :absent : :removed
+      Keys::AuthorizedKeyRemoval::Result.new(status: status, error_title: nil, error_details: nil)
+    end
+
+    results = stub_method(Keys::AuthorizedKeyRemoval, :call, remover) { Keys::BulkAccess.revoke(alice) }
+
+    assert_equal [ [ "Backup", "root", "retirée" ], [ "Web", "deploy", "retirée" ], [ "Web", "www-app", "déjà absente" ] ],
+                 results.map { |result| [ result.server.name, result.unix_user, result.message ] }
+    assert_equal [ [ "Backup", "root" ], [ "Web", "deploy" ], [ "Web", "www-app" ] ], calls.sort
+    assert_empty AccountSnapshot.with_fingerprint(alice.fingerprint)
+    assert_empty Keys::BulkAccess.revoke(alice)
   end
 
   test "works on several servers at once and keeps the servers' order" do

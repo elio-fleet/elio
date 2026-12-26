@@ -2,6 +2,38 @@ require "test_helper"
 
 class UserTest < ActiveSupport::TestCase
   include ActionMailer::TestHelper
+  test "the fleet columns hidden by the user: known columns only, kept in the preferences" do
+    user = users(:viewer)
+    assert user.fleet_column?(:load)
+
+    user.hide_fleet_columns!([ "load", :notes, "password" ])
+
+    assert_equal %w[load notes], user.reload.hidden_fleet_columns
+    assert_not user.fleet_column?(:load)
+    assert user.fleet_column?("disk")
+    user.update_column(:preferences, { "hidden_fleet_columns" => "load" })
+    assert_equal %w[load], user.reload.hidden_fleet_columns, "a damaged value does not break the list"
+  end
+
+  test "the default account of my key: a valid unix user, preselected only where Elio read it" do
+    user = users(:operator)
+    assert_nil user.default_key_account
+    assert_equal "deploy", user.key_account_on(servers(:web), %w[deploy root])
+
+    user.update!(default_key_account: " root ")
+    assert_equal "root", user.reload.default_key_account
+    assert_equal "root", user.key_account_on(servers(:web), %w[deploy root])
+    assert_equal "deploy", user.key_account_on(servers(:web), %w[deploy]), "not read on this server: Elio's account"
+
+    user.default_key_account = "bad name;"
+    assert_not user.valid?
+    assert user.errors.added?(:default_key_account, :invalid)
+
+    user.default_key_account = ""
+    assert user.save
+    assert_not user.reload.preferences.key?("default_key_account")
+  end
+
   test "is valid with an email and a password" do
     user = User.new(email: "valid@example.com", password: "password1234")
     assert user.valid?
@@ -88,6 +120,38 @@ class UserTest < ActiveSupport::TestCase
     other.deactivate!
 
     assert_not users(:one).update(role: :viewer)
+  end
+
+  test "a requested password change needs a different password, and ends once it is chosen" do
+    user = users(:viewer)
+    user.require_password_change!
+    assert user.reload.password_change_required?
+
+    assert_not user.update(password: "password1234", password_confirmation: "password1234")
+    assert_includes user.errors.details[:password], { error: :same_as_before }
+    user.reload
+
+    user.update!(password: "new-password-5678", password_confirmation: "new-password-5678")
+    assert_not user.reload.password_change_required?
+    assert user.valid_password?("new-password-5678")
+  end
+
+  test "a password reset by email also ends a requested password change" do
+    user = users(:viewer)
+    user.require_password_change!
+
+    user.reset_password("new-password-5678", "new-password-5678")
+
+    assert_not user.reload.password_change_required?
+  end
+
+  test "other changes keep the requested password change" do
+    user = users(:viewer)
+    user.require_password_change!
+
+    user.update!(locale: "en")
+
+    assert user.reload.password_change_required?
   end
 
   test "locking logs an activity and sends no email" do

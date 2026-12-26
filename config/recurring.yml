@@ -13,12 +13,15 @@ shared: &shared
   expire_temporary_accesses:
     class: ExpireTemporaryAccessesJob
     schedule: every minute
+  remind_expiring_public_keys:
+    class: RemindExpiringPublicKeysJob
+    schedule: every hour at minute 7
   run_due_automations:
     class: RunDueAutomationsJob
     schedule: every minute
   notification_digests:
     class: NotificationDigestJob
-    schedule: every day at 8am
+    schedule: every hour at minute 0
   purge_health_samples:
     class: Inventory::PurgeHealthSamplesJob
     schedule: every day at 4am
@@ -28,9 +31,15 @@ shared: &shared
   purge_background_tasks:
     class: PurgeBackgroundTasksJob
     schedule: every day at 4:15am
+  purge_invitations:
+    class: PurgeInvitationsJob
+    schedule: every day at 4:20am
+  record_vulnerability_count:
+    class: RecordVulnerabilityCountJob
+    schedule: every hour at minute 50
   sweep_stale_tasks:
     class: SweepStaleTasksJob
-    schedule: every 15 minutes
+    schedule: every 5 minutes
   deliver_due_notification_batches:
     class: DeliverDueNotificationBatchesJob
     schedule: every 5 minutes

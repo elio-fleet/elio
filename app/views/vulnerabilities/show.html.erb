@@ -5,7 +5,8 @@
   <article class="vulnerability-detail max-w-5xl space-y-5" data-cve="<%= @cve %>">
     <header class="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
       <div class="min-w-0 flex-1">
-        <h2 class="font-mono text-lg font-semibold"><%= @cve %></h2>
+        <%# The title of the page; in the dialog of a list, that of the dialog. %>
+        <%= content_tag turbo_frame_request? ? :h2 : :h1, @cve, class: "font-mono text-lg font-semibold" %>
         <% severity = (@server_rows.first || @rows.first)&.severity || "unknown" %>
         <div class="mt-1 flex flex-wrap items-center gap-2">
           <%= severity_badge(severity) %>
@@ -15,7 +16,7 @@
           <% if @rating&.exploited %><%= status_badge :crit, t(".exploited", date: (t(".exploited_since", date: l(@rating.exploited_since, format: :long)) if @rating.exploited_since)), class: "detail-exploited" %><% end %>
         </div>
       </div>
-      <div class="shrink-0 rounded-xl border border-line bg-surface px-4 py-3 text-right">
+      <div class="w-full rounded-xl border border-line bg-surface px-4 py-3 sm:w-auto sm:max-w-xs sm:shrink-0 sm:text-right">
         <% if @rating&.score %>
           <p class="detail-score"><%= score_pill(@rating.score, size: :large) %><span class="ml-1 text-sm text-ink-3">/ 10</span></p>
           <p class="text-xs text-ink-3"><%= t(".average_html", t: (t("count.providers", count: @rating.scores_count))) %></p>
@@ -25,6 +26,7 @@
         <% if @rating&.epss %>
           <p class="detail-epss mt-1 text-xs text-ink-2">EPSS <strong><%= epss_percentage(@rating.epss) %></strong>
             <span class="text-ink-3"><%= t(".risk_exploitation_within_30_html", epss_percentage: (epss_percentage(@rating.epss_percentile))) %></span></p>
+          <p class="detail-epss-help mt-1 max-w-prose text-xs text-ink-3"><%= t(".epss_explained") %></p>
         <% end %>
       </div>
     </header>
@@ -42,9 +44,11 @@
                 <span class="font-medium <%= "text-ink-3" unless provider.enabled? %>"><%= provider.name %><% unless provider.enabled? %> <%= t(".turned_off") %><% end %></span>
                 <% if score&.score %>
                   <% if score.version %><span class="text-xs text-ink-3">CVSS <%= score.version %></span><% end %>
-                  <% if score.severity %><span class="text-xs text-ink-3"><%= score.severity %></span><% end %>
+                  <% if score.severity %><span class="text-xs text-ink-3"><%= score.severity.downcase.in?(Vulnerability::SEVERITIES.keys) ? Vulnerability.severity_label(score.severity.downcase).downcase : score.severity.downcase %></span><% end %>
                 <% elsif score %>
                   <span class="text-xs text-ink-3"><%= t(".score_provider_asked_again_html", _: (relative_time_tag score.fetched_at + CveScore::REFRESH_MISSING)) %></span>
+                <% elsif @scores_pending && provider.enabled? %>
+                  <span class="provider-pending provider-asking text-xs text-ink-3"><%= t(".asking_now") %></span>
                 <% else %>
                   <span class="provider-pending text-xs text-ink-3"><%= t(".not_asked_yet_next") %></span>
                 <% end %>
@@ -59,11 +63,21 @@
           </li>
         <% end %>
       </ul>
+      <%# Reloads the frame while the missing scores are being asked (Vulnerabilities::Scores::OnDemand). %>
+      <% if @scores_pending %><div data-controller="auto-refresh" data-auto-refresh-interval-value="3000" hidden></div><% end %>
     </section>
+
+    <% if Vulnerability.temporary?(@cve) %>
+      <p class="detail-temporary text-xs text-ink-2"><%= t(".temporary") %></p>
+    <% end %>
 
     <% if @server_rows.any? %>
       <section class="detail-on-server">
-        <h3 class="text-xs font-semibold tracking-wide text-ink-3 uppercase"><%= t(".text_html", server_name: @server.name) %></h3>
+        <div class="flex items-center justify-between gap-3">
+          <h3 class="text-xs font-semibold tracking-wide text-ink-3 uppercase"><%= t(".text_html", server_name: @server.name) %></h3>
+          <% if can?(:operate) && !@muted.key?(@server.id) %><%= render "muted_problems/menu", server: @server, reference: { cve: @cve } %><% end %>
+        </div>
+        <% if (muted = @muted[@server.id]) %><ul class="mt-2 rounded-lg border border-line"><%= render "muted_problems/muted_problem", muted_problem: muted %></ul><% end %>
         <table class="table-dense mt-2">
           <thead><tr><th><%= t(".source_package") %></th><th><%= t(".installed_packages") %></th><th><%= t(".installed") %></th><th><%= t(".fixed") %></th></tr></thead>
           <tbody>
@@ -72,7 +86,7 @@
                 <td class="font-mono text-xs"><%= row.source_package %><% if row.image %><span class="block font-sans text-[11px] text-ink-3">image <%= row.image %></span><% end %></td>
                 <td class="font-mono text-xs"><%= row.packages.join(", ") %></td>
                 <td class="font-mono text-xs"><%= row.installed_version %></td>
-                <td class="font-mono text-xs"><%= row.fixed_version ? tag.span(row.fixed_version, class: "text-good-ink") : tag.span(t("words.no_fix"), class: "font-sans text-ink-3") %></td>
+                <td class="font-mono text-xs"><%= row.fixed_version ? tag.span(row.fixed_version, class: "text-good-ink") : distro_status_badge(row.distro_status) || tag.span(t("words.no_fix"), class: "font-sans text-ink-3") %></td>
               </tr>
             <% end %>
           </tbody>
@@ -99,26 +113,63 @@
           <li class="flex flex-wrap items-baseline gap-x-2">
             <%= link_to server.name, server_path(server, tab: "vulnerabilities"), data: { turbo_frame: "_top" }, class: "font-medium hover:text-accent hover:underline" %>
             <span class="text-xs text-ink-3"><%= rows.map { |row| [ row.image ? "image #{row.image}" : t(".system"), row.installed_version ].join(" ") }.uniq.join(" · ") %></span>
-            <% if rows.any?(&:fixable?) %><%= status_badge :good, t("words.fixable") %><% end %>
+            <% if rows.any?(&:fixable?) %><%= status_badge :good, t("words.fixable") %><% else %><%= distro_status_badge(rows.filter_map(&:distro_status).first) %><% end %>
+            <% if @muted.key?(server.id) %><%= status_badge :neutral, t("muted_problems.muted_problem.badge"), class: "muted-badge" %><% end %>
           </li>
         <% end %>
       </ul>
     </section>
 
+    <% if @match_sources.any? %>
+      <section class="detail-match">
+        <h3 class="text-xs font-semibold tracking-wide text-ink-3 uppercase"><%= t(".matched_by") %></h3>
+        <ul class="mt-1 space-y-0.5 text-xs text-ink-2">
+          <% @match_sources.each do |source, rows| %>
+            <li class="match-source" data-source="<%= source || "unknown" %>">
+              <strong class="font-medium text-ink"><%= Vulnerability.match_source_label(source) || t(".unknown_match") %></strong> ·
+              <%= safe_join([ (t(".match_servers", count: rows.reject(&:image).map(&:server_id).uniq.size) if rows.any? { |row| !row.image }),
+                              (t(".match_images", count: rows.filter_map(&:image).uniq.size) if rows.any?(&:image)) ].compact, ", ") %>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+
     <% if @feed_entries.any? %>
       <section>
         <h3 class="text-xs font-semibold tracking-wide text-ink-3 uppercase"><%= t(".fixes_release") %></h3>
         <p class="mt-1 text-xs text-ink-2">
-          <%= safe_join(@feed_entries.map { |entry| "#{t("words.label_value", label: "#{entry.source == "ubuntu" ? "Ubuntu" : "Debian"} #{entry.release}", value: entry.fixed_version || t("words.no_fix"))} (#{Vulnerability.severity_label(entry.severity).downcase})" }, " · ") %>
+          <%= safe_join(@feed_entries.map { |entry| "#{t("words.label_value", label: "#{entry.source == "ubuntu" ? "Ubuntu" : "Debian"} #{entry.release}", value: entry.fixed_version || t("words.no_fix"))} (#{[ Vulnerability.severity_label(entry.severity).downcase, (Vulnerability.distro_status_label(entry.distro_status, :inline) if !entry.fixed_version && entry.distro_status) ].compact.join(", ")})" }, " · ") %>
         </p>
+      </section>
+    <% end %>
+
+    <% if @references.any? %>
+      <section class="detail-references">
+        <h3 class="text-xs font-semibold tracking-wide text-ink-3 uppercase"><%= t(".references") %></h3>
+        <dl class="mt-2 space-y-1.5 text-sm">
+          <% @references.group_by { |reference| reference["kind"] }.each do |kind, references| %>
+            <div class="flex flex-wrap gap-x-3 gap-y-1" data-kind="<%= kind %>">
+              <dt class="w-28 shrink-0 text-xs text-ink-3"><%= t(".reference_kinds.#{kind}") %></dt>
+              <dd class="flex min-w-0 flex-1 flex-wrap gap-x-3 gap-y-1">
+                <% references.first(10).each do |reference| %>
+                  <%= link_to Vulnerabilities::References.label(reference["url"]), reference["url"], target: "_blank", rel: "noopener noreferrer", title: reference["url"],
+                              class: "break-all text-xs text-accent hover:underline #{"font-mono" if kind == "advisory"}" %>
+                <% end %>
+              </dd>
+            </div>
+          <% end %>
+        </dl>
       </section>
     <% end %>
 
     <footer class="flex flex-wrap gap-3 border-t border-line pt-3 text-xs">
       <%= link_to "Debian Security Tracker", Vulnerability.url(@cve, "debian"), target: "_blank", rel: "noopener", class: "text-accent hover:underline" %>
-      <%= link_to "Ubuntu", Vulnerability.url(@cve, "ubuntu"), target: "_blank", rel: "noopener", class: "text-accent hover:underline" %>
-      <%= link_to "NVD", "https://nvd.nist.gov/vuln/detail/#{@cve}", target: "_blank", rel: "noopener", class: "text-accent hover:underline" %>
-      <%= link_to "CVE.org", "https://www.cve.org/CVERecord?id=#{@cve}", target: "_blank", rel: "noopener", class: "text-accent hover:underline" %>
+      <% unless Vulnerability.temporary?(@cve) %>
+        <%= link_to "Ubuntu", Vulnerability.url(@cve, "ubuntu"), target: "_blank", rel: "noopener", class: "text-accent hover:underline" %>
+        <%= link_to "NVD", "https://nvd.nist.gov/vuln/detail/#{@cve}", target: "_blank", rel: "noopener", class: "text-accent hover:underline" %>
+        <%= link_to "CVE.org", "https://www.cve.org/CVERecord?id=#{@cve}", target: "_blank", rel: "noopener", class: "text-accent hover:underline" %>
+      <% end %>
       <%= link_to t(".vulnerability_page"), vulnerability_path(@cve), data: { turbo_frame: "_top" }, class: "ml-auto text-ink-3 hover:underline" %>
     </footer>
   </article>

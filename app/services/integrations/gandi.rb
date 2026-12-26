@@ -13,12 +13,14 @@ class Integrations::Gandi < Integrations::Base
       alerts = I18n.t("integrations.sections.alerts")
       [
         Integrations::Field.new(key: :api_token, label: I18n.t("integrations.gandi.api_token"), secret: true, required: true, hint: I18n.t("integrations.gandi.api_token_hint")),
+        Integrations::Field.new(key: :token_expires_on, label: I18n.t("integrations.gandi.token_expires_on"), type: :date, hint: I18n.t("integrations.gandi.token_expires_on_hint")),
         Integrations::Field.new(key: :organization, label: I18n.t("integrations.gandi.organization"), placeholder: "0b1b5c4e-…", hint: I18n.t("integrations.gandi.organization_hint")),
         Integrations::Field.new(key: :domains, label: I18n.t("integrations.gandi.domains"), type: :list, default: [], placeholder: "example.com, example.fr",
                                 hint: I18n.t("integrations.gandi.domains_hint")),
         Integrations::Field.new(key: :alert_expiring, label: I18n.t("integrations.gandi.alert_expiring"), type: :boolean, default: false, section: alerts),
         Integrations::Field.new(key: :expiring_days, label: I18n.t("integrations.gandi.expiring_days"), type: :number, default: 30, section: alerts),
-        Integrations::Field.new(key: :expiring_ignore_auto_renew, label: I18n.t("integrations.gandi.expiring_ignore_auto_renew"), type: :boolean, default: true, section: alerts)
+        Integrations::Field.new(key: :expiring_ignore_auto_renew, label: I18n.t("integrations.gandi.expiring_ignore_auto_renew"), type: :boolean, default: true, section: alerts),
+        Integrations::Field.new(key: :alert_autorenew_off, label: I18n.t("integrations.gandi.alert_autorenew_off"), type: :boolean, default: false, section: alerts)
       ]
     end
 
@@ -35,6 +37,19 @@ class Integrations::Gandi < Integrations::Base
     end
 
     def sync(integration) = Integrations::Gandi::Sync.new(integration, client(integration)).call
+
+    # The API does not tell it: the date typed in the settings.
+    def credential_expires_at(integration) = integration.value(:token_expires_on).presence&.then { |date| Time.zone.parse(date) }
+
+    # The page of a domain in the Gandi admin (that of the list without its organization).
+    def admin_url(domain)
+      organization = domain["organization"].to_s
+      return "https://admin.gandi.net/domain" unless organization.match?(/\A[0-9a-f-]{36}\z/i)
+
+      "https://admin.gandi.net/domain/#{organization}/#{ERB::Util.url_encode(domain["fqdn"])}/overview"
+    end
+
+    def purge(_integration) = Dns::Store.forget(Integrations::Gandi::Sync::SOURCE)
 
     # Its records are in the DNS of the fleet (DNS page and tab, see Dns).
     def dns_source?(_integration) = true

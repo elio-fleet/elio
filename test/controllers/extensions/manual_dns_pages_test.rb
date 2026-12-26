@@ -30,4 +30,34 @@ class ManualDnsPagesTest < ActionDispatch::IntegrationTest
     assert_select "tr.dns-record", 1
     assert_select "tr.dns-record .dns-source", "Bureau"
   end
+
+  test "records one by one: added, changed, deleted, exported; the DNS page follows" do
+    sign_in users(:one)
+    connection = @integration.connections.create!(name: "Bureau", settings: { "records" => "nas.office.lan,A,10.0.0.5\n" })
+    connection.sync!
+
+    get settings_manual_dns_records_path(connection)
+    assert_select "tr.manual-dns-record", 1
+    post settings_manual_dns_records_path(connection), params: { record: { name: "print.office.lan", type: "A", value: "10.0.0.6", ttl: "60", zone: "" } }
+    assert_redirected_to settings_manual_dns_records_path(connection)
+    assert_equal %w[nas.office.lan print.office.lan], DnsRecord.order(:name).pluck(:name)
+
+    record = Dns::CsvEdit.new(connection.reload.value(:records)).records.first
+    get edit_settings_manual_dns_record_path(connection, record)
+    assert_select "input[name='record[value]'][value='10.0.0.5']"
+    patch settings_manual_dns_record_path(connection, record), params: { record: { name: "nas.office.lan", type: "A", value: "nope", ttl: "", zone: "" } }
+    assert_response :unprocessable_entity
+    assert_select ".record-error"
+    patch settings_manual_dns_record_path(connection, record), params: { record: { name: "nas.office.lan", type: "A", value: "10.0.0.9", ttl: "", zone: "" } }
+    assert_equal "10.0.0.9", DnsRecord.find_by!(name: "nas.office.lan").value
+
+    delete settings_manual_dns_record_path(connection, record)
+    assert_equal "La source a changé entre-temps : choisissez de nouveau l'enregistrement.", flash[:alert]
+
+    get settings_manual_dns_records_path(connection, format: :csv)
+    assert_equal "name,type,value,ttl,zone\nnas.office.lan,A,10.0.0.9,,office.lan\nprint.office.lan,A,10.0.0.6,60,office.lan\n", response.body
+
+    2.times { delete settings_manual_dns_record_path(connection, Dns::CsvEdit.new(connection.reload.value(:records)).records.first) }
+    assert_equal [ "print.office.lan" ], DnsRecord.pluck(:name), "the last record stays"
+  end
 end

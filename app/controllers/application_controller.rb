@@ -10,6 +10,9 @@ class ApplicationController < ActionController::Base
   # Not in Devise controllers: during the sign in, current_user would
   # authenticate (and store) the user from the form before the 2FA step.
   before_action :set_current_user, unless: :devise_controller?
+  # A new password asked by an admin comes first, then a mandatory 2FA setup
+  # (each page skips its own redirect, so they never loop).
+  before_action :redirect_to_password_change, unless: :devise_controller?
   before_action :require_two_factor_setup, unless: :devise_controller?
   include Authorization
   include Throttled
@@ -41,16 +44,24 @@ class ApplicationController < ActionController::Base
     Current.user = current_user
   end
 
-  # Admins and operators must enable 2FA first when the settings require it.
+  # Admins and operators must enable 2FA first when the settings require it:
+  # straight to the setup page, which says why.
   def require_two_factor_setup
     return unless current_user&.two_factor_required?
 
-    redirect_to main_app.account_path, alert: t("flash.two_factor.mandatory")
+    redirect_to main_app.new_two_factor_path
+  end
+
+  # An admin asked for a new password: My account until it is chosen.
+  def redirect_to_password_change
+    return unless current_user&.password_change_required?
+
+    redirect_to main_app.account_path(anchor: "password")
   end
 
   # Until the first admin exists, every page leads to the setup page. Once
   # there is a user there always will be (accounts are deactivated, never
-  # deleted), so the check stops querying the database (AUDIT.md D13).
+  # deleted), so the check stops querying the database.
   def require_setup
     return if ApplicationController.setup_done
 

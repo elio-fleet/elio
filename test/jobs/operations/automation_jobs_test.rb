@@ -25,10 +25,26 @@ class AutomationJobsTest < ActiveJob::TestCase
     task.reload
     assert_equal "partial", task.status
     assert_match "serveurs scannés", task.result
+    assert_match "servers scanned", I18n.with_locale(:en) { task.result }, "written in the reader's language"
+    assert_match "serveurs scannés", task[:result], "plain text kept for the search"
     assert_equal Server.count, task.items.count
     failed = task.items.find_by!(server_name: "Database")
     assert_equal [ "failed", "Clé refusée" ], [ failed.status, failed.message ]
     assert task.started_at && task.finished_at
+  end
+
+  test "a job run again (Elio restarted in the middle) follows the same items, without the servers gone meanwhile" do
+    automation = Automation.all_kinds.find { |candidate| candidate.kind == "keys_scan" }
+    task = automation.enqueue!(user: users(:one))
+    task.start!
+    task.add_items!(Server.all.to_a)
+    task.items.find_by!(server_name: "Web").finish!(:succeeded)
+    task.items.find_by!(server_name: "Database").start!
+    task.items.find_by!(server_name: "Backup").update_columns(server_id: nil)
+
+    stub_method(Keys::ServerScan, :call, Keys::ServerScan::Result.new(error_title: nil)) { RunAutomationJob.perform_now(automation, task) }
+    assert_equal Server.count, task.reload.items.count
+    assert_equal [ "succeeded", %w[succeeded] ], [ task.status, task.items.map(&:status).uniq ]
   end
 
   test "RunAutomationJob marks its task failed when the run crashes" do
@@ -59,6 +75,15 @@ class AutomationJobsTest < ActiveJob::TestCase
     end
   end
 
+  test "an error in one check of the tick does not stop the automations" do
+    Automation.all_kinds.each { |automation| automation.update!(enabled: automation.kind == "keys_scan") }
+    boom = ->(*) { raise "boom" }
+    stub_method(MutedProblem, :expire!, boom) do
+      stub_method(Inventory::HealthStatus, :refresh_outdated!, boom) { RunDueAutomationsJob.perform_now }
+    end
+    assert_enqueued_jobs 1, only: RunAutomationJob
+  end
+
   test "RunDueAutomationsJob ignores disabled automations" do
     Automation.all_kinds.each { |automation| automation.update!(enabled: false) }
 
@@ -67,13 +92,32 @@ class AutomationJobsTest < ActiveJob::TestCase
     assert_no_enqueued_jobs only: RunAutomationJob
   end
 
-  test "on a new installation, the first tick creates the automations and starts the health check, the vulnerability feeds and the image checks" do
+  test "RunDueAutomationsJob reports a vulnerability feed left out of date, even with its automation off" do
+    Automation.all_kinds.each { |automation| automation.update!(enabled: false) }
+    servers(:web).inventory_snapshots.create!(category: "os", status: "ok", collected_at: Time.current, checked_at: Time.current,
+                                              data: { "id" => "debian", "codename" => "bookworm" })
+    VulnerabilityFeed.for("debian").update!(refreshed_at: 5.days.ago, releases: %w[bookworm])
+
+    RunDueAutomationsJob.perform_now
+
+    assert_equal "Base de vulnérabilités Debian Security Tracker non mise à jour depuis 5 jours", Activity.of_kind(:vulnerability_feed_failed).sole.summary
+  end
+
+  test "RunDueAutomationsJob announces the end of support of a system" do
+    travel_to Time.zone.local(2026, 12, 26, 12)
+    servers(:web).update_columns(os_id: "ubuntu", os_version: "22.04", os_name: "Ubuntu 22.04.5 LTS")
+    RunDueAutomationsJob.perform_now
+    assert Activity.of_kind(:os_support_ending).one?
+  end
+
+  test "on a new installation, the first tick creates the automations and starts every collection" do
     RunDueAutomationsJob.perform_now
 
     assert_equal 15, Automation.count
     assert_enqueued_with(job: RunAutomationJob, args: [ Automation.find_by!(kind: "health_check"), nil ])
-    assert_enqueued_jobs 4, only: RunAutomationJob
-    assert_equal [ "Mise à jour des vulnérabilités", "Notes de gravité des CVE", "Mises à jour des images Docker" ], BackgroundTask.order(:id).pluck(:label), "the quiet health check is not listed in the tasks"
+    assert_enqueued_jobs 10, only: RunAutomationJob
+    assert_includes BackgroundTask.pluck(:label), "Inventaire des paquets"
+    assert_not_includes BackgroundTask.pluck(:label), "Suivi de la santé", "the quiet health check is not listed in the tasks"
   end
 
   test "due automations are checked every minute in development and production" do

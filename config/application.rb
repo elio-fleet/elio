@@ -13,6 +13,8 @@ require "rails/test_unit/railtie"
 require_relative "../lib/elio/secrets"
 require_relative "../lib/elio/version"
 require_relative "../lib/elio/locales"
+require_relative "../lib/elio/env"
+require_relative "../lib/elio/mail"
 
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
@@ -22,6 +24,9 @@ module Elio
   class Application < Rails::Application
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
+
+    # The pages ask what changed (LiveController); off in tests, except where it is tested.
+    config.x.live_updates = !Rails.env.test?
 
     # Please, add to the `ignore` list any other `lib` subdirectories that do
     # not contain `.rb` files, or that should not be reloaded or eager loaded.

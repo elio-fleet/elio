@@ -1,4 +1,4 @@
-<%# Network of the server: its interfaces and addresses (Inventory::Collectors::Network), plus the addresses added by hand. %>
+<%# Network of the server: its interfaces (MAC, state) and addresses, gateways, DNS servers and routes (Inventory::Collectors::Network), plus the addresses added by hand. %>
 <% snapshot = server.inventory("network") %>
 <% data = snapshot&.data || {} %>
 <section id="server-network" class="card">
@@ -6,12 +6,14 @@
     <h2 class="flex items-center gap-2 font-semibold"><%= icon :globe, class: "h-4 w-4 text-ink-3" %> <%= t(".network") %></h2>
     <div class="flex items-center gap-2 text-xs text-ink-3">
       <%= inventory_status_badge(snapshot) %>
-      <% if snapshot&.collected_at %><%= t(".read_html", collected_at: (relative_time_tag snapshot.collected_at)) %><% end %>
+      <% if snapshot&.collected_at %><%= t(".read_html", collected_at: (data_age snapshot.collected_at)) %><% end %>
     </div>
   </div>
 
   <% interfaces = Array(data["interfaces"]).select { |interface| interface["addresses"].present? } %>
   <% if snapshot&.collected? && interfaces.any? %>
+    <% shared = server.servers_sharing_addresses %>
+    <% dns_names = Dns.enabled? ? DnsRecord.names_by_address(server.ip_addresses) : {} %>
     <table class="table-dense">
       <thead><tr><th class="pl-4"><%= t("words.interface") %></th><th><%= t("words.address") %></th><th class="w-px pr-4 text-right"><%= t(".scope") %></th></tr></thead>
       <tbody>
@@ -27,12 +29,26 @@
                   <% else %>
                     <span class="interface-kind ml-1 text-xs text-ink-3"><%= network_kind_label(interface["kind"]) %></span>
                   <% end %>
-                  <% unless interface["up"] %><%= status_badge :neutral, t(".off"), class: "ml-1" %><% end %>
+                  <% if !interface["up"] %>
+                    <%= status_badge :neutral, t(".off"), class: "ml-1" %>
+                  <% elsif interface["state"] == "DOWN" %>
+                    <%= status_badge :warn, t(".no_link"), class: "interface-no-link ml-1", title: t(".no_link_hint") %>
+                  <% end %>
+                  <% if Inventory::Collectors::Network.mac(interface["mac"]) %>
+                    <span class="interface-mac block font-mono text-[11px] text-ink-3" title="<%= t(".mac") %>"><%= interface["mac"] %></span>
+                  <% end %>
                 <% end %>
               </td>
               <td class="font-mono text-xs break-all">
                 <%= address["address"] %><span class="text-ink-3">/<%= address["prefix"] %></span>
                 <% if address["temporary"] %><span class="ml-1 font-sans text-ink-3"><%= t("words.temporary") %></span><% end %>
+                <% if (names = dns_names[address["address"]]) %>
+                  <%= link_to names.size > 1 ? t(".dns_names", name: names.first, count: names.size - 1) : names.first, dns_records_path(q: address["address"]),
+                        class: "address-dns block text-accent hover:underline", title: names.join(", ") %>
+                <% end %>
+                <% if (others = shared[address["address"]]) %>
+                  <span class="address-shared block font-sans text-ink-3" title="<%= t(".also_on_hint") %>"><%= t(".also_on") %> <%= safe_join(others.map { |other| link_to(other.name, server_path(other), class: "text-accent hover:underline") }, ", ") %></span>
+                <% end %>
               </td>
               <td class="pr-4 text-right"><%= address_scope_icon(address["scope"]) %></td>
             </tr>
@@ -40,6 +56,32 @@
         <% end %>
       </tbody>
     </table>
+    <% routes = Array(data["routes"]) %>
+    <% gateways = routes.select { |route| route["destination"] == "default" && route["gateway"] } %>
+    <% if gateways.any? || data["dns"].present? %>
+      <%= fact_list [ [ t(".gateway", count: gateways.size), (safe_join(gateways.map { |route| tag.span(class: "gateway font-mono text-xs") { safe_join([ route["gateway"], tag.span(" (#{route["interface"]})", class: "text-ink-3") ]) } }, ", ") if gateways.any?) ],
+                      [ t(".dns", count: Array(data["dns"]).size), (tag.span(data["dns"].join(", "), class: "dns-servers font-mono text-xs") if data["dns"].present?) ] ],
+                    class: "network-details border-t border-line" %>
+    <% end %>
+    <% if routes.any? %>
+      <details class="network-routes border-t border-line">
+        <summary class="cursor-pointer px-4 py-2 text-xs font-medium text-accent hover:underline"><%= t(".routes", count: routes.size) %></summary>
+        <div class="overflow-x-auto">
+          <table class="table-dense">
+            <thead><tr><th class="pl-4"><%= t(".destination") %></th><th><%= t(".via") %></th><th class="pr-4"><%= t("words.interface") %></th></tr></thead>
+            <tbody>
+              <% routes.each do |route| %>
+                <tr class="network-route">
+                  <td class="pl-4 font-mono text-xs break-all"><%= route["destination"] == "default" ? t(".default_route") : route["destination"] %></td>
+                  <td class="font-mono text-xs break-all"><%= route["gateway"] || tag.span("—", class: "text-ink-3") %></td>
+                  <td class="pr-4 font-mono text-xs"><%= route["interface"] %></td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    <% end %>
   <% else %>
     <p class="px-4 py-4 text-sm text-ink-3">
       <%= snapshot&.failed? ? snapshot.message : (snapshot&.status == "unsupported" ? snapshot.message : t(".network_inventory_yet_refresh")) %>

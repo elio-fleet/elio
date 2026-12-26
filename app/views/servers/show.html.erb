@@ -7,10 +7,11 @@
 <% snapshots = @server.account_snapshots.to_a %>
 
 <div>
-  <% first_group = @server.server_groups.first %>
+  <% groups = @server.server_groups.to_a %>
+  <% first_group = groups.first %>
   <% crumbs = [ [ t("nav.fleet"), servers_path ], ([ first_group.name, servers_path(group: first_group.id) ] if first_group), @server.name ].compact %>
   <% badges = safe_join([ render("servers/status", server: @server, health: true), render("servers/docker_pill", server: @server),
-                          (tag.span(safe_join(@server.server_groups.map { |server_group| group_tag(server_group, path: servers_path(group: server_group.id)) }), class: "server-groups flex flex-wrap gap-2") if @server.server_groups.any?) ].compact) %>
+                          (tag.span(safe_join(groups.map { |server_group| group_tag(server_group, path: servers_path(group: server_group.id)) }), class: "server-groups flex flex-wrap gap-2") if groups.any?) ].compact) %>
   <% summary = tag.span([ "#{@server.username}@#{@server.host}:#{@server.port}", (os["hostname"] if os["hostname"].present? && os["hostname"] != @server.host), os["name"],
                           (t("count.processors", count: os["cpus"]) if os["cpus"]), (human_bytes(os["memory_bytes"]) if os["memory_bytes"]) ].compact.join(" · "), class: "server-summary font-mono") %>
   <%= page_header @server.name, crumbs: crumbs, badges: badges, subtitle: summary do %>
@@ -26,8 +27,10 @@
       <%= actions_menu id: "server-actions" do %>
         <%= menu_item t(".add_note"), server_path(@server, tab: "journal", anchor: "server-notes"), icon: :pencil_square %>
         <%= menu_item t(".see_keys"), server_path(@server, tab: "keys"), icon: :key %>
+        <%= menu_item t(".duplicate"), new_server_path(from: @server.id), icon: :server_stack %>
+        <%= menu_item t(".commands"), server_commands_path(@server), icon: :document_text %>
         <%= menu_separator %>
-        <%= menu_item t("servers.delete_button.delete_server"), server_path(@server), icon: :trash, method: :delete, danger: true, class: "delete-server",
+        <%= menu_item t("servers.delete_button.delete_server"), server_path(@server), icon: :trash, method: :delete, danger: true, class: "delete-server", confirm_name: @server.name,
                       confirm: t("servers.delete_button.warning", server_name: @server.name) + (temporary.positive? ? t("servers.delete_button.temporary_warning", count: temporary) : ""),
                       data: { confirm_label: t("servers.delete_button.delete_server") } %>
       <% end %>
@@ -35,9 +38,24 @@
   <% end %>
 
   <%= render "servers/health_bar", server: @server %>
+  <%# In full on the overview, folded on the other tabs. %>
+  <% notes = capture do %>
+    <% groups.sort_by(&:name).each do |group| %>
+      <%= render "shared/note_panel", title: t("server_groups.note_of", name: group.name), text: group.note, edit_path: (edit_server_group_path(group) if can?(:operate)) %>
+    <% end %>
+    <%= render "server_notes/pinned", server: @server, notes: @server.notes.pinned.includes(:user) %>
+  <% end %>
+  <% if @tab == "overview" || notes.blank? %>
+    <%= notes %>
+  <% else %>
+    <details class="folded-notes group mb-4">
+      <summary class="flex cursor-pointer list-none items-center gap-2 text-xs font-medium text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden"><%= icon :bookmark, class: "h-3.5 w-3.5 text-ink-3" %> <%= t(".notes", count: groups.count { |group| group.note.present? } + @server.notes.pinned.size) %> <%= icon :chevron_right, class: "h-3.5 w-3.5 text-ink-3 transition-transform group-open:rotate-90" %></summary>
+      <div class="mt-2"><%= notes %></div>
+    </details>
+  <% end %>
 
   <% tab_list = [ [ "overview", t("servers.tabs.overview"), nil ],
-                  [ "vulnerabilities", t("servers.tabs.vulnerabilities"), @server.server_vulnerabilities.host.fixable.distinct.count(:cve).nonzero?, (:crit if @server.health_reasons.any? { |reason| reason["key"].to_s.start_with?("health.vulnerabilit") }) ],
+                  [ "vulnerabilities", t("servers.tabs.vulnerabilities"), (@vulnerability_counts&.dig(:fixable) || @server.server_vulnerabilities.host.fixable.distinct.count(:cve)).nonzero?, (:crit if @server.health_reasons.any? { |reason| reason["key"].to_s.start_with?("health.vulnerabilit") }) ],
                   [ "packages", t("servers.tabs.packages"), health_data.dig("updates", "total").to_i.nonzero?, (:warn if health_data.dig("updates", "security").to_i.positive?) ],
                   [ "services", t("servers.tabs.services"), Inventory::FailedUnits.new(@server).count.nonzero?, :crit ],
                   *([ docker_tab(@server, docker) ] if docker["docker"].in?(%w[ok unreadable])),
@@ -46,7 +64,7 @@
                   [ "keys", t("servers.tabs.keys"), (snapshots.sum { |snapshot| snapshot.keys.size } if snapshots.any?) ],
                   *@integration_tabs.filter_map { |tab| [ tab[:key], tab[:label], tab[:count]&.call(@server), tab[:tone]&.call(@server) ] if tab[:visible].nil? || tab[:visible].call(@server) },
                   [ "journal", t("servers.tabs.journal"), nil ] ] %>
-  <%= tabs tab_list.map { |key, label, count, tone| { key: key, label: label, count: count, tone: (tone if count), path: server_path(@server, tab: (key unless key == "overview")) } },
+  <%= tabs tab_list.map { |key, label, count, tone| { key: key, label: label, count: count, tone: (tone if count), path: server_path(@server, tab: key) } },
            current: @tab, label: t("servers.tabs.server_sections"), class: "server-tabs" %>
 
   <% case @tab %>
@@ -54,12 +72,14 @@
     <div class="server-overview grid items-start gap-4 lg:grid-cols-[21rem_minmax(0,1fr)]">
       <div class="min-w-0 space-y-4">
         <%= render "servers/system_card", server: @server %>
+        <%= render "servers/partial_collection", server: @server %>
         <%= render "servers/network_card", server: @server %>
         <%= render "servers/hosting_card", server: @server %>
       </div>
       <div class="min-w-0 space-y-4">
         <%= render "servers/attention_card", server: @server %>
         <%= render "servers/health_card", server: @server %>
+        <%= render "servers/events_card", server: @server, events: @latest_events %>
       </div>
     </div>
   <% when "packages" %>
@@ -73,7 +93,7 @@
   <% when "vulnerabilities" %>
     <%= render "servers/vulnerabilities_card", server: @server %>
   <% when "services" %>
-    <%= render "servers/services_card", server: @server %>
+    <%= render "servers/services_card", server: @server, units: @service_units %>
   <% when "docker" %>
     <%= render "servers/docker_card", server: @server, section: @docker_section, groups: @package_groups, pager: @pager,
                                       image_cves: @image_vulnerability_count, image_fixable: @image_fixable_count %>
@@ -87,8 +107,14 @@
         <div>
           <h2 class="flex items-center gap-2 font-semibold"><%= icon :key, class: "h-4 w-4 text-ink-3" %> <%= t(".authorized_ssh_keys") %></h2>
           <p class="mt-1 text-xs text-ink-3"><%= t(".public_keys_can_log") %></p>
+          <%= link_to server_temporary_accesses_path(@server), class: "temporary-accesses-link mt-2 inline-flex items-center gap-1 text-xs text-accent hover:underline" do %>
+            <%= icon :clock, class: "h-3.5 w-3.5" %> <%= t(".temporary_accesses", count: @server.temporary_accesses.active.count) %>
+          <% end %>
         </div>
-        <% if can?(:operate) %><%= render "servers/add_key_dialog", server: @server %><% end %>
+        <div class="flex flex-wrap items-center gap-2">
+          <%= render "server_prompts/dialog", server: @server, kind: :ssh %>
+          <% if can?(:operate) %><%= render "servers/add_key_dialog", server: @server %><% end %>
+        </div>
       </div>
       <div class="mt-4">
         <%= render "server_authorized_keys/frame", server: @server %>
@@ -98,6 +124,6 @@
     <% tab = @integration_tabs.find { |candidate| candidate[:key] == @tab } %>
     <%= render tab[:partial] || "integrations/#{tab[:integration].kind}/server_tab", server: @server, integration: tab[:integration] %>
   <% when "journal" %>
-    <%= render "servers/journal_card", server: @server, entries: @journal, filter: @journal_filter, page: @journal_page, more: @journal_more %>
+    <%= render "servers/journal_card", server: @server, journal: @server_journal, entries: @journal, page: @journal_page, more: @journal_more %>
   <% end %>
 </div>

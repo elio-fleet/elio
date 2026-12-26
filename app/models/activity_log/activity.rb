@@ -16,16 +16,25 @@ class Activity < ApplicationRecord
     Kind.new(:key_added, :keys, :info),
     Kind.new(:key_removed, :keys, :info),
     Kind.new(:key_expired, :keys, :info),
+    Kind.new(:key_expiring, :keys, :info),
+    Kind.new(:key_access_extended, :keys, :info),
     Kind.new(:unknown_key_detected, :security, :warning),
+    Kind.new(:unknown_root_key_detected, :security, :critical),
+    Kind.new(:key_tolerated, :keys, :info),
+    Kind.new(:key_tolerance_removed, :keys, :info),
     Kind.new(:key_disappeared, :security, :warning),
     Kind.new(:ssh_access_lost, :security, :critical),
     Kind.new(:host_key_changed, :security, :critical),
+    Kind.new(:host_key_mismatch, :security, :critical),
     Kind.new(:server_unreachable, :servers, :warning),
     Kind.new(:server_back_online, :servers, :info),
     Kind.new(:os_upgraded, :servers, :info),
+    Kind.new(:os_support_ending, :servers, :warning),
     Kind.new(:server_rebooted, :servers, :info),
     Kind.new(:health_warning, :servers, :warning),
     Kind.new(:health_critical, :servers, :critical),
+    Kind.new(:problem_muted, :servers, :info),
+    Kind.new(:problem_unmuted, :servers, :info),
     Kind.new(:health_recovered, :servers, :info),
     Kind.new(:docker_warning, :servers, :warning),
     Kind.new(:docker_critical, :servers, :critical),
@@ -37,6 +46,7 @@ class Activity < ApplicationRecord
     Kind.new(:container_started, :servers, :info),
     Kind.new(:scheduled_task_failed, :servers, :warning),
     Kind.new(:scheduled_task_late, :servers, :warning),
+    Kind.new(:scheduled_task_removed, :servers, :warning),
     Kind.new(:vulnerability_found, :security, :warning),
     Kind.new(:vulnerability_feed_failed, :configuration, :warning),
     Kind.new(:container_unhealthy, :servers, :warning),
@@ -61,11 +71,15 @@ class Activity < ApplicationRecord
     Kind.new(:user_deactivated, :security, :warning),
     Kind.new(:user_reactivated, :security, :warning),
     Kind.new(:user_locked, :security, :warning),
+    Kind.new(:user_unlocked, :security, :info),
+    Kind.new(:password_change_required, :security, :warning),
+    Kind.new(:user_email_changed, :security, :warning),
     Kind.new(:two_factor_enabled, :security, :info),
     Kind.new(:two_factor_disabled, :security, :critical),
     Kind.new(:two_factor_backup_code_used, :security, :warning),
     Kind.new(:public_key_created, :configuration, :info),
     Kind.new(:public_key_owner_changed, :keys, :info),
+    Kind.new(:public_key_expiring, :keys, :warning),
     Kind.new(:public_key_deleted, :configuration, :info),
     Kind.new(:ssh_key_generated, :security, :critical),
     Kind.new(:ssh_key_rotation_started, :security, :warning),
@@ -76,24 +90,33 @@ class Activity < ApplicationRecord
     Kind.new(:monitor_cert_expiring, :security, :warning),
     Kind.new(:server_without_monitor, :servers, :warning),
     Kind.new(:ovh_service_expiring, :servers, :warning),
+    Kind.new(:ovh_mitigation, :security, :warning),
     Kind.new(:gandi_domain_expiring, :servers, :warning),
     Kind.new(:dns_record_outside_fleet, :security, :warning),
     Kind.new(:dns_record_conflict, :configuration, :info),
+    Kind.new(:dns_cname_dangling, :security, :warning),
+    Kind.new(:gandi_autorenew_off, :servers, :warning),
     Kind.new(:dns_manual_updated, :configuration, :info),
     Kind.new(:ovh_service_unmanaged, :servers, :info),
     Kind.new(:integration_enabled, :configuration, :info),
     Kind.new(:integration_disabled, :configuration, :info),
     Kind.new(:integration_sync_failed, :configuration, :warning),
+    Kind.new(:integration_credential_expiring, :configuration, :warning),
+    Kind.new(:integration_data_deleted, :configuration, :info),
     Kind.new(:coolify_backup_failed, :servers, :warning),
     Kind.new(:coolify_deployed, :servers, :info),
     Kind.new(:coolify_deploy_failed, :servers, :warning),
     Kind.new(:integration_connection_added, :configuration, :info),
-    Kind.new(:integration_connection_removed, :configuration, :info)
+    Kind.new(:integration_connection_removed, :configuration, :info),
+    Kind.new(:jobs_failing, :configuration, :warning),
+    Kind.new(:notification_channel_disabled, :configuration, :warning)
   ].index_by(&:key).freeze
 
   belongs_to :user, optional: true
   belongs_to :server, optional: true
   belongs_to :public_key, optional: true
+  # Written to explain it (nullified by the database when the event is deleted).
+  has_many :notes, class_name: "ServerNote"
 
   validates :kind, inclusion: { in: KINDS.keys.map(&:to_s) }
 
@@ -112,12 +135,18 @@ class Activity < ApplicationRecord
              "OR activities.unix_user ILIKE :q OR activities.kind IN (:kinds)", q: JournalSearch.like(text), kinds: kinds.presence || [ "" ])
   end
 
-  scope :in_category, ->(category) { where(kind: KINDS.values.select { |kind| kind.category == category.to_sym }.map { |kind| kind.key.to_s }) }
+  scope :in_category, ->(category) { where(kind: kinds_where { |kind| kind.category == category.to_sym }) }
+  # This severity or a more serious one (warning: warnings and criticals).
+  scope :at_least, ->(severity) { where(kind: kinds_where { |kind| SEVERITIES.index(kind.severity) >= SEVERITIES.index(severity.to_sym) }) }
+
+  # The keys (strings) of the kinds the block keeps.
+  def self.kinds_where(&block) = KINDS.values.select(&block).map { |kind| kind.key.to_s }
 
   # Records an activity; the author defaults to the signed-in user (Current.user).
   def self.record!(kind, server: nil, public_key: nil, unix_user: nil, user: Current.user, **data)
     data[:server_name] ||= server&.name
     data[:public_key_name] ||= public_key&.name
+    data[:together] = true if Current.events_together
     create!(kind: kind.to_s, server: server, public_key: public_key, unix_user: unix_user, user: user, data: data.compact)
   end
 
@@ -128,6 +157,12 @@ class Activity < ApplicationRecord
   def self.category_label(category) = I18n.t("activity.categories.#{category}")
 
   def author_name = user&.email || I18n.t("activity.system")
+
+  # One of the events of a single change made to many servers: notified with them.
+  def together? = data["together"] == true
+
+  # A note may say why it happened: it stays with its server. Not on a note.
+  def annotatable? = server_id.present? && kind != "server_note_added"
 
   def server_name = server&.name || data["server_name"]
 

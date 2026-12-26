@@ -39,13 +39,17 @@ Rules that keep Elio safe and readable:
 - No network access in the tests: external services (registries, vulnerability feeds, extensions) are stubbed or served by a local test server.
 - Secrets are encrypted in the database (Active Record Encryption) and never sent back to the browser.
 
+## Interface
+
+The components (buttons, badges, panels, tables, menus…) and the rules to use them are shown on one page of the app in development: [`/design`](http://localhost:3000/design). Use them rather than new classes; `test/system/design_system_test.rb` checks the pages, on a phone too.
+
 ## Code layout
 
 Models, controllers and jobs are grouped by domain (`app/models/fleet`, `access`, `security`, `operations`…; the folders are not namespaces). Inventory collectors live in `app/services/inventory/collectors`, one per category, with a pure Ruby parser.
 
 ## Translating Elio
 
-Every text of the interface is in `config/locales/<language>/`, one file per domain of the application (`fleet.yml`, `inventory.yml`, `security.yml`, `access.yml`, `activity.yml`, `operations.yml`, `extensions.yml`, `settings.yml`, `accounts.yml`, `core.yml`), plus `rails.yml` (models, errors, formats) and `js.yml` (the texts of the JavaScript controllers). Views use relative keys (`t(".title")`, the key follows the path of the view); models and services use full keys.
+Every text of the interface is in `config/locales/<language>/`, one file per domain of the application (`fleet.yml`, `inventory.yml`, `security.yml`, `access.yml`, `activity.yml`, `operations.yml`, `extensions.yml`, `settings.yml`, `accounts.yml`, `commands.yml` for the commands run on the servers, `core.yml`), plus `rails.yml` (models, errors, formats) and `js.yml` (the texts of the JavaScript controllers). Views use relative keys (`t(".title")`, the key follows the path of the view); models and services use full keys.
 
 **To add a language**, copy `config/locales/en/` to `config/locales/<code>/` (for example `de`), translate the values (not the keys), and set `elio.language_name` in `meta.yml` to the name of the language in that language. That's all: the languages are read from the folders, and the language appears in *My account* and *Settings → General*. Dates, numbers and Devise's texts come from `rails-i18n` and `devise-i18n`, which already know most languages.
 

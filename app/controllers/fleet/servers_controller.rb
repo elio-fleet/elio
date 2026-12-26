@@ -1,11 +1,16 @@
 class ServersController < ApplicationController
+  include FleetRows
+
   PER_PAGE = 100
   VIEWS = %w[list grid].freeze
   # Grid: the problems first.
   STATE_ORDER = { "crit" => 0, "off" => 0, "warn" => 1, "unknown" => 2, "ok" => 3 }.freeze
   HISTORY_PER_PAGE = 30
+  LATEST_EVENTS = 5
+  # Reboots and system upgrades listed on the Overview tab.
+  RESTARTS = 5
 
-  require_permission :operate, only: %i[new create edit update destroy]
+  require_permission :operate, only: %i[new create edit update destroy test_connection]
 
   before_action :set_server, only: %i[show edit update destroy]
 
@@ -32,17 +37,18 @@ class ServersController < ApplicationController
     servers = servers.select { |server| server.matches_search?(@q) } if @q.present?
     @view = fleet_view
     servers = servers.to_a.sort_by { |server| [ STATE_ORDER.fetch(server.health_state, 2), server.name.downcase ] } if @view == "grid"
+    @sort = ServerSort.new(params[:sort], params[:dir])
+    servers = @sort.apply(servers) if @sort.active?
+    return send_csv(ServerExport.new(servers)) if request.format.csv?
+
     @pager = paginate(servers, per_page: PER_PAGE)
     @servers = @pager.records
-    @load_history = Inventory::HealthSample.where(server_id: @servers.map(&:id)).since(24.hours.ago)
-                                           .pluck(:server_id, :load_percent).group_by(&:first).transform_values { |rows| rows.map(&:last).compact }
-    @insights = KeyInsights.new
+    load_fleet_rows(@servers)
   end
 
   TABS = %w[overview vulnerabilities packages services docker firewall schedules keys journal].freeze
   # Former tabs, now inside another one (bookmarks, links of old notifications).
   MOVED_TABS = { "ports" => [ "firewall", nil ], "notes" => [ "journal", nil ], "history" => [ "journal", nil ], "ovh" => [ nil, "server-hosting" ] }.freeze
-  JOURNAL_FILTERS = %w[notes events].freeze
   VULNERABILITIES_PER_PAGE = 100
   VULNERABILITY_PACKAGES_PER_PAGE = 50
   VULNERABILITY_VIEWS = %w[packages cves].freeze
@@ -56,29 +62,44 @@ class ServersController < ApplicationController
     end
 
     @integration_tabs = Integration.server_tabs
-    @tab = params[:tab].presence_in(TABS + @integration_tabs.map { |tab| tab[:key] }) || "overview"
+    tab_keys = TABS + @integration_tabs.map { |tab| tab[:key] }
+    remembered = remembered_tabs[@server.id.to_s].presence_in(tab_keys - [ "overview" ])
+    return redirect_to server_path(@server, tab: remembered) if remembered && request.query_parameters.empty?
+
+    @tab = params[:tab].presence_in(tab_keys) || "overview"
+    remember_tab(@tab) if params[:tab] == @tab
     show_journal if @tab == "journal"
     show_vulnerabilities if @tab == "vulnerabilities"
     show_docker if @tab == "docker"
-    @health_history = @server.health_samples.since(24.hours.ago).pluck(:collected_at, :load_percent, :memory_percent, :disk_percent) if @tab == "overview"
+    show_overview if @tab == "overview"
+    @service_units = Inventory::ServiceUnits.new(@server, state: params[:state], query: params[:q]) if @tab == "services"
   end
 
+  # Overview tab: 24-hour sparklines, charts over ?period= (24 h, 7 or 30
+  # days), the disk trend and the latest events.
+  def show_overview
+    @chart_history = Inventory::HealthHistory.new(@server, period: params[:period])
+    @health_history = (@chart_history.period.key == Inventory::HealthHistory::DEFAULT ? @chart_history : Inventory::HealthHistory.new(@server)).points
+    @chart_events = Inventory::ChartEvents.between(@server, @chart_history.from, @chart_history.to)
+    @disk_trend = Inventory::DiskTrend.new(@server)
+    @restarts = Activity.recent.where(server: @server, kind: %w[server_rebooted os_upgraded]).includes(:server).limit(RESTARTS).to_a
+    @latest_events = Activity.recent.where(server: @server).includes(:user, :server, :public_key).limit(LATEST_EVENTS)
+  end
+  private :show_overview
+
+  # ?from=<id>: a copy of that server (port, user, groups), to fill in the
+  # name and the host.
   def new
-    @server = Server.new
+    @source = Server.find_by(id: params[:from]) if params[:from].present?
+    @server = @source ? Server.new(port: @source.port, username: @source.username, server_group_ids: @source.server_group_ids) : Server.new(name: params[:name].presence, host: params[:address].presence) # from a hosting page
   end
 
-  # The journal of a server: its notes and its activities on one timeline,
-  # newest first, HISTORY_PER_PAGE at a time ("show": notes or events only).
+  # The journal of a server (ServerJournal): its notes and its activities on
+  # one timeline, newest first, HISTORY_PER_PAGE at a time, filtered and searched.
   def show_journal
-    @journal_filter = params[:show].presence_in(JOURNAL_FILTERS)
+    @server_journal = ServerJournal.new(@server, params)
     @journal_page = [ params[:page].to_i, 1 ].max
-    limit = @journal_page * HISTORY_PER_PAGE
-    notes = @journal_filter == "events" ? [] : @server.notes.recent.includes(:user).limit(limit + 1).to_a
-    # The note itself is in the journal: not its "note added" activity as well.
-    events = @journal_filter == "notes" ? [] : Activity.recent.where(server: @server).where.not(kind: "server_note_added").includes(:user, :server, :public_key).limit(limit + 1).to_a
-    entries = (notes + events).sort_by(&:created_at).reverse
-    @journal_more = entries.size > limit
-    @journal = entries.drop(limit - HISTORY_PER_PAGE).first(HISTORY_PER_PAGE)
+    @journal, @journal_more = @server_journal.page(@journal_page, per_page: HISTORY_PER_PAGE)
   end
   private :show_journal
 
@@ -87,6 +108,7 @@ class ServersController < ApplicationController
 
     if @server.save
       Activity.record!(:server_created, server: @server, address: "#{@server.username}@#{@server.host}:#{@server.port}")
+      Inventory::FirstCollectJob.perform_later(@server)
       redirect_to server_path(@server), notice: t("servers_controller.created", server_name: @server.name)
     else
       render :new, status: :unprocessable_entity
@@ -97,21 +119,42 @@ class ServersController < ApplicationController
   end
 
   def update
+    group_ids = @server.server_group_ids
     if @server.update(server_params)
-      changed = @server.saved_changes.keys & %w[name host port username]
+      changed = @server.saved_changes.keys & %w[name host port username expected_ports expected_containers health_thresholds]
       Activity.record!(:server_updated, server: @server, changed: changed) if changed.any?
+      # Expected ports and thresholds come from the server and its groups.
+      health_inputs = changed.intersect?(%w[expected_ports expected_containers health_thresholds]) || group_ids.sort != @server.server_group_ids.sort
+      @server.refresh_health! if health_inputs && @server.health_status.present?
       redirect_to server_path(@server), notice: t("servers_controller.updated", server_name: @server.name)
     else
       render :edit, status: :unprocessable_entity
     end
   end
 
+  # Tries the SSH values of the form (host, port, user) without saving:
+  # connection, Elio's key, host key. Answers in the form (Turbo Stream).
+  def test_connection
+    @server = Server.new(params.expect(server: %i[host port username]))
+    @server.validate
+    errors = @server.errors.select { |error| error.attribute.in?(%i[host port username]) && error.type != :taken }
+    @result = errors.any? ? Ssh::Check::Result.new(success: false, message: t("servers_controller.connection_invalid"), details: errors.map(&:full_message).to_sentence) : Ssh::Check.call(@server, privilege: true)
+
+    respond_to do |format|
+      format.turbo_stream { render turbo_stream: turbo_stream.replace("server-connection-test", partial: "servers/connection_test", locals: { server: @server, result: @result }) }
+      format.html { redirect_to new_server_path }
+    end
+  end
+
   # Removes the server from Elio only: keys installed on the machine stay.
   def destroy
     active_temporary_accesses = @server.temporary_accesses.active.count
+    # A changed host key is accepted by an administrator only: deleting the
+    # server and adding it again is no way around it.
+    keep_host_key = !can?(:administer) && @server.host_key_mismatch?
     @server.destroy!
     still_used = Server.exists?(host: @server.host, port: @server.port)
-    Ssh::KnownHosts.forget(@server.host, @server.port) unless still_used
+    Ssh::KnownHosts.forget(@server.host, @server.port) unless still_used || keep_host_key
     Activity.record!(:server_deleted, server_name: @server.name, address: "#{@server.username}@#{@server.host}:#{@server.port}",
                                       active_temporary_accesses: active_temporary_accesses)
 
@@ -122,9 +165,12 @@ class ServersController < ApplicationController
   private
 
   # By package (default) or by CVE, remembered in a cookie like the fleet view;
-  # a package filter (?package=) asks for the CVE view.
+  # a package filter (?package=) asks for the CVE view without remembering it:
+  # opening the CVEs of one package is not choosing the CVE view for good.
   def vulnerability_view
-    view = params[:view].presence_in(VULNERABILITY_VIEWS) || ("cves" if params[:package].present?)
+    return "cves" if params[:package].present?
+
+    view = params[:view].presence_in(VULNERABILITY_VIEWS)
     cookies.permanent[:elio_vulnerability_view] = { value: view, same_site: :lax, httponly: true } if view
     view || cookies[:elio_vulnerability_view].presence_in(VULNERABILITY_VIEWS) || "packages"
   end
@@ -138,6 +184,9 @@ class ServersController < ApplicationController
     @vulnerability_counts = { total: scope.distinct.count(:cve), fixable: scope.fixable.distinct.count(:cve),
                               by_severity: scope.group(:severity).distinct.count(:cve),
                               images: all.images.distinct.count(:cve), image_count: all.images.distinct.count(:image) }
+    @muted_subjects = @server.muted_problems.active.pluck(:subject).to_set
+    # What to run to fix everything that can be, whatever the filters (the system and the Docker images).
+    @fix_commands = Vulnerabilities::FixCommands.new(@server, all.fixable) if @vulnerability_counts[:fixable].positive? || all.images.fixable.exists?
     @fixable_only = params[:fixable] == "1"
     @severity = params[:severity].presence_in(Vulnerability::SEVERITIES.keys)
     scope = scope.fixable if @fixable_only
@@ -172,6 +221,32 @@ class ServersController < ApplicationController
     @package_groups = @pager.records
   end
 
+  # Last tab opened on each server page, by server id: a link to a server
+  # without ?tab= opens it again (a convenience of this browser, in a cookie
+  # like the fleet view; the Overview tab link carries ?tab=overview).
+  SERVER_TABS_COOKIE = :elio_server_tabs
+  REMEMBERED_TABS = 50 # servers, the most recent ones (cookie size)
+
+  def remembered_tabs
+    tabs = JSON.parse(cookies[SERVER_TABS_COOKIE].to_s)
+    tabs.is_a?(Hash) ? tabs : {}
+  rescue JSON::ParserError
+    {}
+  end
+
+  # A link prefetched on hover is not an opened tab.
+  def remember_tab(tab)
+    return if request.headers["X-Sec-Purpose"] == "prefetch"
+
+    tabs = remembered_tabs.except(@server.id.to_s)
+    tabs[@server.id.to_s] = tab unless tab == "overview"
+    cookies.permanent[SERVER_TABS_COOKIE] = { value: tabs.to_a.last(REMEMBERED_TABS).to_h.to_json, same_site: :lax, httponly: true }
+  end
+
+  def send_csv(export)
+    send_data export.to_csv, filename: export.filename, type: :csv, disposition: "attachment"
+  end
+
   # List (dense table) or grid (cards): ?view=, remembered in a cookie.
   def fleet_view
     view = params[:view].presence_in(VIEWS)
@@ -184,6 +259,7 @@ class ServersController < ApplicationController
   end
 
   def server_params
-    params.expect(server: [ :name, :host, :port, :username, :extra_addresses_text, server_group_ids: [] ])
+    params.expect(server: [ :name, :host, :port, :username, :extra_addresses_text, :expected_ports, :expected_containers, server_group_ids: [],
+                            health_thresholds: Inventory::HealthThresholds::KEYS ])
   end
 end

@@ -21,8 +21,25 @@ class PurgeActivitiesJobTest < ActiveJob::TestCase
     ENV["ELIO_ACTIVITY_RETENTION_DAYS"] = "30"
     PurgeActivitiesJob.perform_now
     assert_not Activity.exists?(old.id)
+
+    # Once read as 0 (keep everything) without a word.
+    ENV["ELIO_ACTIVITY_RETENTION_DAYS"] = "1y"
+    assert_raises(Elio::Env::Invalid) { PurgeActivitiesJob.perform_now }
   ensure
     ENV.delete("ELIO_ACTIVITY_RETENTION_DAYS")
+  end
+
+  test "the settings come before the environment; the critical events can be kept longer, or for ever" do
+    old = travel_to(100.days.ago) { %i[server_created health_critical].map { |kind| Activity.record!(kind, server: servers(:web)) } }
+    older = travel_to(300.days.ago) { Activity.record!(:health_critical, server: servers(:web)) }
+
+    AppSetting.current.update!(activity_retention_days: 90, critical_retention_days: 200)
+    PurgeActivitiesJob.perform_now
+    assert_equal [ false, true, false ], [ *old, older ].map { |activity| Activity.exists?(activity.id) }
+
+    AppSetting.current.update!(critical_retention_days: 0)
+    PurgeActivitiesJob.perform_now
+    assert Activity.exists?(old.last.id)
   end
 
   test "runs every day in development and production" do

@@ -2,6 +2,10 @@
 # Prints a fresh set of secrets for a new Elio installation, to put in its
 # environment (.env of Docker Compose, .kamal/secrets…). Keep them safe: the
 # data encrypted in the database cannot be read without them.
+#
+# --kamal: every secret of config/deploy.yml (docs/kamal.md), with a password
+# for PostgreSQL and the token that creates the first account.
 require_relative "../lib/elio/secrets"
 
-Elio::Secrets.generate.each { |name, value| puts "#{name}=#{value}" }
+secrets = ARGV.include?("--kamal") ? Elio::Secrets.generate_for_kamal : Elio::Secrets.generate
+secrets.each { |name, value| puts "#{name}=#{value}" }

@@ -1,5 +1,9 @@
 fr:
   vulnerabilities:
+    file_import:
+      scores:
+        one: "%{label} : %{count} CVE du parc trouvée dans le fichier"
+        other: "%{label} : %{count} CVE du parc trouvées dans le fichier"
     detail_dialog:
       vulnerability_details: Détail de la vulnérabilité
       close: Fermer
@@ -39,18 +43,33 @@ fr:
       packages: Paquets
       servers: Serveurs
       images_html: 'images : %{images_first}%{count}'
+      # Filtres par serveur, exploitation, EPSS ; concentration ; export.
+      all_servers: Tous les serveurs
+      server: Serveur
+      any_epss: EPSS quelconque
+      epss_at_least: EPSS ≥ %{percentage}
+      epss_label: EPSS minimal
+      epss_help: "EPSS : probabilité que la CVE soit exploitée dans les 30 jours"
+      exploited_only: Exploitées (KEV)
+      exploited_help: Seulement les CVE que la CISA signale comme activement exploitées (KEV)
+      concentration_html: "%{package} concentre à lui seul %{percentage} de ces CVE (%{count} sur %{total})."
+      export_csv: Exporter (CSV)
+      export_json: Exporter (JSON)
     show:
       exploited: Exploitée activement (CISA KEV%{date})
       see: Voir
       system: système
       vulnerability_page: Page de la vulnérabilité
+      temporary: "Ce n'est pas une CVE : Debian donne un identifiant provisoire (TEMP-…) à un problème de sécurité qui n'a pas encore de numéro CVE. Il n'a pas de score, et peut changer ou disparaître quand une CVE lui est attribuée."
       average_html: moyenne de %{t}
       score_yet: Pas encore de note
       risk_exploitation_within_30_html: de risque d'exploitation sous 30 jours, plus que %{epss_percentage} des CVE
+      epss_explained: "L'EPSS (FIRST) estime, d'après les attaques observées, la probabilité qu'une CVE soit exploitée dans les 30 jours : il dit quoi corriger en premier, pas la gravité de la CVE."
       scores_provider: Notes par fournisseur
       turned_off: "(désactivé)"
       score_provider_asked_again_html: pas de note chez ce fournisseur (redemandé %{_})
       not_asked_yet_next: pas encore demandé (prochain passage des notes)
+      asking_now: demande en cours…
       text_html: Sur %{server_name}
       source_package: Paquet source
       installed_packages: Paquets installés
@@ -58,10 +77,22 @@ fr:
       fixed: Corrigée
       servers_affected_html: Serveurs touchés (%{count})
       fixes_release: Correctifs par version
+      matched_by: Trouvée par
+      unknown_match: Scanner d'images
+      match_servers:
+        one: paquets de %{count} serveur
+        other: paquets de %{count} serveurs
+      match_images:
+        one: "%{count} image Docker"
+        other: "%{count} images Docker"
       derived: 'non évaluée par %{distribution} : déduite de la note'
       exploited_since: ", depuis le %{date}"
       how_to_fix: Pour corriger
       fix_never_run: 'Commandes à lancer vous-même : Elio ne fait que lire les serveurs.'
+      references: Avis et correctifs
+      reference_kinds:
+        advisory: Avis
+        fix: Correctifs
     debian_tracker:
       not_tracker: Ce fichier n'est pas celui du Debian Security Tracker
       unreadable: 'Fichier du Debian Security Tracker illisible : %{truncate}'
@@ -89,6 +120,7 @@ fr:
       kev:
         unreadable: 'Catalogue KEV illisible : %{truncate}'
       nvd:
+        key_refused: "la NVD refuse la clé d'API des réglages"
         unreadable: Réponse de NVD illisible pour %{cve}
         unreadable_feed: 'Flux NVD %{name} illisible : %{truncate}'
       red_hat:
@@ -105,14 +137,40 @@ fr:
       available: correctif disponible
       pending: pas encore vu par le serveur
       update_image: mettre à jour l'image
+      awaiting_reboot: redémarrage nécessaire
       hint_available: Les dépôts du serveur proposent la version corrigée.
       hint_pending: 'Une version corrigée existe, mais le serveur ne la proposait pas à son dernier inventaire : rafraîchissez d''abord la liste des paquets. Si apt ne propose toujours rien, le correctif n''est pas encore arrivé dans les dépôts.'
+      hint_reboot: 'Le noyau corrigé est déjà installé, mais le serveur tourne encore sur l''ancien : redémarrez-le pour charger le nouveau noyau.'
       hint_image: Téléchargez à nouveau l'image (ou reconstruisez-la si elle est construite sur place), puis recréez ses conteneurs.
       reboot: Le noyau n'est remplacé qu'au prochain redémarrage.
       containers: 'Conteneurs : %{containers}. Un conteneur lancé sans Compose doit être recréé avec ses options.'
       none_host: 'Pas de correctif pour l''instant : la distribution n''a pas publié de version corrigée.'
       none_image: 'Pas de correctif dans la distribution de l''image pour l''instant : un tag plus récent de l''image repose peut-être sur une version corrigée.'
   servers:
+    fix_plan:
+      summary_html: "Plan de correction : %{steps} pour %{cves}"
+      steps:
+        one: "%{count} étape"
+        other: "%{count} étapes"
+      never_run: commandes à copier, Elio ne les lance jamais
+      all_system:
+        one: Le paquet du système, en une commande
+        other: Les %{count} paquets du système, en une commande
+      ordered: Étape par étape, le plus grave d'abord
+      packages:
+        one: "%{count} paquet du système"
+        other: "%{count} paquets du système"
+      compose_html: Projet Compose %{name}
+      image_html: Image %{image}
+      reboot_step_html: Redémarrer sur le noyau %{version}
+      reboot_step_hint: Déjà installé, rien à installer.
+      images_containers: 'Images : %{images} · conteneurs : %{containers}'
+      recreate: Les conteneurs lancés sans Compose doivent ensuite être recréés avec leurs options.
+      after: Après les mises à jour
+      restart_html: Les services qui utilisent une bibliothèque mise à jour gardent l'ancien code jusqu'à leur redémarrage. %{command} les liste (paquet needrestart, installé d'office sur Ubuntu).
+      reboot: Redémarrez le serveur pour charger le nouveau noyau.
+      reboot_waiting: Le serveur attend déjà un redémarrage (reboot-required).
+      check: Elio voit les correctifs au prochain inventaire du serveur.
     vulnerabilities_card:
       whole_fleet: Tout le parc
       distribution_not_covered_elio: 'Distribution non couverte : Elio connaît les vulnérabilités de Debian et d''Ubuntu.'
@@ -174,6 +232,9 @@ fr:
       repositories_server_already_offer: Les dépôts du serveur proposent déjà cette version
       not_repositories_yet: pas encore dans les dépôts
       fix_exists_but_server: 'Le correctif existe mais le serveur ne le voit pas : apt update, ou dépôt de sécurité manquant'
+      awaiting_reboot: installé, redémarrage nécessaire
+      awaiting_reboot_title: 'Le noyau %{version} est installé, mais le serveur tourne encore sur %{running} : ses correctifs s''appliquent au prochain redémarrage'
+      awaiting_reboot_html: 'Le noyau %{version} est déjà installé, mais le serveur tourne encore sur %{running}. Redémarrez le serveur pour le charger et corriger ces CVE.'
       update_image: mettre à jour l'image
       fix: aucun correctif
       fixed: corrigée en %{fixed_version}
@@ -206,9 +267,17 @@ fr:
       elio_neither_trivy_nor: Elio (ni Trivy ni Grype sur le serveur)
       tag: sans tag
       moving_tag_real_version: 'Tag mouvant : la version réelle dépend de la date du téléchargement'
+      deployed_html: "déployé par %{commit}, %{at}"
       read_html: relevé %{collected_at}
       containers_running_html: "/%{count} conteneurs en cours"
       trouble_html: "%{problems} en difficulté"
+      host_access:
+        one: "%{count} root sur l'hôte"
+        other: "%{count} root sur l'hôte"
+      host_access_hint: Conteneurs privilégiés ou avec le socket Docker monté.
+      public_ports:
+        one: "%{count} port publié sur toutes les interfaces"
+        other: "%{count} ports publiés sur toutes les interfaces"
       images_unused_html: images (%{used} inutilisées)
       images_reclaimable_html: "· %{human_bytes} d'images, %{human_bytes2} récupérables"
       analysis: "· analyse :"
@@ -232,7 +301,6 @@ fr:
         one: "%{images} · %{count} corrigeable"
         other: "%{images} · %{count} corrigeables"
       fixable_cves_html: "%{submit} Avec CVE corrigeables"
-      docker_servers: Serveurs Docker
       running_containers: Conteneurs en cours
       trouble: En difficulté
       loop_unhealthy: boucle ou mauvaise santé
@@ -254,9 +322,33 @@ fr:
       vulnerabilities: Vulnérabilités
       versions_fleet_html: "%{count} versions sur le parc"
       container: aucun conteneur
+      created: Créée
+      age: ancienneté (les plus anciennes d'abord)
+      on_servers: sur %{servers}
     tabs:
       images: Images
+      containers: Conteneurs
       cves: Vulnérabilités des images
+    containers:
+      intro: Tous les conteneurs du parc, d'après le dernier inventaire Docker de chaque serveur.
+      trouble: À surveiller
+      trouble_detail: boucle, mauvaise santé, arrêt prolongé
+      host_access: Root sur l'hôte
+      host_access_detail: privilégié ou socket Docker
+      public: Ports publics
+      public_detail: publiés sur toutes les interfaces
+      search: Conteneur, image ou projet
+      state: État
+      since: Depuis
+      none: Aucun conteneur connu.
+      none_matches: Aucun conteneur ne correspond.
+    unused_images:
+      title: Images inutilisées
+      total: "%{images}, %{size} récupérables"
+      images: Images inutilisées
+      size: Leur taille
+      reclaimable: Récupérable
+      hint_html: 'Images qu''aucun conteneur n''utilise, même arrêté. Leurs couches peuvent être partagées : <code>docker system df</code> donne la place vraiment libérée (lue toutes les 6 heures). <code>docker image prune -a</code> sur le serveur les supprime ; Elio ne le lance jamais.'
     cves:
       loading: Chargement…
       intro: 'Les vulnérabilités des images Docker du parc : elles se corrigent en mettant à jour l''image, pas le serveur.'
@@ -272,7 +364,10 @@ fr:
         other: "%{count} corrigeables"
       used_by: 'Utilisée par :'
       on_servers: 'Sur :'
-      advice_update: 'Mettez à jour l''image : téléchargez un tag plus récent (ou reconstruisez-la sur une image de base à jour), puis recréez les conteneurs. La commande pour chaque serveur est dans la fenêtre d''une CVE.'
+      advice_update: 'Mettez à jour l''image : téléchargez un tag plus récent (ou reconstruisez-la sur une image de base à jour), puis recréez les conteneurs. La commande pour chaque serveur est ci-dessous.'
+      update_commands:
+        one: Commande de mise à jour
+        other: Commandes de mise à jour (%{count} serveurs)
       advice_none: 'Pas de correctif dans la distribution de l''image pour l''instant : un tag plus récent repose peut-être sur une version corrigée.'
       by_package:
         one: "%{count} paquet"
@@ -280,19 +375,25 @@ fr:
       none: Aucune vulnérabilité connue dans les images Docker du parc.
       none_matches: Aucune image vulnérable ne correspond à cette recherche.
   settings:
+    docker_registries:
+      create:
+        saved: "Compte enregistré pour %{registry}."
+        refused: "Compte refusé : un registre est un hôte comme ghcr.io, et l'utilisateur et le jeton ne contiennent pas d'espace."
+      test:
+        accepted: "%{registry} accepte le compte."
+        not_asked: "%{registry} répond sans demander de compte : rien à vérifier."
+        failed: "%{registry} n'a pas accepté le compte : %{error}"
+      destroy:
+        deleted: "Compte de %{registry} supprimé."
     docker:
       show:
-        credentials_saved_leave_empty: 'Identifiants enregistrés pour : %{registries_join}. Laissez vide pour les garder.'
-        credentials_saved: Aucun identifiant enregistré.
-        registry_credentials: Identifiants des registres
         save: Enregistrer
         automation_off: désactivée
         what_containers_images_report: 'Ce que les conteneurs et les images signalent : l''état Docker du serveur (à part de sa santé) et une activité (notifiable). Rouge pour les conteneurs, orange pour les images.'
         healthcheck_fails: Son healthcheck échoue.
-        restarting_state_least_restarts_html: État « restarting », ou au moins %{_} redémarrages et relancé il y a moins de %{in_minutes_to_i} minutes.
+        restarting_state_least_restarts_html: État « restarting », ou au moins %{_} redémarrages depuis la collecte précédente et relancé il y a moins de %{in_minutes_to_i} minutes (un conteneur qui a redémarré au démarrage puis tient n'est pas en boucle).
         handy_latest_1_27: Pratique pour les tags « latest » ou « 1.27 » ; sans effet sur un tag figé.
         private_registries: Registres privés
-        delete_saved_credentials_html: "%{clear_credentials} Supprimer les identifiants enregistrés"
         image_checks: Vérification des images
         automation_html: 'Automatisation « %{label} » :'
         last_run_html: "— dernier passage : %{last_result}"
@@ -303,17 +404,29 @@ fr:
         unhealthy_html: Conteneur en <strong>mauvaise santé</strong>
         looping_html: Conteneur qui <strong>redémarre en boucle</strong>
         updates_html: Image utilisée dont le registre publie une <strong>nouvelle version</strong> du même tag
-        vulnerabilities_html: Image avec des <strong>vulnérabilités graves corrigeables</strong>
-        vulnerabilities_hint: À partir de la gravité choisie dans Paramètres → Vulnérabilités ; corrigées en mettant à jour l'image, pas le serveur.
-        registries_html: 'Elio demande aux registres l''empreinte de chaque tag utilisé (lecture seule, requêtes HEAD qui ne comptent pas dans les limites de Docker Hub). Les images publiques n''ont besoin de rien ; pour une image privée, un jeton <strong>en lecture seule</strong> par registre, une ligne chacun :'
-        registries_example: |-
-          ghcr.io mon-compte ghp_…
-          docker.io mon-compte dckr_pat_…
-          registry.example.com:5000 elio jeton
+        image_severity: "Alerter sur les CVE des images"
+        same_as_servers: "Comme les serveurs (%{severity})"
+        image_severity_hint: "À partir de quelle gravité une vulnérabilité corrigeable d'une image est à surveiller et notifiée : elle se corrige en mettant à jour l'image, pas le serveur. Une gravité choisie ici vaut pour tous les serveurs, quels que soient leurs groupes. Les CVE exploitées alertent toujours, sauf avec « Jamais »."
+        registries_html: "Elio demande aux registres l'empreinte de chaque tag utilisé (lecture seule, requêtes HEAD qui ne comptent pas dans les limites de Docker Hub). Les images publiques n'ont besoin de rien ; pour des images privées, un compte par registre avec un jeton <strong>en lecture seule</strong>, gardé chiffré et jamais réaffiché. Ajouter de nouveau un registre remplace son compte."
+        no_account: "Aucun compte enregistré."
+        user: "Utilisateur"
+        token: "Jeton"
+        add_account: "Enregistrer le compte"
+        test_account: "Tester"
+        delete_account: "Supprimer le compte"
+        delete_account_confirm: "Supprimer le compte de %{registry} ? Ses images privées ne seront plus vérifiées."
     vulnerabilities:
       show:
         releases_fleet: 'Versions du parc : %{releases_join}'
         server_concerned: Aucun serveur concerné
+        out_of_date: Pas à jour
+        release_servers:
+          one: "%{count} serveur sur cette version"
+          other: "%{count} serveurs sur cette version"
+        release_images:
+          one: "%{count} image Docker construite dessus"
+          other: "%{count} images Docker construites dessus"
+        release_not_in_feed: absente de la base (trop ancienne ou trop récente), aucune vulnérabilité connue pour elle
         failed: Échec
         vulnerabilities: "%{entries_count} vulnérabilités"
         never_updated: Jamais mise à jour
@@ -322,9 +435,23 @@ fr:
         move_up: Monter %{provider_name}
         down: Descendre
         move_down: Descendre %{provider_name}
-        scored: notées
-        exploited: exploitées
+        scored:
+          one: notée
+          other: notées
+        exploited:
+          one: exploitée
+          other: exploitées
         epss: avec EPSS
+        coverage: "(%{percent} % du parc)"
+        never_asked:
+          one: "%{count} pas encore demandée"
+          other: "%{formatted} pas encore demandées"
+        api_key: "Clé d'API"
+        api_key_add: "Ajouter une clé d'API (plus rapide)"
+        api_key_set: "Clé d'API enregistrée"
+        api_key_save: "Enregistrer la clé"
+        api_key_remove: "Retirer la clé"
+        api_key_hint_html: "Gratuite et facultative : la NVD accepte alors 50 requêtes par 30 secondes au lieu de 5. À demander sur %{link}. Gardée chiffrée, envoyée seulement à la NVD."
         cve_test: CVE à tester avec %{provider_name}
         turn_off: Désactiver
         turn: Activer
@@ -335,13 +462,11 @@ fr:
         band: Palier %{index} à partir de
         band_name: Palier %{index}
         colour_band: Couleur du palier %{index}
-        save_colours: Enregistrer les couleurs
-        feed_file: Fichier de la base
+        feed_file: "Fichier"
         import: Importer
         minimum_severity: Gravité minimale
-        save: Enregistrer
         vulnerability_feeds: Bases de vulnérabilités
-        downloaded_every_day_releases: 'Téléchargées chaque jour pour les versions présentes sur le parc, puis rapprochées des paquets inventoriés : aucune commande de plus sur les serveurs.'
+        downloaded_every_day_releases: 'Téléchargées chaque jour, seulement pour les versions des serveurs et de leurs images Docker (et seulement si le fichier a changé), puis rapprochées des paquets inventoriés : aucune commande de plus sur les serveurs. Signalé si une base n''est pas mise à jour depuis 3 jours.'
         update_now: Mettre à jour maintenant
         updated_html: mise à jour %{refreshed_at} (%{origin_label})
         automation_html: 'Automatisation « %{label} » :'
@@ -354,15 +479,17 @@ fr:
         score_colours: Couleurs des notes
         colour_pill_cvss_score: Couleur de la pastille d'une note CVSS (0 à 10) dans les listes et le détail d'une vulnérabilité, selon le palier atteint.
         text: à partir de
-        import_feed_hand: Importer une base à la main
-        closed_network_download_file: 'Pour un réseau fermé : téléchargez le fichier ailleurs puis envoyez-le ici. Il remplace la base correspondante, reconnue à son contenu.'
+        import_feed_hand: "Importer un fichier à la main"
+        closed_network_download_file: "Pour un réseau fermé : téléchargez le fichier ailleurs puis envoyez-le ici. Sa nature et sa date sont lues dans son contenu. Les fichiers Debian et Ubuntu remplacent la base ; les autres donnent les notes des CVE du parc."
+        file_date: "fichier du %{date}"
+        placeholders: "%{ecosystem} est une version, par exemple Ubuntu:24.04:LTS ; %{name} est une année, par exemple 2026."
+        mirror_url: "Ou son adresse sur un miroir interne"
+        mirror_hint: "HTTPS seulement, lu une fois maintenant. Pour une mise à jour quotidienne depuis un miroir, réglez plutôt les variables ELIO_…_URL."
         debian: 'Debian :'
-        json: "(JSON)"
         ubuntu: 'Ubuntu :'
-        zip: "(zip)"
         debian_rates_only_small: 'Debian n''évalue qu''une petite partie de ses vulnérabilités (la plupart restent « non évaluées ») : pour être prévenu de toutes celles qu''une mise à jour corrige, choisissez « Toutes les corrigeables ». Ubuntu donne une priorité à presque toutes.'
         scores_intro_html: 'La note affichée est la <strong>moyenne</strong> des notes CVSS des fournisseurs actifs ; elle donne la gravité des vulnérabilités que Debian ou Ubuntu n''évaluent pas. EPSS et KEV disent si une vulnérabilité est exploitée. %{fleet_cves} CVE sur le parc. Automatisation « %{label} » :'
-        alert_html: Une vulnérabilité <strong>corrigeable</strong> (une version qui la corrige existe) à partir de cette gravité rend le serveur critique et enregistre l'activité « Vulnérabilité corrigeable » (notifiable).
+        alert_html: Une vulnérabilité <strong>corrigeable</strong> (une version qui la corrige existe) à partir de cette gravité, ou connue comme exploitée (KEV) quelle que soit sa gravité, rend le serveur critique et enregistre l'activité « Vulnérabilité corrigeable » (notifiable). Un groupe de serveurs peut avoir sa propre gravité. Entre parenthèses, les serveurs que chaque choix rendrait critiques.
     score_providers:
       form:
         name: Nom
@@ -391,6 +518,7 @@ fr:
         title: Nouveau fournisseur de notes
   score_provider:
     custom_description: 'Fournisseur personnalisé : %{fetch} sur %{setting}'
+    url_template_invalid: L'adresse doit commencer par https:// et contenir {cve}
     unknown_format: Format inconnu
     json_path_required: Indiquez le chemin JSON de la note (ex. cvss3.cvss3_base_score)
     selector_required: Indiquez un sélecteur CSS ou une regex
@@ -416,6 +544,9 @@ fr:
       medium: Moyenne ou plus
       any: Toutes les corrigeables
       none: Jamais
+    vulnerability_alert_preview:
+      one: "%{label} (%{count} serveur)"
+      other: "%{label} (%{count} serveurs)"
     score_colors:
       green: Vert
       orange: Orange
@@ -425,6 +556,7 @@ fr:
       gray: Gris
   image_registry:
     client:
+      too_large: La réponse du registre est trop volumineuse.
       no_digest: Le registre ne donne pas d'empreinte
       tag_not_found: Tag introuvable sur le registre
       access_refused: Accès refusé par le registre (image privée ? identifiants dans Paramètres → Docker)
@@ -432,6 +564,7 @@ fr:
       unexpected: Réponse inattendue du registre (HTTP %{code})
       credentials_required: Le registre demande des identifiants (Paramètres → Docker)
       unreadable_token: Jeton du registre illisible
+      unreadable_auth: Authentification du registre illisible
       unreachable: 'Registre injoignable : %{truncate}'
     update_check:
       summary: "%{images}, %{checked} vérifiée(s)"
@@ -448,14 +581,17 @@ fr:
     refresh_started: Mise à jour des bases de vulnérabilités lancée.
     choose_file: Choisissez un fichier.
     too_large: Fichier trop volumineux.
-    not_recognized: 'Fichier non reconnu : JSON du Debian Security Tracker ou archive OSV d''Ubuntu (.zip) attendu.'
+    not_recognized: "Fichier non reconnu : fichier attendu du Debian Security Tracker (JSON), d'Ubuntu OSV (.zip), d'EPSS (.csv.gz), de CISA KEV (JSON) ou de la NVD (.json.gz)."
     import_label: 'Import : %{fetch}'
+    bad_url: "L'adresse doit commencer par https://, sans nom d'utilisateur ni mot de passe."
     import_started: Import lancé (%{fetch}).
   docker_controller:
-    credentials_refused: 'Identifiants refusés : %{errors_to_sentence}'
     saved: Réglages Docker enregistrés.
     check_started: Vérification des registres lancée.
   score_providers_controller:
+    api_key_saved: "Clé d'API de %{provider_name} enregistrée. Testez-la sur une CVE."
+    api_key_removed: "Clé d'API de %{provider_name} retirée."
+    api_key_invalid: "Cela ne ressemble pas à une clé d'API : rien n'a été modifié."
     created: Fournisseur « %{provider_name} » ajouté.
     updated: Fournisseur « %{provider_name} » modifié.
     deleted: Fournisseur « %{provider_name} » supprimé.
@@ -470,6 +606,19 @@ fr:
       low: Faible
       unknown: Non évaluée
     at_least: "%{severity} ou plus"
+    distro_statuses:
+      no_dsa:
+        label: Mineure pour Debian
+        inline: mineure pour Debian, pas d'avis
+        help: Debian ne publiera pas d'avis de sécurité pour elle ; un correctif peut arriver avec une version intermédiaire de la distribution.
+      postponed:
+        label: Reportée par Debian
+        inline: reportée par Debian
+        help: Debian la corrigera dans une prochaine mise à jour, avec d'autres correctifs, pas par un avis de sécurité.
+      ignored:
+        label: Ignorée par Debian
+        inline: ignorée par Debian
+        help: Debian ne prévoit pas de la corriger dans cette version (problème mineur, ou correctif trop difficile à reporter).
   server_vulnerability:
     origins:
       host: Système

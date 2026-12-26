@@ -8,6 +8,7 @@
   </div>
   <div>
     <%= f.label :url_template, t(".score_address"), class: "label" %>
+    <%= setting_error(provider, :url_template) %>
     <%= f.url_field :url_template, value: provider.setting("url_template"), required: true, class: "input font-mono text-xs", placeholder: "https://www.cvefind.com/fr/cve/{cve}.html" %>
     <p class="mt-1 text-xs text-ink-3"><%= t(".url_hint_html", placeholder: tag.code("{cve}")) %></p>
   </div>
@@ -26,15 +27,18 @@
   </fieldset>
   <div data-kind-fields-target="field" data-kinds="json">
     <%= f.label :json_path, t(".json_path_score"), class: "label" %>
-    <%= f.text_field :json_path, value: provider.setting("json_path"), class: "input font-mono text-xs", placeholder: "cvss3.cvss3_base_score  ou  metrics.0.cvssV3_1.baseScore" %>
+    <%= setting_error(provider, :json_path) %>
+    <%= f.text_field :json_path, value: provider.setting("json_path"), class: "input font-mono text-xs", placeholder: "cvss3.cvss3_base_score, metrics.0.cvssV3_1.baseScore" %>
   </div>
   <div data-kind-fields-target="field" data-kinds="html" class="grid gap-4 sm:grid-cols-2">
     <div>
       <%= f.label :css_selector, t(".css_selector_optional"), class: "label" %>
+      <%= setting_error(provider, :css_selector) %>
       <%= f.text_field :css_selector, value: provider.setting("css_selector"), class: "input font-mono text-xs", placeholder: ".cvss-score" %>
     </div>
     <div>
       <%= f.label :regex, t(".regex_optional_1st_group"), class: "label" %>
+      <%= setting_error(provider, :regex) %>
       <%= f.text_field :regex, value: provider.setting("regex"), class: "input font-mono text-xs", placeholder: '"name": "Base Score",\s*"value": "([\d.]+)"' %>
     </div>
     <p class="text-xs text-ink-3 sm:col-span-2"><%= t(".selector_takes_text_element") %></p>
@@ -42,10 +46,12 @@
   <div class="grid gap-4 sm:grid-cols-2">
     <div>
       <%= f.label :delay_ms, t(".delay_between_two_requests"), class: "label" %>
+      <%= setting_error(provider, :delay_ms) %>
       <%= f.number_field :delay_ms, value: provider.setting("delay_ms"), min: 200, class: "input" %>
     </div>
     <div>
       <%= f.label :max_per_run, t(".requests_most_per_run"), class: "label" %>
+      <%= setting_error(provider, :max_per_run) %>
       <%= f.number_field :max_per_run, value: provider.setting("max_per_run"), min: 1, max: 5000, class: "input" %>
     </div>
   </div>

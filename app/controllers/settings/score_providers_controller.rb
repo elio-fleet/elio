@@ -4,7 +4,7 @@ module Settings
   class ScoreProvidersController < ApplicationController
     require_permission :administer
 
-    before_action :set_provider, only: %i[edit update destroy move toggle test]
+    before_action :set_provider, only: %i[edit update destroy move toggle test api_key]
     CVE = /\ACVE-\d{4}-\d{4,}\z/
 
     def new
@@ -61,6 +61,18 @@ module Settings
       CveRating.refresh!
       redirect_to settings_vulnerabilities_path(anchor: "score-providers"), status: :see_other,
                   notice: t(@provider.enabled? ? "score_providers_controller.enabled" : "score_providers_controller.disabled", provider_name: @provider.name)
+    end
+
+    # Saves the API key of a built-in provider, or removes it when left empty.
+    def api_key
+      return head(:not_found) unless @provider.api_key?
+
+      if @provider.update(api_key: params[:api_key])
+        redirect_to settings_vulnerabilities_path(anchor: "score-providers"), status: :see_other,
+                    notice: t(@provider.api_key ? "score_providers_controller.api_key_saved" : "score_providers_controller.api_key_removed", provider_name: @provider.name)
+      else
+        redirect_to settings_vulnerabilities_path(anchor: "score-providers"), status: :see_other, alert: t("score_providers_controller.api_key_invalid")
+      end
     end
 
     # Reads one CVE with a saved provider, without storing anything.

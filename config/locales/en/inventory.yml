@@ -4,10 +4,13 @@ en:
     disk: Disk %{mount} at %{percent}
     inodes: Inodes %{mount} at %{percent}
     memory: Memory at %{percent}
+    swap: Swap at %{percent}
     load:
       one: Load %{load} for %{count} processor
       other: Load %{load} for %{count} processors
     reboot_required: Reboot required
+    cve: "%{name} on its packages or images"
+    image: "Image %{name}: updates and vulnerabilities"
     service_failed: "%{name} failed"
     services_failed:
       one: "%{count} service failed"
@@ -17,6 +20,12 @@ en:
       one: "%{first_names} and %{count} other failed"
       other: "%{first_names} and %{count} others failed"
     clock: Clock not synchronized
+    package_lists_old:
+      one: "Package lists not refreshed for %{count} day: updates may be missing"
+      other: "Package lists not refreshed for %{count} days: updates may be missing"
+    oom_kills:
+      one: "%{count} process killed for lack of memory in 24 h"
+      other: "%{count} processes killed for lack of memory in 24 h"
     unsupported: "%{name} is no longer supported"
     timer_failed: Scheduled task %{name} failed
     timers_failed:
@@ -28,12 +37,16 @@ en:
       other: "%{count} scheduled tasks late"
     container_unhealthy: Container %{name} unhealthy
     containers_unhealthy:
-      one: "%{count} container unhealthy"
-      other: "%{count} containers unhealthy"
+      one: "%{count} container unhealthy: %{containers}"
+      other: "%{count} containers unhealthy: %{containers}"
     container_looping: Container %{name} restarts in a loop
     containers_looping:
-      one: "%{count} container restarts in a loop"
-      other: "%{count} containers restart in a loop"
+      one: "%{count} container restarts in a loop: %{containers}"
+      other: "%{count} containers restart in a loop: %{containers}"
+    container_missing: Expected container %{name} not running
+    containers_missing:
+      one: "%{count} expected container not running: %{containers}"
+      other: "%{count} expected containers not running: %{containers}"
     images_to_update:
       one: "%{count} Docker image to update"
       other: "%{count} Docker images to update"
@@ -49,7 +62,14 @@ en:
       one: "%{count} serious fixable vulnerability in the Docker images"
       other: "%{count} serious fixable vulnerabilities in the Docker images"
   servers:
+    partial_collection:
+      title: Partial collection
+      affects: 'Affects:'
+      commands: the commands marked root
+      fix_html: "These details can be read only as root: log in as root, or let this account use sudo without a password (<code>NOPASSWD</code>, command on the settings page, SSH key section). For Docker alone, adding the account to the docker group is enough. Elio does not offer a sudoers line restricted to its own commands: it runs too many different ones as root (see %{commands}) for such a line to stay complete."
     system_card:
+      time_zone_expected: "expected: %{zone}"
+      restarts: Reboots and upgrades
       machine: Machine
       system: System
       read_html: read %{collected_at}
@@ -61,13 +81,39 @@ en:
       last_attempt_html: 'Last attempt %{checked_at}: %{message}'
       inventory_yet_elio_reads: 'No inventory yet: Elio reads the system, health and services of the server over SSH, read-only.'
       run_inventory: Run the inventory
+      kernel_latest: "%{version} installed"
+      kernel_latest_hint: A newer kernel is installed; the server runs it after its next reboot.
+      processor: Processor
+      physical_cores:
+        one: "%{count} physical core"
+        other: "%{count} physical cores"
+      sockets:
+        one: "%{count} socket"
+        other: "%{count} sockets"
+      hardware: Hardware
+      host_hardware: Host hardware
+      hypervisor: Hypervisor
+    events_card:
+      title: Latest events
+      all: All events
+      empty: No event yet for this server.
     attention_card:
+      muted:
+        one: "%{count} problem seen or ignored"
+        other: "%{count} problems seen or ignored"
       do: To handle
       points:
         one: "%{count} point"
         other: "%{count} points"
     health_card:
-      charts_24_h: Charts of the last 24 hours
+      availability: SSH port
+      charts: History charts
+      chart_period: Period of the charts
+      full_in_days:
+        one: full in about %{count} day
+        other: full in about %{count} days
+      full_within_a_day: full within a day
+      disk_trend_title: 'At the pace of the last 7 days: full around %{date}'
       load_over_24_h: Load over 24 h
       synchronized: synchronized
       not_synchronized: not synchronized
@@ -77,7 +123,6 @@ en:
       health: Health
       read_html: read %{collected_at}
       load: Load
-      do: To do
       nothing_report: Nothing to report
       updates: Updates
       security_html: "%{security} security"
@@ -96,13 +141,31 @@ en:
       scope: Scope
       added_hand: 'Added by hand:'
       vpn_hint: 'VPN interface (%{kind}). VPNs recognized: WireGuard, OpenVPN and other tun / tap interfaces (Tailscale…), IP tunnels.'
+      dns_names:
+        one: "%{name} and %{count} other"
+        other: "%{name} and %{count} others"
+      also_on: Also on
+      also_on_hint: "Another server has this address: a conflict if both are on the same network, normal for a shared (virtual) address or for two separate private networks."
+      no_link: no link
+      no_link_hint: 'The interface is enabled but has no link (cable unplugged, switch port down, VPN not connected).'
+      mac: MAC address
+      gateway:
+        one: Gateway
+        other: Gateways
+      dns:
+        one: DNS server
+        other: DNS servers
+      routes:
+        one: "%{count} route"
+        other: "%{count} routes"
+      destination: Destination
+      via: Via
+      default_route: default
     services_card:
       containers_in_docker_tab:
         one: "%{count} container:"
         other: "%{count} containers:"
       see_docker_tab: see the Docker tab
-      without_compose_project: Without Compose project
-      stopped: stopped
       read_html: read %{collected_at}
       active_services: active services
       failed_html: "%{count} failed"
@@ -110,14 +173,33 @@ en:
       containers_running_html: "/%{count} containers running"
       show_inactive_services_html: Show the %{count} inactive services
       systemd_system: No systemd on this system.
-      docker_not_installed: Docker is not installed.
-      elio_needs_root_password_html: "%{message} Elio needs root (password-less sudo) or the docker group."
-      container: No container.
       services_inventory_yet: No services inventory yet.
+      all: All
+      states:
+        active: Active
+        failed: Failed
+        inactive: Inactive
+      search: Search the services
+      search_placeholder: Name or description
+      stopped_title:
+        one: Starts at boot but stopped (%{count})
+        other: Start at boot but stopped (%{count})
+      stopped_hint: Enabled at boot yet not running now (one-shot tasks aside), stopped by hand or exited.
+      no_match: No service matches these filters.
+      clear_filters: Clear the filters
     systemd_unit:
+      running: active
+      inactive: inactive
+      stopped: stopped
+      started_html: started %{time}
+      stopped_since_html: stopped %{time}
       failed: failed
       boot: at boot
       failed_since_html: failed %{time}
+      failed_at_boot_html: failed at server startup (%{time})
+      journal: Journal and restart command
+      restart: Restart command
+      restart_hint: 'To restart it yourself on the server (Elio never runs it):'
       seen_by_health_html: seen by the health reading %{time}
       seen_by_health_hint: Not a service (mount, socket…), or failed after the last services inventory; the health reading, more frequent, saw it.
     firewall_card:
@@ -131,6 +213,14 @@ en:
       from: from %{source}
       from_anywhere: from anywhere
       no_allow_rule: No allow rule.
+      family:
+        both: IPv4 and IPv6
+        ipv4: IPv4
+        ipv6: IPv6
+      ipv6_open: "%{tool} filters IPv4 only: IPv6 is not filtered (no rule, everything accepted). Reachable in IPv6: %{ports}, on %{addresses}."
+      docker_user: Docker rules (DOCKER-USER chain)
+      docker_user_rules: "Docker's published ports skip the rules above; these rules apply to them:"
+      docker_user_empty: "No rule: the ports published by Docker skip the firewall above and are filtered by nothing. Publish them on 127.0.0.1 or add rules to this chain."
       public_ports: Public ports and firewalls
       all_ports: All the ports
       ovh_ip: OVH %{ip}
@@ -143,20 +233,25 @@ en:
       ipv6_column_hint: "The OVHcloud network firewall filters only IPv4: in IPv6, only the server's own firewall applies."
       not_covered_ipv6: Not covered (IPv6)
       ipv6_warning: "Reachable in IPv6 without the OVH network firewall (it filters only IPv4): %{ports}, on %{addresses}. Only the server's firewall protects them."
+      effect_open: "Still reachable:"
+      effect_closed: "No longer reachable:"
+      effect_docker: "Published by Docker, not filtered by ufw:"
+      elio_locked_out: "None of the SSH sources covers %{address}, the address Elio connects from. The rules above add it; add it to the sources too, or Elio would lose its access."
+      ipv6_test: "To check from another machine with IPv6:"
       ssh_limited: 'SSH limited to: %{names}'
       ssh_limited_by: "(choice of %{groups})"
       ssh_open: SSH open to everyone in the suggested rules.
       ssh_sources_settings: Sources
     ports_card:
-      firewall_tab_hint: The server's firewall, the OVH one and the rules to copy are in the Firewall tab.
-      see_firewall_tab: Firewall tab →
       private: private
       ports: Ports
       read_html: read %{collected_at}
       public_out_listening_html: public out of %{count} listening
       firewall_html: 'Firewall: %{firewall_label}'
       expected_ports_html: 'Expected ports: %{filter_map}'
-      docker_publishes_ports_adding: 'Docker publishes ports by adding its own rules: ufw does not filter them. Publish them on 127.0.0.1 (“127.0.0.1:8080:80”) or filter them in the DOCKER-USER chain.'
+      docker_publishes_ports_adding: 'Docker publishes ports by adding its own rules: the firewall (ufw, firewalld) does not filter them. Publish them on 127.0.0.1 (“127.0.0.1:8080:80”) or filter them in the DOCKER-USER chain.'
+      ipv6_only: "IPv6 only"
+      ipv6_only_hint: "Nothing answers on this port in IPv4: a rule or a test in IPv4 does not concern it."
       port: Port
       listening: Listening on
       service_container: Service / container
@@ -164,12 +259,17 @@ en:
       suggested_ufw_rules: Suggested ufw rules
       elio_never_changes_firewall: 'Elio never changes the firewall: read them, then apply them yourself.'
       ports_inventory_yet: No ports inventory yet.
+    unexpected_port:
+      ignore: Ignore
+      ignore_hint: Add %{port} to the expected ports of this server
     port_firewall:
       allowed: allowed
       blocked: blocked
       firewall_blocks_port_default: The firewall blocks this port by default
       published_docker: published by Docker
-      docker_bypasses_ufw_port: 'Docker bypasses ufw: the port is reachable even without a rule'
+      docker_bypasses_ufw_port: 'Docker bypasses the firewall: the port is reachable even without a rule'
+      docker_user: Docker, DOCKER-USER rules
+      docker_user_hint: "Docker bypasses the firewall, but its DOCKER-USER chain has rules that may filter this port: check them in the server's firewall below"
       not_filtered: not filtered
       firewall_filters_port: No firewall filters this port
       firewall_unreadable_without_root: Firewall unreadable without root access
@@ -190,6 +290,16 @@ en:
       periodic_scripts: Periodic scripts
       etc_cron_html: "(/etc/cron.%{period})"
       scheduled_tasks_inventory_yet: No scheduled tasks inventory yet.
+      output: Output
+      output_hint: Last lines of the journal of %{unit}, the service this timer starts
+  server_unit_journals:
+    frame:
+      loading: Reading the journal…
+      unreadable: 'Journal unreadable:'
+      empty: Nothing in the journal for this unit (or the journal is not readable without root).
+      last_lines:
+        one: The only line of the journal, read just now.
+        other: The last %{count} lines of the journal, read just now.
   server_packages:
     frame:
       loading_packages: Loading the packages…
@@ -210,6 +320,15 @@ en:
       security: security
       up_date: up to date
       package_matches: No package matches.
+      origin: Repository
+      outside_only: Outside the distribution
+      outside_only_help: Backports, third-party repositories and packages no repository provides
+      compare_versions: Compare its versions across the servers
+      history:
+        one: Last change (dpkg.log)
+        other: Last %{count} changes (dpkg.log)
+      history_date: Date (server time)
+      history_action: Change
   packages:
     index:
       search_placeholder: Search an installed package (openssl, nginx, postgres…)
@@ -227,6 +346,23 @@ en:
       available_version: Available version
       servers_concerned: Servers concerned
       pending_security_update: No pending security update.
+      origin: Repository
+      export_csv: Export the security updates (CSV)
+      by_package: By package
+      by_server: By server
+      by_system: By system
+      group_by: Group by
+      reboot: reboot
+    systems:
+      title: Systems and end of support
+      system: System
+      support: Security support
+      unknown: end of support unknown to Elio
+      none: "No system known yet: it is read by the inventory of the servers."
+      hint: 'Debian: end of long-term support (LTS). Ubuntu: end of standard support, without Ubuntu Pro. Elio announces the end 6 months, then 3 months before.'
+    security_by_server:
+      command_hint: Installs every pending security update of this server, to paste on it (Elio never runs it).
+      reboot_hint: The new kernel or microcode only applies after a reboot.
   ports:
     index:
       all_groups: All groups
@@ -310,15 +446,27 @@ en:
         one: "%{count} second"
         other: "%{count} seconds"
   inventory:
+    health_history:
+      periods:
+        24h: 24 h
+        7d: 7 days
+        30d: 30 days
+        90d: 90 days
+        1y: 1 year
     port_analysis:
       no_firewall: no active firewall
       unknown_firewall: unknown firewall (root access required)
       header: "# Suggested ufw rules for %{server_name} (read them before applying them)"
       ssh_sources: "# SSH only from: %{names} (Settings → Firewall)"
+      docker_drop: "# To close it: uncomment the next line. It covers IPv4 through %{interface}, the local network included, and is lost at reboot unless you save it (netfilter-persistent)."
+      elio_added: "# %{address} is the address Elio connects from: it is in none of these sources, so it is added here."
       ssh_sources_elio: "# Elio's own address must be among them, otherwise Elio loses its SSH access."
-      ipv6_blocked: "# All the incoming IPv6 is blocked: the ports below are allowed from IPv4 only (from 0.0.0.0/0). Keep IPV6=yes in /etc/default/ufw."
+      ipv6_blocked: "# The incoming IPv6 is blocked: the ports allowed “from 0.0.0.0/0” are allowed in IPv4 only. Keep IPV6=yes in /etc/default/ufw."
+      ipv6_only: "# %{key} (%{label}) listens in IPv6 only, which is blocked: nothing will reach it. Keep this port open in IPv6 if it is needed."
       docker: "# %{key} published by Docker (%{container}): ufw does not filter it. Publish it on 127.0.0.1 or filter it in the DOCKER-USER chain."
       unexpected: "# %{key} (%{label}): unexpected port, to close or to add to the expected ports of the group"
+      no_expected_ports: "# No expected ports for the groups of this server: only SSH, 80 and 443 are allowed below, the others are commented. List the expected ports of the group (Servers → Groups) to allow them."
+      not_expected: "# %{key} (%{label}) listens publicly but is not an expected port: uncomment the next line only if it must be reachable from anywhere"
       private: "# %{key} (%{comment_for}) listens on the private network (%{addresses_join}): allow it from this network if needed"
       port: port %{port}
     package:
@@ -326,20 +474,30 @@ en:
         dpkg: Debian (dpkg)
         snap: Snap
         docker: Docker image
+      origins:
+        local: Not from a repository
+      history_actions:
+        install: Installed
+        upgrade: Upgraded
+        remove: Removed
+        purge: Purged
     collection:
       internal_error: Internal error during the collection (%{class})
     collector:
       output_too_large: Output too large for “%{key}”
+      no_docker_access: 'No access to Docker: the account is neither root (password-less sudo) nor in the docker group, so containers and images are not read.'
     collectors:
       docker:
         not_installed: Docker is not installed
-        needs_root: " Elio needs root (password-less sudo) or the docker group."
         not_covered: Image system not covered
         unknown_system: Unknown image system
         not_in_feed: "%{target_last} not yet in the %{label} feed (next vulnerability update)"
+        scan_failed:
+          one: "Vulnerabilities of 1 image unreadable: %{error}"
+          other: "Vulnerabilities of %{count} images unreadable: %{error}"
         unreadable_report: Unreadable report
         timeout: Analysis too long (timeout)
-        unreadable: 'Docker unreadable: %{error}.%{hint}'
+        unreadable: 'Docker unreadable: %{error}.'
         no_answer: no answer
       health:
         failed: 'Cannot read the health: %{exit_status}'
@@ -388,6 +546,11 @@ en:
       vxlan: VXLAN
       other: Other
   inventory_helper:
+    listen_address:
+      all_ipv4: every IPv4 interface
+      all_ipv6: every interface (IPv6, often IPv4 too)
+      all: every interface
+      loopback: this machine only
     virtualization:
       none: Physical machine
       kvm: KVM
@@ -430,8 +593,25 @@ en:
       running: running
       stopped: stopped
       stopped_code: stopped (code %{code})
+      privileged: privileged
+      privileged_hint: "Privileged container: it can do anything on the host, as root."
+      docker_socket: Docker socket
+      docker_socket_hint: "The Docker socket is mounted in this container: it can start any container on the host, so it is root on the host."
+      networks: "networks: %{list}"
+      mounts: "mounts: %{list}"
+      exposure:
+        all: public
+        all_hint: "Published on every interface: reachable from the network unless a firewall blocks it (Docker's own rules usually bypass ufw)."
+        loopback: local
+        loopback_hint: Published on the loopback address only, reachable from this server only.
+        address: one address
+        address_hint: Published on this address only.
     image_update:
       available: new version
+      newer: "%{version} available"
+      in_major: "newest %{major}.x: %{version}"
+      published: "built "
+      release_notes: "What changed"
       current: up to date
       unknown: Not checked yet, image without a tag, or private
     scanners:

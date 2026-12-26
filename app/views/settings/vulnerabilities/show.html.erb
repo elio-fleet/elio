@@ -2,8 +2,8 @@
 <% page = capture do %>
 
 <section id="vulnerability-feeds" class="card">
-  <div class="card-header">
-    <div>
+  <div class="card-header flex-wrap">
+    <div class="min-w-0 flex-1 basis-64">
       <h2 class="font-semibold"><%= t(".vulnerability_feeds") %></h2>
       <p class="mt-0.5 text-xs text-ink-3"><%= t(".downloaded_every_day_releases") %></p>
     </div>
@@ -15,33 +15,52 @@
     <% @feeds.each do |feed| %>
       <li class="vulnerability-feed flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm" data-source="<%= feed.source %>">
         <span class="w-56 font-medium"><%= feed.label %></span>
-        <% releases = @releases.fetch(feed.source) %>
-        <span class="text-xs text-ink-2"><%= releases.any? ? t(".releases_fleet", releases_join: (releases.join(", "))) : t(".server_concerned") %></span>
+        <% usage = @usage.fetch(feed.source) %>
+        <span class="text-xs text-ink-2"><%= usage.any? ? t(".releases_fleet", releases_join: (usage.keys.join(", "))) : t(".server_concerned") %></span>
         <span class="ml-auto text-xs">
           <% if feed.failed? %>
             <%= status_badge :crit, t(".failed"), title: feed.last_error, class: "feed-state" %> <span class="text-crit-ink"><%= feed.last_error %></span>
+          <% elsif feed.refreshed_at && feed.stale? && usage.any? %>
+            <%= status_badge :warn, t(".out_of_date"), class: "feed-state" %>
+            <span class="text-ink-3"><%= t(".updated_html", refreshed_at: (relative_time_tag feed.refreshed_at), origin_label: feed.origin_label) %></span>
+            <% if feed.file_date && (feed.origin == "import" || feed.old_file?) %><span class="feed-file-date <%= feed.old_file? ? "text-warn-ink" : "text-ink-3" %>">· <%= t(".file_date", date: l(feed.file_date.to_date, format: :long)) %></span><% end %>
           <% elsif feed.refreshed_at %>
             <%= status_badge :good, t(".vulnerabilities", entries_count: feed.entries_count), class: "feed-state" %>
             <span class="text-ink-3"><%= t(".updated_html", refreshed_at: (relative_time_tag feed.refreshed_at), origin_label: feed.origin_label) %></span>
+            <% if feed.file_date && (feed.origin == "import" || feed.old_file?) %><span class="feed-file-date <%= feed.old_file? ? "text-warn-ink" : "text-ink-3" %>">· <%= t(".file_date", date: l(feed.file_date.to_date, format: :long)) %></span><% end %>
           <% else %>
             <%= status_badge :neutral, t(".never_updated"), class: "feed-state" %>
           <% end %>
         </span>
+        <% if usage.any? %>
+          <ul class="feed-releases basis-full space-y-0.5 text-xs text-ink-3">
+            <% usage.each do |release, counts| %>
+              <li class="feed-release" data-release="<%= release %>">
+                <span class="font-mono text-ink-2"><%= release %></span> —
+                <%= safe_join([ (t(".release_servers", count: counts[:servers]) if counts[:servers].positive?),
+                                (t(".release_images", count: counts[:images]) if counts[:images].positive?) ].compact, ", ") %>
+                <% if Array(feed.unavailable_releases).include?(release) %>
+                  <span class="text-warn-ink">· <%= t(".release_not_in_feed") %></span>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        <% end %>
       </li>
     <% end %>
   </ul>
   <p class="border-t border-line px-4 py-2.5 text-xs text-ink-3">
     <%= t(".automation_html", label: @automation.label) %> <%= @automation.enabled? ? t("settings.automation_active", interval: Automation.interval_label(@automation.interval_minutes).downcase) : t("settings.docker.show.automation_off") %>
-    — <%= link_to t(".automations"), settings_automations_path, class: "text-accent hover:underline" %><%= t(".sources") %> <span class="font-mono"><%= Vulnerabilities::DebianTracker::URL %></span>, <span class="font-mono"><%= Vulnerabilities::UbuntuOsv::URL %></span>.
+    — <%= link_to t(".automations"), settings_automations_path, class: "text-accent hover:underline" %><%= t(".sources") %> <span class="font-mono break-all"><%= Vulnerabilities::DebianTracker::URL %></span>, <span class="font-mono break-all"><%= sample_url(Vulnerabilities::UbuntuOsv::URL) %></span>.
   </p>
 </section>
 
 <section id="score-providers" class="card">
-  <div class="card-header">
-    <div>
+  <div class="card-header flex-wrap">
+    <div class="min-w-0 flex-1 basis-64">
       <h2 class="font-semibold"><%= t(".score_providers") %></h2>
       <p class="mt-0.5 text-xs text-ink-3">
-        <%= t(".scores_intro_html", fleet_cves: @fleet_cves, label: @scores_automation.label) %> <%= @scores_automation.enabled? ? Automation.interval_label(@scores_automation.interval_minutes).downcase : t("settings.docker.show.automation_off") %>.
+        <%= t(".scores_intro_html", fleet_cves: @fleet_cves, label: @scores_automation.label) %> <%= @scores_automation.enabled? ? Automation.interval_label(@scores_automation.interval_minutes).downcase : t("settings.docker.show.automation_off") %>
       </p>
     </div>
     <div class="flex shrink-0 gap-2">
@@ -56,14 +75,18 @@
           <%= button_to move_settings_score_provider_path(provider, direction: "up"), method: :patch, disabled: index.zero?, class: "btn btn-ghost btn-icon h-5", title: t(".up"), aria: { label: t(".move_up", provider_name: provider.name) } do %><%= icon :chevron_up, class: "h-3.5 w-3.5" %><% end %>
           <%= button_to move_settings_score_provider_path(provider, direction: "down"), method: :patch, disabled: index == @providers.size - 1, class: "btn btn-ghost btn-icon h-5", title: t(".down"), aria: { label: t(".move_down", provider_name: provider.name) } do %><%= icon :chevron_down, class: "h-3.5 w-3.5" %><% end %>
         </div>
-        <div class="min-w-0 flex-1">
+        <div class="min-w-0 flex-1 basis-60">
           <p class="font-medium"><%= provider.name %>
             <span class="badge <%= provider.cvss? ? "bg-subtle text-ink-2" : "bg-accent-soft text-accent" %>"><%= provider.cvss? ? t("words.cvss_score") : t("words.exploitation") %></span>
             <% unless provider.enabled? %><span class="badge bg-subtle text-ink-3"><%= t(".off") %></span><% end %></p>
           <p class="text-xs text-ink-3"><%= provider.description %></p>
           <p class="provider-state text-xs">
-            <span class="text-ink-2"><%= @coverage.fetch(provider.key, 0) %> CVE <%= provider.cvss? ? t(".scored") : (provider.kind == "kev" ? t(".exploited") : t(".epss")) %></span>
+            <% coverage = @coverage[provider.key] %>
+            <span class="text-ink-2"><%= number_with_delimiter(coverage.scored) %> CVE <%= provider.cvss? ? t(".scored", count: coverage.scored) : (provider.kind == "kev" ? t(".exploited", count: coverage.scored) : t(".epss")) %></span>
+            <% if coverage.total.positive? && provider.kind != "kev" %><span class="provider-coverage text-ink-2"><%= t(".coverage", percent: coverage.percent) %></span><% end %>
+            <% if provider.enabled? && coverage.never_asked.positive? %><span class="provider-never-asked text-ink-3">· <%= t(".never_asked", count: coverage.never_asked, formatted: number_with_delimiter(coverage.never_asked)) %></span><% end %>
             <% if provider.last_run_at %><span class="text-ink-3"><%= t(".run_html", last_run_at: (relative_time_tag provider.last_run_at)) %></span><% end %>
+            <% if (file_date = provider.state["file_date"]) %><span class="provider-file-date text-ink-3">· <%= t(".file_date", date: l(Time.zone.parse(file_date).to_date, format: :long)) %></span><% end %>
             <% if provider.last_error %><span class="text-crit-ink">· <%= provider.last_error %></span><% end %>
           </p>
         </div>
@@ -79,6 +102,19 @@
                   form: { data: { turbo_confirm: t(".delete_scores", provider_name: provider.name), confirm_variant: "danger" } } do %><%= icon :trash %><% end %>
           <% end %>
         </div>
+        <% if provider.api_key? %>
+          <details class="provider-api-key basis-full text-xs">
+            <summary class="cursor-pointer text-accent hover:underline"><%= provider.api_key ? t(".api_key_set") : t(".api_key_add") %></summary>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              <%= form_with url: api_key_settings_score_provider_path(provider), method: :patch, class: "flex flex-wrap items-center gap-2" do %>
+                <%= password_field_tag :api_key, nil, required: true, autocomplete: "off", placeholder: (provider.api_key ? "••••••••" : nil), class: "input w-72 py-1 font-mono text-xs", aria: { label: t(".api_key") } %>
+                <button type="submit" class="btn btn-secondary text-xs"><%= t(".api_key_save") %></button>
+              <% end %>
+              <% if provider.api_key %><%= button_to t(".api_key_remove"), api_key_settings_score_provider_path(provider), method: :patch, class: "btn btn-ghost text-xs" %><% end %>
+            </div>
+            <p class="mt-1 text-ink-3"><%= t(".api_key_hint_html", link: link_to("nvd.nist.gov/developers/request-an-api-key", "https://nvd.nist.gov/developers/request-an-api-key", target: "_blank", rel: "noopener noreferrer", class: "text-accent hover:underline")) %></p>
+          </details>
+        <% end %>
         <div id="score-provider-test-<%= provider.id %>" class="basis-full empty:hidden"></div>
       </li>
     <% end %>
@@ -89,7 +125,7 @@
   <%= form_section t("words.alerts"), safe_join([ t(".alert_html"), " ", t(".debian_rates_only_small") ]), id: "vulnerability-alerts" do %>
     <div class="max-w-xs">
       <%= f.label :vulnerability_alert_severity, t(".minimum_severity"), class: "label" %>
-      <%= f.select :vulnerability_alert_severity, AppSetting.vulnerability_alert_options, {}, class: "input mt-1" %>
+      <%= f.select :vulnerability_alert_severity, AppSetting.vulnerability_alert_options(@alert_preview), {}, class: "input mt-1" %>
     </div>
   <% end %>
   <%= form_section t(".score_colours"), t(".colour_pill_cvss_score"), id: "score-colors" do %>
@@ -117,14 +153,32 @@
 <section id="vulnerability-import" class="card p-5">
   <h2 class="text-sm font-semibold"><%= t(".import_feed_hand") %></h2>
   <p class="mt-1 text-xs text-ink-3"><%= t(".closed_network_download_file") %></p>
-  <ul class="mt-2 list-disc pl-5 text-xs text-ink-2">
-    <li><%= t(".debian") %> <span class="font-mono"><%= Vulnerabilities::DebianTracker::URL %></span> <%= t(".json") %></li>
-    <li><%= t(".ubuntu") %> <span class="font-mono"><%= Vulnerabilities::UbuntuOsv::URL %></span> <%= t(".zip") %></li>
-  </ul>
-  <%= form_with url: import_settings_vulnerabilities_path, multipart: true, data: { turbo: false }, class: "mt-4 flex flex-wrap items-center gap-3" do |f| %>
-    <%= f.file_field :file, accept: ".json,.zip,application/json,application/zip", required: true, class: "text-sm", aria: { label: t(".feed_file") } %>
-    <%= f.submit t(".import"), class: "btn btn-secondary" %>
-  <% end %>
+  <dl class="import-files mt-3 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-[auto_1fr]">
+    <% { t(".debian") => Vulnerabilities::DebianTracker::URL, t(".ubuntu") => Vulnerabilities::UbuntuOsv::URL, "EPSS" => Vulnerabilities::Scores::Epss::FEED,
+         "CISA KEV" => Vulnerabilities::Scores::Kev::FEED, "NVD" => Vulnerabilities::Scores::Nvd::FEED }.each do |label, url| %>
+      <dt class="text-ink-2"><%= label %></dt><dd class="font-mono break-all text-ink-3"><%= sample_url(url) %></dd>
+    <% end %>
+  </dl>
+  <p class="mt-2 text-xs text-ink-3"><%= t(".placeholders", ecosystem: sample_url("%{ecosystem}"), name: sample_url("%{name}")) %></p>
+  <div class="mt-4 grid gap-4 md:grid-cols-2">
+    <%= form_with url: import_settings_vulnerabilities_path, multipart: true, data: { turbo: false, controller: "file-date" } do |f| %>
+      <%= f.label :file, t(".feed_file"), class: "label text-xs" %>
+      <div class="mt-1 flex flex-wrap items-center gap-3">
+        <%= f.file_field :file, accept: ".json,.zip,.gz,application/json,application/zip,application/gzip", required: true, class: "min-w-0 max-w-full text-sm",
+              data: { file_date_target: "file", action: "file-date#update" } %>
+        <%= f.hidden_field :file_date, data: { file_date_target: "date" } %>
+        <%= f.submit t(".import"), class: "btn btn-secondary" %>
+      </div>
+    <% end %>
+    <%= form_with url: import_settings_vulnerabilities_path, class: "import-url" do |f| %>
+      <%= f.label :url, t(".mirror_url"), class: "label text-xs" %>
+      <div class="mt-1 flex flex-wrap items-center gap-3">
+        <%= f.url_field :url, required: true, placeholder: "https://mirror.example.internal/epss.csv.gz", autocomplete: "off", class: "input min-w-0 flex-1 basis-56 font-mono text-xs" %>
+        <%= f.submit t(".import"), class: "btn btn-secondary" %>
+      </div>
+      <p class="mt-1 text-xs text-ink-3"><%= t(".mirror_hint") %></p>
+    <% end %>
+  </div>
 </section>
 
 <% end %>

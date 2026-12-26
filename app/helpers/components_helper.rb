@@ -1,6 +1,6 @@
 # The page-level components of the design system (catalogue: /design). A view
 # never writes its own header, tabs, filters, tiles or panels: it calls these,
-# so every page looks and behaves the same. Rules in app/views/CLAUDE.md.
+# so every page looks and behaves the same.
 module ComponentsHelper
   TONE_TEXT = { good: "text-good-ink", warn: "text-warn-ink", crit: "text-crit-ink", off: "text-crit-ink" }.freeze
   COUNT_CLASSES = { crit: "bg-crit-soft text-crit-ink", warn: "bg-warn-soft text-warn-ink" }.freeze
@@ -54,14 +54,15 @@ module ComponentsHelper
 
   # An item of a menu: a link, or a button (method:) with an optional
   # confirmation. danger: in red, always after a menu_separator.
-  def menu_item(label, path, icon: nil, method: nil, danger: false, confirm: nil, **options)
-    classes = "dropdown-item flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-subtle focus:bg-subtle focus:outline-none #{danger ? "text-crit-ink" : "text-ink-2 hover:text-ink"}"
+  # confirm_name: the name to type before a deletion that cannot be undone.
+  def menu_item(label, path, icon: nil, method: nil, danger: false, confirm: nil, confirm_name: nil, **options)
+    classes = "dropdown-item flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-subtle focus:bg-subtle focus:outline-none #{danger ? "text-crit-ink" : "text-ink-2 hover:text-ink"} #{options.delete(:class)}".strip
     content = safe_join([ (icon(icon, class: "h-4 w-4 shrink-0") if icon), tag.span(label) ].compact)
     data = options.delete(:data) || {}
-    data = data.merge(turbo_confirm: confirm, confirm_variant: (danger ? "danger" : nil)).compact if confirm
+    data = data.merge(turbo_confirm: confirm, confirm_variant: (danger ? "danger" : nil), confirm_name: confirm_name).compact if confirm
     if method
-      button_to path, method: method, class: classes, role: "menuitem", form: { class: "contents", data: data.slice(:turbo_confirm, :confirm_variant, :turbo_frame) },
-                      data: data.except(:turbo_confirm, :confirm_variant), **options do
+      button_to path, method: method, class: classes, role: "menuitem", form: { class: "contents", data: data.slice(:turbo_confirm, :confirm_variant, :confirm_name, :turbo_frame) },
+                      data: data.except(:turbo_confirm, :confirm_variant, :confirm_name), **options do
         content
       end
     else
@@ -90,7 +91,7 @@ module ComponentsHelper
       safe_join([
         (tag.span(class: "h-2 w-2 rounded-full #{dot}") if dot),
         tag.span(label),
-        (tag.span(count, class: "text-xs tabular-nums #{active ? "opacity-70" : "text-ink-3"}") unless count.nil?)
+        (tag.span(count, class: "text-xs tabular-nums #{"text-ink-3" unless active}") unless count.nil?)
       ].compact, " ")
     end
   end
@@ -101,14 +102,25 @@ module ComponentsHelper
       safe_join(options.map do |key, text, icon_name, path|
         active = key.to_s == current.to_s
         link_to path, class: "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs #{active ? "bg-subtle font-medium text-ink" : "text-ink-3 hover:text-ink"}",
-                      aria: { pressed: active }, data: { view: key } do
+                      aria: { current: (active ? "true" : nil) }, data: { view: key } do
           safe_join([ icon(icon_name, class: "h-3.5 w-3.5"), tag.span(text) ])
         end
       end)
     end
   end
 
-  # The one style of tabs: items [{ key:, label:, path:, count:, tone: }]; those
+  # A column header of a dense table that sorts the list (a link): direction
+  # "asc" / "desc" on the current column (arrow, aria-sort), nil otherwise;
+  # sorted_on: what it sorts on, when not the label ("Sort by current load").
+  def sort_header(label, path, direction: nil, sorted_on: label, **options)
+    tag.th(scope: "col", aria: { sort: { "asc" => "ascending", "desc" => "descending" }[direction] }, data: { sort_direction: direction }, **options) do
+      link_to path, class: "sort-header inline-flex items-center gap-1 uppercase hover:text-ink #{"text-ink" if direction}", title: t("ui.sort_by", column: sorted_on.downcase_first) do
+        safe_join([ tag.span(label), (icon(direction == "asc" ? :chevron_up : :chevron_down, class: "h-3 w-3") if direction) ].compact)
+      end
+    end
+  end
+
+  # The one style of tabs:items [{ key:, label:, path:, count:, tone: }]; those
   # that do not fit go into a "More" menu (overflow-tabs controller).
   def tabs(items, current:, label:, **options)
     render "shared/tabs", items: items, current: current.to_s, label: label, extra_class: options[:class]
@@ -147,16 +159,21 @@ module ComponentsHelper
     end
   end
 
-  # A line of "To handle": gravity icon, text, servers as chips, a named action.
-  def attention_item(tone, text, action: nil, servers: [], icon: nil, **options)
+  # A line of "To handle": gravity icon, text, servers as chips, since when
+  # (optional: a relative time, the date as tooltip), a named action, a menu
+  # (optional: an actions_menu).
+  def attention_item(tone, text, action: nil, servers: [], icon: nil, since: nil, menu: nil, **options)
     tag.li(class: "attention-item grid grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-3 border-t border-line px-4 py-2 first:border-t-0", data: { tone: tone }, **options) do
       safe_join([
         icon(icon || UiHelper::TONES.fetch(tone)[:icon] || :information_circle, class: "h-4 w-4 #{TONE_TEXT.fetch(tone, "text-ink-3")}"),
         tag.div(class: "min-w-0") do
-          safe_join([ tag.span(text), *Array(servers).map { |name, path| server_chip(name, path) } ], " ")
+          safe_join([ tag.span(text), *Array(servers).map { |name, path| server_chip(name, path) },
+                      (relative_time_tag(since, prefix: t("ui.since_prefix"), class: "attention-since text-xs whitespace-nowrap text-ink-3") if since) ].compact, " ")
         end,
-        (link_to(safe_join([ action[0], " →" ]), action[1], class: "attention-action text-sm whitespace-nowrap text-accent hover:underline", data: action[2]) if action)
-      ].compact)
+        tag.div(class: "flex items-center gap-2") do
+          safe_join([ (link_to(safe_join([ action[0], " →" ]), action[1], class: "attention-action text-sm whitespace-nowrap text-accent hover:underline", data: action[2]) if action), menu ].compact)
+        end
+      ])
     end
   end
 

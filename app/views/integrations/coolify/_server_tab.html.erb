@@ -2,6 +2,8 @@
 <% coolify_servers = server.coolify_resources.servers.includes(:connection).order(:name).to_a %>
 <% resources = server.coolify_resources.resources.ordered.to_a %>
 <% dns_check = Integrations::Coolify::DomainCheck.new(server) if Dns.enabled? %>
+<% containers = Array(server.inventory("docker")&.data&.dig("containers")) %>
+<% image_cves = coolify_image_cves(server) %>
 <div id="server-coolify" class="space-y-4">
   <% coolify_servers.each do |coolify_server| %>
     <% connection = coolify_server.connection %>
@@ -30,7 +32,10 @@
                 <td class="pl-4"><% if (url = coolify_url(resource)) %><%= link_to resource.name, url, class: "font-medium hover:underline", target: "_blank", rel: "noopener", title: t("integrations.coolify.server_tab.open_in_coolify") %><% else %><span class="font-medium"><%= resource.name %></span><% end %><span class="block text-xs text-ink-3"><%= coolify_kind_detail(resource) %></span></td>
                 <td class="text-xs text-ink-2"><%= [ resource.data["project"], resource.data["environment"] ].compact.join(" / ").presence || "—" %></td>
                 <td class="text-xs"><%= coolify_domain_links(resource, check: dns_check) %></td>
-                <td class="col-secondary col-truncate font-mono text-xs text-ink-2" title="<%= coolify_version(resource) %>"><%= coolify_version(resource) || "—" %></td>
+                <td class="col-secondary col-truncate font-mono text-xs text-ink-2" title="<%= coolify_version(resource) %>"><%= coolify_version(resource) || "—" %>
+                  <% vulnerable = resource.images_in(containers).filter_map { |image| image_cves[image] } %>
+                  <% if vulnerable.any? %><%= link_to t("integrations.coolify.server_tab.image_cves", count: vulnerable.sum(&:first), fixable: vulnerable.sum(&:last)), server_path(server, tab: "docker", section: "vulnerabilities"),
+                        class: "coolify-image-cves block font-sans text-[11px] hover:underline #{vulnerable.sum(&:last).positive? ? "text-warn-ink" : "text-ink-3"}" %><% end %></td>
                 <td class="col-secondary text-xs whitespace-nowrap"><%= resource.kind == "application" ? coolify_last_deploy(resource) : "—" %></td>
                 <td class="pr-4"><%= coolify_state_badge(resource) %></td>
               </tr>
@@ -58,12 +63,18 @@
             <%= status_badge tone, t("integrations.coolify.server_tab.deploy_statuses.#{deployment["status"]}", default: deployment["status"].to_s) %>
             <div class="min-w-0 text-sm">
               <span class="font-medium"><%= application.name %></span>
+              <% replaced = containers.select { |container| CoolifyResource.for_container([ application ], container) && application.deployment_of(container) == deployment } %>
+              <% if replaced.any? %><span class="deployment-container text-xs text-good-ink" title="<%= replaced.map { |container| container["name"] }.join(", ") %>"><%= t("integrations.coolify.server_tab.running_now", count: replaced.size) %></span><% end %>
               <% if deployment["commit"].present? && deployment["commit"] != "HEAD" %><span class="font-mono text-xs text-ink-3"><%= deployment["commit"].first(7) %></span><% end %>
               <p class="truncate text-xs text-ink-3" title="<%= deployment["message"] %>">
                 <%= safe_join([ deployment["message"], (relative_time_tag(Time.zone.parse(deployment["at"])) if deployment["at"]),
                                 *%w[webhook restart rollback].select { |key| deployment[key] }.map { |key| t("integrations.coolify.server_tab.deploy_kinds.#{key}") } ].compact, " · ") %>
               </p>
             </div>
+            <% if (logs = coolify_deployment_url(application, deployment)) %>
+              <%= link_to t("integrations.coolify.server_tab.deployment_logs"), logs, class: "coolify-deployment-logs ml-auto shrink-0 text-xs text-accent hover:underline",
+                          target: "_blank", rel: "noopener", title: t("integrations.coolify.server_tab.open_in_coolify") %>
+            <% end %>
           </li>
         <% end %>
       </ul>
@@ -71,9 +82,10 @@
   <% end %>
 
   <% databases = resources.select { |resource| resource.kind == "database" } %>
-  <% if databases.any? %>
+  <% service_databases = resources.flat_map { |service| service.service_databases.map { |database| [ service, database ] } } %>
+  <% if databases.any? || service_databases.any? %>
     <% max_age = integration.value(:backup_max_age_hours).to_f.nonzero? || 26 %>
-    <%= panel t("integrations.coolify.backups.title"), meta: t("integrations.coolify.backups.count", count: databases.size), icon: :clock, id: "coolify-backups" do %>
+    <%= panel t("integrations.coolify.backups.title"), meta: t("integrations.coolify.backups.count", count: databases.size + service_databases.size), icon: :clock, id: "coolify-backups" do %>
       <ul>
         <% databases.each do |database| %>
           <% state = database.backup_state(max_age) %>
@@ -104,10 +116,20 @@
             <% end %>
           </li>
         <% end %>
+        <% service_databases.each do |service, database| %>
+          <li class="coolify-service-database border-t border-line px-4 py-3 first:border-t-0" data-service="<%= service.uuid %>" data-name="<%= database["name"] %>">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-medium"><%= service.name %> › <%= database["name"] %> <span class="text-xs font-normal text-ink-3"><%= [ t("integrations.coolify.backups.in_service"), coolify_engine(database["engine"]) ].compact.join(" · ") %></span></span>
+              <% if database["public"] %>
+                <%= status_badge :crit, t("integrations.coolify.backups.public", port: database["public_port"] || "?"), class: "service-database-public" %>
+              <% else %>
+                <%= status_badge :neutral, t("integrations.coolify.backups.states.unknown"), class: "backup-state" %>
+              <% end %>
+            </div>
+            <p class="mt-1 text-xs text-ink-3"><%= t("integrations.coolify.backups.service_hint") %></p>
+          </li>
+        <% end %>
       </ul>
-      <% if resources.any? { |resource| resource.kind == "service" } %>
-        <p class="border-t border-line px-4 py-2 text-xs text-ink-3"><%= t("integrations.coolify.backups.services_note") %></p>
-      <% end %>
     <% end %>
   <% end %>
 </div>

@@ -33,14 +33,30 @@ class AuthorizedKey
     end
   end
 
-  # The base64 blob must decode and start with its own key type.
+  # The base64 blob must decode and start with its own key type; an RSA key
+  # must be whole (sshd ignores a line cut short, its size cannot be read).
   def self.valid_blob?(type, key)
     blob = Base64.strict_decode64(key)
-    Net::SSH::Buffer.new(blob).read_string == type
+    return false unless Net::SSH::Buffer.new(blob).read_string == type
+
+    type != "ssh-rsa" || rsa_modulus(blob).present?
   rescue ArgumentError, Net::SSH::Exception
     false
   end
   private_class_method :valid_blob?
+
+  # nil when the blob does not hold a whole RSA key.
+  def self.rsa_modulus(blob)
+    fields = 0
+    offset = 0
+    while offset < blob.bytesize # type, exponent, modulus: each preceded by its length
+      offset += 4 + blob.byteslice(offset, 4).unpack1("N").to_i
+      fields += 1
+    end
+    Net::SSH::Buffer.new(blob).read_key&.n if fields == 3 && offset == blob.bytesize
+  rescue ArgumentError, TypeError, NoMethodError, Net::SSH::Exception, OpenSSL::OpenSSLError
+    nil
+  end
 
   def initialize(type:, key:, comment: nil, options: nil, line_number: nil)
     @type = type
@@ -61,6 +77,28 @@ class AuthorizedKey
     Ssh::KeyGenerator.fingerprint(Base64.strict_decode64(key))
   end
 
+  # Below this size an RSA key is weak (NIST SP 800-57: 3072 bits for use past 2030).
+  RSA_MIN_BITS = 3072
+
+  # Why the key is weak, or nil: :dsa (refused by OpenSSH since 7.0) or
+  # :rsa_short (fewer than RSA_MIN_BITS bits). The SHA-1 signature of the old
+  # ssh-rsa algorithm is chosen by the client at each connection, so it cannot
+  # be read from the public key: an RSA key of enough bits is not flagged.
+  def weakness
+    return :dsa if type == "ssh-dss"
+
+    :rsa_short if type == "ssh-rsa" && rsa_bits.to_i.between?(1, RSA_MIN_BITS - 1)
+  end
+
+  def weak? = weakness.present?
+
+  # Size of an RSA key's modulus, nil for another type.
+  def rsa_bits
+    return unless type == "ssh-rsa"
+
+    @rsa_bits ||= self.class.rsa_modulus(Base64.strict_decode64(key))&.num_bits
+  end
+
   # True when this is the public key of the given SshKey, or of one of them
   # (compared on the key itself, not the comment, which anyone can change).
   def matches?(ssh_keys)
@@ -69,4 +107,31 @@ class AuthorizedKey
       type == other_type && key == other_key
     end
   end
+
+  # The options in front of the key, in order (sshd(8), "AUTHORIZED_KEYS FILE
+  # FORMAT"): [["from", "10.0.0.0/8"], ["no-pty", nil], …], names in lower
+  # case, values without their quotes. A comma inside quotes does not split.
+  def option_list
+    @option_list ||= options.to_s.scan(/(?:[^,"]|"(?:\\.|[^"\\])*"?)+/).map do |option|
+      name, value = option.split("=", 2)
+      [ name.strip.downcase, value&.strip&.delete_prefix('"')&.delete_suffix('"')&.gsub('\\"', '"') ]
+    end
+  end
+
+  # The value of an option (the first one when repeated), nil when absent.
+  def option(name) = option_list.find { |option_name, _| option_name == name }&.last
+
+  # When sshd stops accepting the key (expiry-time="YYYYMMDD[HHMM[SS]][Z]"),
+  # nil without a valid one. Without Z sshd reads the server's local time,
+  # which Elio does not know: read as UTC, see #expiry_local_time?.
+  def expires_at
+    match = option("expiry-time").to_s.match(/\A(\d{8})(\d{4})?(\d{2})?Z?\z/)
+    return unless match
+
+    Time.find_zone("UTC").strptime("#{match[1]}#{match[2] || "0000"}#{match[3] || "00"}", "%Y%m%d%H%M%S")
+  rescue ArgumentError
+    nil
+  end
+
+  def expiry_local_time? = expires_at.present? && !option("expiry-time").end_with?("Z")
 end

@@ -21,6 +21,10 @@ en:
       add: Add
       adding: Adding…
       able_add_key_there: to be able to add this key there.
+    bulk_results:
+      retry_failed:
+        one: Retry the failure
+        other: Retry the %{count} failures
     delete_button:
       delete: Delete
       delete_2: Delete %{public_key_name}
@@ -40,12 +44,24 @@ en:
       add_keyring: Add to the keyring
       optional: "(optional)"
       content_hint_html: Content of the %{extension} file, for example %{command}. Never the private key.
+      expires_on: Expiry date
+      expires_on_hint: The date by which the key must be rotated (a contractor's mission, a yearly policy). Elio reminds of it 14 days before, through the notification channels that receive "Keyring key to rotate".
     edit:
-      back_key: "← Back to the key"
       heading_html: Edit “%{name_was}”
     index:
       subtitle: The public keys Elio knows and the servers where they give access
       scan_keys: Scan the keys of the fleet
+      last_scan: Last scan
+      scan_never: never
+      scan_running: "running (%{done}/%{count})"
+      scan_read:
+        one: "%{done}/%{count} server read"
+        other: "%{done}/%{count} servers read"
+      scan_failed:
+        one: "%{count} failed"
+        other: "%{count} failed"
+      outside_keyring: Outside the keyring
+      see_task: See the task
       keyring_empty_hint: Add the keys of the people and services to know who has access to what, and to spot unknown keys on the servers.
       all: All
       people: People
@@ -63,17 +79,34 @@ en:
     show:
       owner: "Key of %{email}"
       delete: Delete
+      remove_everywhere: Remove from every server
+      remove_everywhere_confirm:
+        one: The key of “%{public_key_name}” will be deleted from the only account where it is installed (someone leaves, a lost key…).
+        other: The key of “%{public_key_name}” will be deleted from the %{count} accounts where it is installed (someone leaves, a lost key…).
       none: None
       added_keyring_html: "· added to the keyring %{created_at}"
       edit: Edit
       ssh_key: SSH key
       public_key: Public key
+      expires_on: Expiry date
+      weak_key: Weak key
     outside:
       title: Outside the keyring
       intro: 'The keys found on the servers that match no key of the keyring: add the ones you know, remove the others from their servers.'
       'on': 'On:'
       none: Every key found on the servers is in the keyring.
-      not_scanned: 'No key read yet: scan the keys of the fleet (Fleet → Actions).'
+      not_scanned: 'No key read yet: scan the keys of the fleet (Overview → ⋯ menu → Scan the keys).'
+      first_seen: 'Reported '
+      root_hint: On a root account
+      add_named: Add to the keyring as “%{name}”
+      tolerate: Tolerate…
+      reason: Reason
+      reason_placeholder: Why this key may stay
+      tolerate_submit: Tolerate
+      tolerated_title: Tolerated keys
+      tolerated_by: Tolerated by %{author}
+      nowhere: On no server any more.
+      untolerate: No longer tolerate
   server_authorized_keys:
     frame:
       reading_authorized_keys: Reading the authorized keys…
@@ -107,19 +140,66 @@ en:
         other: "%{count} accounts"
       root_needed: 'Only the keys of %{login} are shown: Elio needs root (or sudo without a password) to read the other accounts.'
     account:
+      tolerated: Tolerated
       login: Elio's login
+      temporary_access_hint: Temporary access, see and extend it
       unreadable: Its authorized_keys file could not be read, even as root.
       no_key: No key in this file.
+      no_file: No authorized_keys file.
       key_will_be_removed_from: The key “%{nom}” will be removed from the %{account} account of “%{server_name}”. It will no longer be able to log in to that account.
+      extra_file_html:
+        one: "%{count} key in <code class=\"font-mono text-xs\">%{path}</code>, which the SSH server also reads."
+        other: "%{count} keys in <code class=\"font-mono text-xs\">%{path}</code>, which the SSH server also reads."
+      extra_file_hint: Elio lists them but does not change this file; check them on the server.
+    list:
+      dormant:
+        one: "%{count} account with a login shell and no key"
+        other: "%{count} accounts with a login shell and no key"
+      dormant_hint: No authorized_keys file. Check they are still needed; they may still log in with a password if the server allows it.
+      sshd_title: "SSH logins"
+      sshd_warning: "A password can open this server, whatever the keys below. “Prompt to harden SSH”, on this tab, helps to turn passwords off without losing the access. General settings of sshd: a Match block may say otherwise."
+      sshd_fine: "Only a key opens this server. General settings of sshd: a Match block may say otherwise."
+      sshd_points:
+        passwords: "Passwords accepted"
+        no_passwords: "Keys only"
+        no_root: "No root login"
+        root_with_key: "root with a key only"
+        root_with_password: "root with a password"
+    options:
+      from: from %{from}
+      command: forced command
+      restrict: restricted
+      expired: Expired, refused by the server
+      server_local_time: "%{time} (server local time)"
+      labels:
+        from: Allowed source addresses
+        command: Forced command
+        expiry_time: Refused after
+        restrict: Restricted (no forwarding, no terminal)
+        no_pty: No terminal
+        no_port_forwarding: No port forwarding
+        no_agent_forwarding: No agent forwarding
+        no_x11_forwarding: No X11 forwarding
+        permitopen: Allowed forwarding to
+        permitlisten: Allowed listening on
+        principals: Certificate principals
+        environment: Environment variable
+        cert_authority: Certificate authority
   servers:
     add_key_dialog:
-      account: Unix account
+      accounts: Unix accounts
       login_account: "%{user} (Elio's login)"
-      other_account: Another account…
-      other_account_name: Account name
+      other_account_name: Another account (name)
       account_hint: An account other than Elio's needs root; its ~/.ssh is created if missing, never the account.
       other_accounts_need_root: "Elio has no root on this server: only its own account."
-      subtitle: In the ~/.ssh/authorized_keys file of the chosen account.
+      subtitle: In the ~/.ssh/authorized_keys file of each chosen account.
+      restrictions: Restrictions
+      restrictions_optional: "(optional)"
+      from: Allowed source addresses (from=)
+      from_hint: Addresses, networks (CIDR) or host names, comma separated; the key is refused from anywhere else.
+      command: Forced command (command=)
+      command_hint: The only command this key may run, whatever is asked (e.g. a backup script).
+      no_port_forwarding: No port forwarding (no-port-forwarding)
       keyring: From the keyring
       new_key: New key
       keyring_key: Keyring key
@@ -149,15 +229,57 @@ en:
       trust: Trust
       presented: Presented
       ask_administrator_check_accept: Ask an administrator to check and accept the new fingerprint.
-      warning_html: 'If the server has just been %{reinstalled} or has changed its host key, this is normal. Otherwise, someone may be impersonating it: check the fingerprint on the server (%{command}) before accepting.'
+      warning_html: If the server has just been %{reinstalled} or has changed its host key, this is normal. Otherwise, someone may be impersonating it.
       reinstalled: reinstalled
+      new_algorithm_html: The server now presents a key of another type (%{type}) than the one Elio knows (%{known}). It may have added or replaced a key type, but someone may also be impersonating it.
+      verify_html: 'Before accepting, check the fingerprint on the server itself (console, not through this network): %{command}'
+      review_all: Review all changed host keys
+  host_key_batches:
+    show:
+      title: Changed host keys
+      help_html: These servers present another host key than the one Elio knows, so Elio no longer connects to them. After a planned reinstall, check each new fingerprint on the server's console (for instance %{command}) and trust the ones that match. Elio contacts each server again and accepts only the fingerprint shown here.
+      all: All
+      server: Server
+      change: Change
+      presented: Presented
+      detected: Detected
+      new_algorithm: New key type
+      key_changed: Key changed
+      trust_for: Trust the new fingerprint of “%{server_name}”
+      trust_selected: Trust the selected fingerprints
+      trust_selected_confirm: The new fingerprints will replace the old ones for the selected servers. Only do it after checking them on the servers.
+      trust: Trust
+      none: No changed host key
+      none_text: Every server presents the host key Elio knows. A server that presents another one appears here until an administrator accepts it.
   server_ssh_checks:
     show:
       ssh: SSH
       test_ssh_connection_again: Test the SSH connection again
       connection_ok: Connection OK
       checked_html: checked %{current}
+      diagnose: Diagnose
+      diagnose_help: Checks each step of the connection (name, port, SSH server, host key, Elio's key, sudo) and says what to fix.
+  server_ssh_diagnoses:
+    show:
+      passed: All steps passed
+      failed: 'Failed: %{step}'
+      status:
+        ok: passed
+        warn: works with a limit
+        failed: failed
+        skipped: not tested
   keys:
+    rotation_check:
+      ready: 'Ready: Elio logs in and can add the new key.'
+      file_read_only: 'The ~/.ssh/authorized_keys file of %{user} is read-only: the new key could not be added.'
+      directory_read_only: 'The ~/.ssh directory of %{user} is read-only: the new key could not be added.'
+      home_read_only: 'The home directory of %{user} is read-only and has no ~/.ssh: the new key could not be added.'
+      unexpected: 'Unexpected answer while checking the ~/.ssh/authorized_keys file of %{user}.'
+    access_extension:
+      expired_title: Access already ended
+      expired_details: This temporary access has reached its end (or has been removed); grant the key again instead.
+      absent_title: Key not found
+      absent_details: The key is no longer in the authorized_keys file of %{account} with an expiry (removed or made permanent by hand?). Refresh the keys of the server.
     authorized_key_removal:
       invalid_title: Invalid key
       invalid_details: The key to delete is not a valid public key.
@@ -172,11 +294,51 @@ en:
       unknown_account_details: The account %{account} does not exist on this server (or has no home directory). Elio never creates an account.
       not_owned_title: File refused
       not_owned_details: The ~/.ssh directory or the authorized_keys file of %{account} is a link or is not owned by this account; Elio does not write there as root.
+    server_keys_change:
+      not_written_title: Key not found after writing
+      not_written_details: The key is not in the authorized_keys file of %{account} when read again right after it was added.
+      still_there_title: Key still present
+      still_there_details: The key is still in the authorized_keys file of %{account} when read again right after it was removed.
     bulk_access:
       added_for: added for %{label_for}
       added: added
       present: already present
+      removed: removed
+      absent: already absent
+      internal_error: "internal error (%{class})"
   ssh:
+    diagnosis:
+      steps:
+        dns: Name lookup
+        tcp: SSH port open
+        banner: SSH server answers
+        host_key: Host key
+        authentication: Login with Elio's key
+        sudo: Root access (sudo without a password)
+      details:
+        ip_address: An IP address, nothing to look up.
+        resolved: 'Addresses: %{addresses}'
+        error: "%{message}"
+        connected: Connected to %{address}:%{port}.
+        no_banner: Nothing received within %{timeout} s.
+        closed: The connection was closed without an SSH banner.
+        not_ssh: Received “%{received}” instead of an SSH banner.
+        host_key_known: 'Same key as before: %{fingerprints}'
+        host_key_pinned: 'First connection, key now pinned: %{fingerprints}'
+        logged_in: Logged in as %{username}.
+        root: Logged in as root.
+        sudo: "`sudo -n` works: Elio can read everything."
+        no_sudo: "%{username} cannot use sudo without a password."
+      fixes:
+        dns: Check the spelling of “%{host}”, or enter the server's IP address instead.
+        port_refused: Nothing listens on port %{port}. Check the port of the server, and that the SSH server runs on it (systemctl status ssh).
+        port_silent: No answer from %{host}:%{port}. Check that the server is on, and that a firewall (on the server or the network) lets Elio's address reach port %{port}.
+        banner_silent: The service on port %{port} says nothing. It may not be an SSH server, or it waits for the client to speak first (a web server, a proxy). Check the port.
+        banner_closed: The connection was cut at once. The SSH server may refuse Elio's address (fail2ban, AllowUsers or ListenAddress of sshd, tcp_wrappers) or have too many pending connections (MaxStartups).
+        not_ssh: Another service runs on port %{port}. Check the SSH port of the server.
+        handshake: The SSH server and Elio found no common algorithm, or the server cut the exchange. Check the sshd logs of the server (journalctl -u ssh).
+        command: Elio logged in but the test command failed. Check the shell of %{username} (a forced command or a menu in its profile can get in the way).
+        sudo: The inventory will be partial (ports, firewall, Docker, other accounts). Log in as root, or give %{username} sudo without a password.
     check:
       succeeded: SSH connection succeeded
       answered: "%{username}@%{host} answered `echo %{token}`."
@@ -195,9 +357,15 @@ en:
       host_key_details: The host key of %{host} has changed (%{fingerprint}). Connection refused.
       connection_details: 'Cannot connect to %{host}:%{port} (%{class}: %{message})'
       session_closed: The session was closed after a timeout.
+      output_too_large_title: Output too large
+      output_too_large: "The command wrote too much on %{host}, it was stopped: %{command}"
       command_timeout: 'The command did not answer within %{timeout} s on %{host}: %{truncate}'
   public_key_accesses_controller:
     choose_server: Choose at least one server.
+    no_access: No known access to remove.
+    removed_everywhere:
+      one: 'Removals done: %{succeeded}/%{count} account.'
+      other: 'Removals done: %{succeeded}/%{count} accounts.'
     removed: The access of “%{public_key_name}” to “%{server_name}” has been removed.
     remove_failed: 'Cannot remove the access: %{error_title} — %{error_details}'
     done:
@@ -207,8 +375,15 @@ en:
     created: The key “%{public_key_name}” has been added to the keyring.
     updated: The key “%{public_key_name}” has been updated.
     deleted: The key “%{public_key_name}” has been removed from the keyring.
+  tolerated_keys_controller:
+    created: The key “%{name}” is tolerated and no longer reported as unknown.
+    deleted: The key “%{name}” is no longer tolerated.
+    not_saved: "The key could not be tolerated: %{errors}"
   server_authorizations_controller:
     invalid_account: 'Invalid account name: lowercase letters, digits, "_", "-" or ".", 32 characters at most.'
+    no_account: Choose at least one account.
+    invalid_options: 'Invalid restrictions: %{errors}'
+    present_options_kept: "%{name} was already present on %{target}; its line, and its restrictions, were left as they were."
     not_saved: 'Key not saved: %{full_messages_to_sentence}'
     target: "“%{server_name}”"
     added_for: "%{name} is added on %{target} for %{label_for}, until %{date}."
@@ -225,12 +400,40 @@ en:
     absent: The key “%{name}” was no longer present on %{target}.
     failed: 'Cannot delete the key “%{name}” from %{target}: %{error_title} — %{error_details}'
     target_account: "“%{server_name}” (%{account} account)"
+  ssh_keys:
+    new:
+      back: "← Application SSH key"
+      title: "Regenerate Elio's key"
+      rotation: "Rotate the key: no interruption"
+      rotation_text: "Elio installs a new key on each server with the old one, checks it, then removes the old one. The right choice to renew the key, or when a leak is only a doubt."
+      rotate: "Rotate the key"
+      follow_rotation: "Follow the rotation in progress"
+      regeneration: "Regenerate it: every access cut"
+      regeneration_text: "The old key is deleted at once and for good. You add the new public key by hand to each server. Only when the key is compromised and Elio must stop using it right away. The old key also stays in the authorized_keys files: remove it there."
+      wrong_code: "Wrong or already used code: nothing was changed."
+      wrong_password: "Wrong password: nothing was changed."
+      code: "Current code of your authenticator app"
+      password: "Your password"
+      submit: "Delete the old key and generate a new one"
+      cancel: "Cancel"
+      servers_cut:
+        one: "%{count} server is cut off until it is repaired."
+        other: "%{count} servers are cut off until they are repaired."
   ssh_keys_controller:
     regenerated: New SSH key generated. Replace the old public key on your servers.
     generated: SSH key generated. Add the public key on your servers.
   server_host_keys_controller:
     accepted: New fingerprint accepted for “%{server_name}”.
     changed_again: 'The server no longer presents the fingerprint shown (%{expected}): nothing was accepted. Check the server before trying again.'
+    unreachable: 'The server could not be contacted to read its key (%{expected} was not accepted). Try again once it answers.'
+  host_key_batches_controller:
+    choose_server: Choose at least one server.
+    accepted:
+      one: New fingerprint accepted for %{count} server.
+      other: New fingerprints accepted for %{count} servers.
+    failed:
+      one: 'Nothing accepted for %{count} server, which no longer presents the fingerprint shown or does not answer: %{servers}.'
+      other: 'Nothing accepted for %{count} servers, which no longer present the fingerprint shown or do not answer: %{servers}.'
   key_rotations_controller:
     started: Rotation of Elio's key started.
     already_running: A key rotation is already in progress.
@@ -238,10 +441,22 @@ en:
     retrying: Retrying the failed servers.
     cannot_finalize: This rotation cannot be finalized.
     activated: New key activated, the old one is deleted.
+    nothing_to_resume: This rotation is not interrupted.
+    resuming: Rotation resumed with the servers not done yet.
+  key_rotation_checks_controller:
+    label: Key rotation dry run (%{t})
+    started: 'Dry run started: nothing is changed on the servers.'
   public_key:
     kinds:
       person: Person
       server: Server
+    weakness:
+      badge: Weak key
+      dsa: DSA key, refused by OpenSSH since version 7.0 — replace it with an ed25519 key.
+      rsa_short: RSA key of %{bits} bits, under the 3072 recommended — replace it with an ed25519 key (or RSA 4096).
+    expiry:
+      expired: Expired
+      expires_on: Expires %{date}
   key_rotation_step:
     phases:
       install: installing the new key
@@ -249,28 +464,53 @@ en:
       cleanup: removing the old key
   settings:
     show:
+      fleet_note: "Note of the fleet"
+      fleet_note_hint: "Shown at the top of the overview, to everyone. Markdown is accepted."
+      fleet_note_placeholder: "e.g. Maintenance every first Tuesday of the month, 8 pm."
       follow_rotation: Follow the rotation
       rotate_key: Rotate the key
+      simulate_rotation: Simulate a rotation
+      simulation_hint: A dry run first tells which servers would fail (unreachable, key refused, file read-only), without changing anything.
+      rotation_reminder: 'This key was generated %{age} ago: rotating it once a year limits the damage of a leak nobody noticed.'
       start_rotation: Start the rotation
       regenerate_key: Regenerate the key
-      old_key_will_deleted: The old key will be deleted for good and Elio will not be able to log in to the servers until the new public key has been added to them.
       generate_ssh_key: Generate an SSH key
       disk_warning: 'Disk: warning (%)'
       disk_critical: 'Disk: critical (%)'
+      inodes_warning: 'Inodes: warning (%)'
+      inodes_critical: 'Inodes: critical (%)'
+      swap_warning: 'Swap: warning (%)'
+      swap_critical: 'Swap: critical (%)'
+      not_watched: Not watched
+      sustained_minutes: Load and memory beyond for (minutes)
+      parallel_servers: "Servers at the same time"
+      parallel_servers_hint: "Handled together by an automation or an action on several servers. An inventory of the fleet started by hand takes one server per job thread instead (3, more with JOB_CONCURRENCY). Higher is faster, but loads Elio and its network more."
+      parallel_servers_label: "Servers at the same time (1 to 20)"
+      connect_timeout: "Connection delay"
+      connect_timeout_hint: "Seconds left to a server to answer: the port check, each step of the diagnosis and the SSH login. Raise it for servers behind a slow link; a server that is off then takes as long to be reported."
+      connect_timeout_label: "Connection delay (2 to 60 s)"
+      connect_timeout_default: "Empty: 3 s for the port, 5 s per step, 10 s for the login"
+      expected_time_zone: "Time zone of the servers"
+      expected_time_zone_hint: "A server on another time zone says so in its System card: its logs and its scheduled tasks are then not at the hour you expect. No alert, no effect on the health."
+      expected_time_zone_label: "Expected time zone"
+      expected_time_zone_none: "Not compared"
+      thresholds_help: "A group or a server can have stricter or looser thresholds of its own (in its edit form). Load and memory count only once beyond their threshold for the given minutes (0: at once), so that a short peak raises nothing."
       memory_warning: 'Memory: warning (%)'
       memory_critical: 'Memory: critical (%)'
       load_warning_processors: 'Load: warning (× processors)'
-      save_thresholds: Save the thresholds
       firewall_settings: Suggested firewall rules
       firewall_settings_hint: "What Elio proposes in the Firewall tab of the servers. It never applies anything."
-      ufw_block_ipv6: Block all the incoming IPv6
+      ufw_block_ipv6: Block the incoming IPv6
       ufw_block_ipv6_hint: The suggested ufw rules allow the ports from IPv4 only, so the default policy denies every incoming IPv6 connection (an SSH source in IPv6 stays allowed).
+      ufw_ipv6_ports: "Except these ports, open in IPv6 too"
       ovh_ipv6_health: Warn when ports are reachable in IPv6 without the OVH network firewall
       ovh_ipv6_health_hint: A health reason (watch) on the servers that have a public IPv6 and OVH IPs, for the public ports listening in IPv6. Off by default.
       save_firewall_options: Save the options
       ssh_sources: Sources allowed to reach SSH
       ssh_sources_hint: "With at least one source, the suggested rules open SSH only to them. Each group of servers can choose some of them in its settings; servers whose groups chose none get the whole list."
       ssh_sources_elio: "Add Elio's own address (the public address it connects from), otherwise applying the rules cuts its SSH access."
+      elio_addresses: "Addresses your servers see Elio connect from, in none of the sources:"
+      add_elio_address: "Add %{address}"
       no_ssh_source: "No source yet: the suggested rules open SSH to everyone."
       ssh_source_name: Name
       ssh_source_cidr: Address or network
@@ -284,31 +524,88 @@ en:
       prompt_labels:
         monitors: Uptime Kuma monitors
         firewall: Firewall rules
+        updates: "Update procedure"
+        ssh: "Hardening of SSH"
       prompt_placeholders:
         monitors: 'e.g. Always use a 60 s interval and a keyword monitor for the web sites.'
         firewall: 'e.g. For the SSH port, always put the rules last.'
+        updates: "e.g. The database must always be saved before."
+        ssh: "e.g. Keep the password sign-in for the backup account."
       prompt_instructions_footer: "Free text, %{count} characters at most. Never put a password or a token here: the prompt is meant to be pasted into an AI."
-      save_prompt_instructions: Save the instructions
       ssh_key_application: SSH key of the application
       generated: Generated on
       public_key: Public key
-      command_run_each_server: Command to run on each server
       key_rotation_progress_elio: 'A key rotation is in progress: Elio uses the old and the new key.'
       new_key_installed_each: 'A new key is installed on each server next to the old one, checked, then the old one is removed: no interruption.'
       only_if_key_compromised: 'Only if the key is compromised: regenerating cuts the access to every server at once, until the new public key is added to them by hand.'
       ssh_key_has_been: No SSH key has been generated yet.
       health_thresholds: Health thresholds
-      beyond_them_server_watch: beyond them, a server is “to watch” or “critical”
-      also_watch_reboot_required: 'Also “to watch”: reboot required, failed service, clock not synchronized, system no longer supported.'
+      beyond_them_server_watch: Beyond them, a server is “to watch” or “critical”
+      also_watch_reboot_required: 'Also “to watch”: reboot required, failed service, clock not synchronized, package lists not refreshed for 30 days, system no longer supported.'
       rotation_confirm:
         one: A new Elio key will replace the current one on the %{count} server, without interruption. Unreachable servers can be retried afterwards.
         other: A new Elio key will replace the current one on the %{count} servers, without interruption. Unreachable servers can be retried afterwards.
       key_intro_html: Elio logs in to your servers with this key. Its public key must be added to the %{file} file of the user configured on each server. The private key stays encrypted in the database and is never shown.
+      retention:
+        title: Data retention
+        hint: How many days Elio keeps what it recorded. What is older is deleted for good every night.
+        activity_retention_days: Journal (days)
+        critical_retention_days: Critical events (days)
+        health_retention_days: Health history (days)
+        same: like the others
+        help: 'For the journal, 0 keeps everything; empty, the events follow ELIO_ACTIVITY_RETENTION_DAYS and the critical ones follow the others. Health history: 30 days at least; from 90 and 365 days, the charts of a server also show 90 days and 1 year.'
+        journal_size:
+          one: 'The journal holds %{formatted} event since %{date} (%{size}).'
+          other: 'The journal holds %{formatted} events since %{date} (%{size}).'
+        journal_empty: The journal is empty.
+      configuration:
+        title: Configuration
+        intro_html: Read from the environment variables when Elio starts. To change one, edit %{env} and restart Elio; %{doctor} checks the installation further. Secret values are never shown.
+        groups:
+          secrets: Secrets
+          address: Address
+          mail: Emails
+          limits: Limits
+          feeds: Vulnerability feed mirrors
+        set: set
+        not_set: not set
+        not_set_default: 'not set (default: %{value})'
+        defaults:
+          official_feed: the official feed
+    key_install:
+      title: Install the key on a server
+      account: Account Elio uses
+      username: Account name
+      from: Restrict to Elio's address (optional)
+      apply: Apply
+      from_hint: "Adds from=\"…\" to the line: the server only accepts the key from this address (or CIDR network), as the server sees it. A wrong address cuts Elio's access, and a key rotation installs the new key without this restriction."
+      errors:
+        username: Invalid account name (lowercase letters, digits, "_", "-" or ".", not root); "elio" is used.
+        from: Invalid address (IP addresses, CIDR networks or names separated by commas); the key is not restricted.
+      run_as:
+        root: Run as root on each server
+        sudo: Run with Elio's account on each server
+        dedicated: "Run as root on each server: creates the %{username} account if it does not exist"
+      sudoers: Then, so that this account becomes root without a password (sudo -n), with the same account
+      next:
+        root_html: Then add the server with the <code class="font-mono">root</code> account (root login by key allowed by sshd).
+        sudo_html: "Then add the server with this account. The sudoers line gives it every root right without a password: without it, Elio only reads what an unprivileged account can read."
+        dedicated_html: "Then add the server with the %{username} account. Without sudo, Elio only reads what an unprivileged account can read: port processes, firewall, Docker and the other accounts' keys stay partial."
+    key_reinstallation:
+      title: "Servers where the new key works: %{done} of %{count}"
+      hint: "The key was regenerated: add the public key above to each of these servers, then check them. Until then, Elio tries them less and less often."
+      check: "Check these servers"
+    key_presence:
+      title: Where the key is installed
+      source: From the last scan of the keys of Elio's account on each server and the last SSH check.
+      no_servers: No server yet.
     key_rotations:
       show:
         ssh_key_application: "← SSH key of the application"
         deleted_user: a deleted user
         retry_failures: Retry the failures
+        stalled: 'No progress for %{minutes} minutes: the rotation was probably interrupted (Elio restarted). Both keys still work; resuming goes on with the servers not done yet.'
+        resume: Resume the rotation
         finalize_despite_failures: Finalize despite the failures
         old_key_will_deleted: 'The old key will be deleted: Elio will lose access to the failed servers until the new key is installed on them.'
         finalize: Finalize
@@ -335,3 +632,72 @@ en:
   health_thresholds_controller:
     saved: Health thresholds saved.
     invalid: 'Invalid thresholds: %{full_messages_to_sentence}'
+  key_options:
+    errors:
+      from: 'the source addresses must be addresses, networks (CIDR) or host names separated by commas (200 characters at most)'
+      command: 'the forced command must be printable characters only, without a trailing backslash (300 characters at most)'
+  key_install_guide:
+    accounts:
+      root: root
+      sudo: Existing account with sudo
+      dedicated: Dedicated account, without sudo
+  key_reinstallation:
+    states:
+      refused:
+        one: "Key refused by %{count} server"
+        other: "Key refused by %{count} servers"
+      unreachable:
+        one: "%{count} unreachable server"
+        other: "%{count} unreachable servers"
+      unchecked:
+        one: "%{count} server not checked since"
+        other: "%{count} servers not checked since"
+  key_presence:
+    states:
+      failing:
+        one: SSH login failing on %{count} server (key refused or another error)
+        other: SSH login failing on %{count} servers (key refused or another error)
+      missing:
+        one: Key missing from Elio's account at the last scan on %{count} server
+        other: Key missing from Elio's account at the last scan on %{count} servers
+      unreachable:
+        one: "%{count} unreachable server"
+        other: "%{count} unreachable servers"
+      unknown:
+        one: Keys not scanned yet on %{count} server
+        other: Keys not scanned yet on %{count} servers
+      installed:
+        one: Key installed on %{count} server
+        other: Key installed on %{count} servers
+  temporary_accesses:
+    index:
+      title: Temporary accesses · %{server_name}
+      heading: Temporary accesses
+      subtitle: Keys granted for a limited time on this server. sshd refuses each one at its end (expiry-time), then Elio removes its line.
+      in_progress: In progress
+      count:
+        one: "%{count} access"
+        other: "%{count} accesses"
+      key_deleted: Key deleted from the keyring
+      since: since %{time}
+      extended:
+        one: extended once
+        other: extended %{count} times
+      extend_by: Extend by
+      extend: Extend
+      no_active: No temporary access in progress
+      no_active_text: Grant a key for a limited time from the SSH keys tab of the server (“Add a key”, duration).
+      history: History
+      history_meta: "%{count} most recent"
+      key: Key
+      account: Account
+      started: Start
+      ended: End
+      outcome: Outcome
+      expired: Expired
+      ended_early: Removed or replaced before its end
+      no_history: No ended temporary access
+      no_history_text: Temporary accesses appear here once they have expired or been removed.
+  temporary_accesses_controller:
+    extended: "%{name} on %{account}: extended by %{label}, until %{date}."
+    extend_failed: 'Access not extended: %{error_title}. %{error_details}'

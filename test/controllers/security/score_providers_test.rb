@@ -8,18 +8,37 @@ class ScoreProvidersTest < ActionDispatch::IntegrationTest
   setup { sign_in users(:one) }
 
   test "the settings list the providers in order with their coverage, error and test" do
-    CveScore.store("redhat", [ { cve: "CVE-2024-6387", score: 8.1 } ])
+    vulnerable(servers(:web), "CVE-2024-6387")
+    vulnerable(servers(:web), "CVE-2024-0001")
+    CveScore.store("redhat", [ { cve: "CVE-2024-6387", score: 8.1 }, { cve: "CVE-2019-1", score: 5 } ])
     provider("nvd").update!(last_error: "HTTP 503")
 
     get settings_vulnerabilities_path
 
     assert_select "#score-providers li.score-provider", 5
-    assert_select "#score-providers li.score-provider:first-child[data-key=nvd]", text: /NVD \(NIST\).*note CVSS.*0 CVE notées.*HTTP 503/m
-    assert_select "li.score-provider[data-key=redhat]", text: /1 CVE notées/
+    assert_select "#score-providers li.score-provider:first-child[data-key=nvd]", text: /NVD \(NIST\).*note CVSS.*0 CVE notée .*HTTP 503/m
+    assert_select "li.score-provider[data-key=redhat]", text: /1 CVE notée\s+\(50 % du parc\)\s+· 1 pas encore demandée/
     assert_select "li.score-provider[data-key=kev]", text: /exploitation/
     assert_select "li.score-provider[data-key=nvd] form[action=?]", test_settings_score_provider_path(provider("nvd"))
     assert_select "li.score-provider[data-key=nvd] button[disabled][aria-label='Monter NVD (NIST)']"
     assert_select "a[href=?]", new_settings_score_provider_path
+  end
+
+  test "saves the API key of the NVD, encrypted and never shown, and removes it" do
+    nvd = provider("nvd")
+    patch api_key_settings_score_provider_path(nvd), params: { api_key: "11111111-2222-3333-4444-555555555555" }
+    assert_equal "11111111-2222-3333-4444-555555555555", nvd.reload.api_key
+    assert_not_includes ScoreProvider.connection.select_value("SELECT api_key FROM score_providers WHERE key = 'nvd'"), "11111111"
+    get settings_vulnerabilities_path
+    assert_select "li[data-key=nvd] .provider-api-key summary", text: "Clé d'API enregistrée"
+    assert_not_includes response.body, "11111111-2222"
+
+    patch api_key_settings_score_provider_path(nvd), params: { api_key: "a b" }
+    assert_equal "Cela ne ressemble pas à une clé d'API : rien n'a été modifié.", flash[:alert]
+    patch api_key_settings_score_provider_path(nvd)
+    assert_nil nvd.reload.api_key
+    patch api_key_settings_score_provider_path(provider("redhat")), params: { api_key: "11111111-2222" }
+    assert_response :not_found
   end
 
   test "reorders and toggles a provider" do
@@ -114,9 +133,50 @@ class ScoreProvidersTest < ActionDispatch::IntegrationTest
 
     assert_select "li.detail-provider-score", 3, "NVD, Red Hat, CVE.org; EPSS and KEV apart"
     assert_select "li.detail-provider-score[data-provider=nvd] .score-pill[data-color=red]", "9,3"
-    assert_select "li.detail-provider-score[data-provider=redhat] .provider-pending", /pas encore demandé/
+    assert_select "li.detail-provider-score[data-provider=redhat] .provider-asking", /demande en cours/
     assert_select "li.detail-provider-score[data-provider=cveorg]", /pas de note chez ce fournisseur/
     assert_select ".detail-score .score-pill[data-color=red]", "9,3"
+  end
+
+  test "opening a CVE asks at once the providers that never answered, the page reloads until they did" do
+    vulnerable(servers(:web), "CVE-2024-6387")
+    CveScore.store("nvd", [ { cve: "CVE-2024-6387", score: 9.3, version: "3.1" } ])
+    sign_in users(:viewer)
+
+    assert_enqueued_with(job: FetchCveScoresJob, args: [ "CVE-2024-6387" ]) do
+      get vulnerability_path("CVE-2024-6387"), headers: { "Turbo-Frame" => "vulnerability-detail" }
+    end
+    assert_select "li.detail-provider-score[data-provider=redhat] .provider-asking", /demande en cours/
+    assert_select "turbo-frame#vulnerability-detail [data-controller=auto-refresh]"
+
+    assert_no_enqueued_jobs { get vulnerability_path("CVE-2024-6387"), headers: { "Turbo-Frame" => "vulnerability-detail" } }
+    assert_select "[data-controller=auto-refresh]", 1, "still being asked"
+
+    with_score_answers("access.redhat.com" => "redhat-CVE-2024-6387.json", "cveawg.mitre.org" => :limited) { perform_enqueued_jobs }
+    get vulnerability_path("CVE-2024-6387"), headers: { "Turbo-Frame" => "vulnerability-detail" }
+    assert_select "li.detail-provider-score[data-provider=redhat] .score-pill", "8,1"
+    assert_select "li.detail-provider-score[data-provider=cveorg] .provider-pending", /pas encore demandé \(prochain passage des notes\)/, "asked again in an hour at most"
+    assert_select "[data-controller=auto-refresh]", 0
+
+    CveScore.store("nvd", [ { cve: "CVE-2023-0001", score: 5.0 } ])
+    assert_no_enqueued_jobs { get vulnerability_path("CVE-2023-0001") }
+    assert_response :success
+    assert_select ".provider-asking", 0, "only the CVEs of the fleet are asked"
+  end
+
+  test "the detail of a CVE lists its Debian and Ubuntu advisories and its fixes" do
+    vulnerable(servers(:web), "CVE-2024-6387")
+    references = [ { "url" => "https://www.debian.org/security/2024/dsa-5724", "kind" => "advisory" },
+                   { "url" => "https://github.com/openssh/openssh-portable/commit/81c1099d22b81ebfd20a334ce986c4f753b0db29", "kind" => "fix" } ]
+    %w[nvd redhat cveorg].each { |key| CveScore.store(key, [ { cve: "CVE-2024-6387", score: 8.1, data: (key == "nvd" ? { "references" => references } : {}) } ]) }
+    sign_in users(:viewer)
+
+    assert_no_enqueued_jobs { get vulnerability_path("CVE-2024-6387") }
+
+    assert_select ".detail-references [data-kind=advisory]", text: /Avis\s+DSA-5724/
+    assert_select ".detail-references [data-kind=advisory] a[href=?][target=_blank][rel='noopener noreferrer']", "https://www.debian.org/security/2024/dsa-5724"
+    assert_select ".detail-references [data-kind=fix]", text: /Correctifs\s+github\.com/
+    assert_select "[data-controller=auto-refresh]", 0
   end
 
   test "the score colours are set in the settings and used in the lists" do

@@ -1,0 +1,6 @@
+<%# A note of a group or of the whole fleet (Markdown), folded past a few lines by a scroll. Locals: title, text, edit_path (nil: may not edit). %>
+<% if text.present? %>
+  <%= panel title, icon: :bookmark, class: "note-panel mb-4", link: (edit_path ? [ t("server_notes.note.edit"), edit_path ] : nil) do %>
+    <div class="note-body prose-note max-h-48 overflow-y-auto px-4 py-3 text-sm text-ink"><%= Markdown.html(text) %></div>
+  <% end %>
+<% end %>

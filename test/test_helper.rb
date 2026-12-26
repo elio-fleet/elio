@@ -10,15 +10,16 @@ module ActiveSupport
     parallelize(workers: :number_of_processors)
 
     # Never read or write the project's pinned host keys.
-    Ssh::KnownHosts.file = Rails.root.join("tmp", "test", "known_hosts")
-    parallelize_setup { |worker| Ssh::KnownHosts.file = Rails.root.join("tmp", "test", "known_hosts-#{worker}") }
+    Ssh::KnownHosts.file = Rails.root.join("tmp", "test", "known_hosts-#{Process.pid}")
+    parallelize_setup { |worker| Ssh::KnownHosts.file = Rails.root.join("tmp", "test", "known_hosts-#{Process.pid}-#{worker}") }
 
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 
-    # Rate limits of the public pages are kept in memory across tests: start fresh.
+    # Rate limits (public pages, scores asked on demand) are kept in memory across tests: start fresh.
     setup do
       Throttled::STORE.clear
+      Vulnerabilities::Scores::OnDemand::STORE.clear
       ApplicationController.setup_done = false # some tests delete every user
     end
 

@@ -72,13 +72,34 @@ class Servers::PingTest < ActiveSupport::TestCase
     assert_equal({}, Servers::Ping.check_all!(Server.none))
   end
 
-  test "check! logs a server going down" do
+  test "check! logs a server going down at the second failure in a row" do
     server = servers(:web)
-    server.update!(host: "127.0.0.1", port: closed_port)
-    server.update_columns(reachable: true)
+    server.update_columns(host: "127.0.0.1", port: closed_port)
 
     Servers::Ping.check!(server, timeout: 1)
+    assert_empty Activity.all
 
+    Servers::Ping.check!(server, timeout: 1)
     assert_equal [ "server_unreachable" ], Activity.pluck(:kind)
+  end
+
+  test "the connection delay of the instance replaces the delay of each check" do
+    assert_equal Servers::Ping::DEFAULT_TIMEOUT, Servers::Ping.default_timeout
+    AppSetting.current.update!(connect_timeout: 25)
+    assert_equal 25, Servers::Ping.default_timeout
+
+    given = nil
+    transport = Object.new
+    transport.define_singleton_method(:start) { |_host, _user, **options| given = options[:timeout] }
+    Dir.mktmpdir do |dir|
+      known_hosts = Pathname(dir).join("known_hosts")
+      Ssh::Connection.open(servers(:web), transport: transport, known_hosts_file: known_hosts) { }
+      assert_equal 25, given
+      Ssh::Connection.open(servers(:web), transport: transport, known_hosts_file: known_hosts, timeout: 4) { }
+      assert_equal 4, given, "a delay given by the caller wins"
+    end
+
+    assert_not AppSetting.new(connect_timeout: 1).valid?
+    assert AppSetting.new(connect_timeout: nil).valid?
   end
 end

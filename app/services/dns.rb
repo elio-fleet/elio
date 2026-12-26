@@ -10,6 +10,15 @@ module Dns
 
   def self.enabled? = source_integrations.any?
 
+  # DnsRecord.source of every enabled source (as in .sources), read from the
+  # database each time: the default scope of DnsRecord, never stale after a
+  # source is enabled or disabled within a request or a job.
+  def self.active_source_keys
+    Integration.enabled_kinds.select { |integration| integration.definition.dns_source?(integration) }.flat_map do |integration|
+      integration.kind == Integrations::ManualDns.key ? integration.connections.map { |connection| Integrations::ManualDns.source(connection) } : [ integration.kind ]
+    end
+  end
+
   # Every source of records, one per extension and one per manual source
   # (Integrations::ManualDns connection): its DnsRecord.source, its label,
   # its synchronization state and the extension it belongs to.
@@ -25,6 +34,12 @@ module Dns
         [ Source.new(integration.kind, DnsRecord.source_label(integration.kind), integration.last_synced_at, integration.last_error, integration) ]
       end
     end
+  end
+
+  # What each alert would report now: { outside: 3, … }, shown next to it in the settings.
+  def self.alert_counts
+    { outside: DnsRecord.outside_fleet.distinct.count(:name), without_name: Server.where.not(id: DnsRecord.attached.select(:server_id)).count,
+      conflict: DnsRecord.conflicting_names.size, dangling: DnsRecord.dangling.distinct.count(:name) }
   end
 
   # "No DNS name" when the alert is on (Settings → Extensions → DNS), once a

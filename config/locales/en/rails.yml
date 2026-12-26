@@ -8,21 +8,37 @@ en:
       notification_channel: Notification channel
       automation: Automation
     attributes:
+      app_setting:
+        ufw_ipv6_ports: The ports open in IPv6
+        activity_retention_days: The retention of the events
+        critical_retention_days: The retention of the critical events
+        health_retention_days: The retention of the health history
       server:
         name: Name
         host: Host
         port: Port
         username: User
+        expected_ports: The expected ports
+        expected_containers: The expected containers
         extra_addresses_text: The extra addresses
+        health_thresholds: The health thresholds
       server_group:
         name: Name
         color: Color
         expected_ports: The expected ports
+        expected_ports_proto: The protocol of the expected ports
+        ufw_ipv6_ports: The ports open in IPv6
+        health_thresholds: The health thresholds
       public_key:
         name: Name
         kind: Type
         content: Public SSH key
         description: Description
+        fingerprint: This key
+      muted_problem:
+        note: The reason
+      tolerated_key:
+        reason: The reason
         fingerprint: This key
       notification_channel:
         name: Name
@@ -31,6 +47,7 @@ en:
         activity_kinds: The activities
       automation:
         interval_minutes: The frequency
+        window_end_hour: The hours
       invitation:
         email: The email
         role: The role
@@ -39,10 +56,27 @@ en:
         email: Email
         password: Password
         password_confirmation: Password confirmation
+        current_password: The current password
+        unconfirmed_email: The new email
     errors:
+      messages:
+        shorter_than_others: cannot be shorter than that of the other events
+        invalid_ports: 'contain invalid values: %{ports} (for example: “22, 80, 443/tcp”)'
+        health_threshold_range: must be between 1 and 100 % (the load between 0.1 and 50)
+        health_threshold_order: must have each warning below its critical
       models:
+        automation:
+          attributes:
+            window_end_hour:
+              same_as_start: must end at another hour than they start
         server:
           attributes:
+            host:
+              address_taken: is already used by another server with the same port and user
+            expected_ports:
+              invalid_ports: 'contain invalid values: %{ports} (for example: “22, 80, 443/tcp, 51820/udp”)'
+            expected_containers:
+              invalid_names: 'contain values that are not container names: %{names} (for example: “nginx, shop-db-1”)'
             extra_addresses_text:
               invalid_ips: 'contain values that are not IP addresses: %{addresses}'
         notification_channel:
@@ -66,6 +100,10 @@ en:
               taken: is already in the keyring
         user:
           attributes:
+            password:
+              same_as_before: must differ from the previous one
+            unconfirmed_email:
+              unchanged: is already the email of your account
             base:
               last_admin: There must always be at least one active administrator.
         invitation:
@@ -75,6 +113,10 @@ en:
               already_invited: already has a pending invitation
   devise:
     failure:
+      invalid: "Invalid %{authentication_keys} or password. After %{maximum_attempts} failed attempts in a row, an account is locked for %{duration}."
+      not_found_in_database: "Invalid %{authentication_keys} or password. After %{maximum_attempts} failed attempts in a row, an account is locked for %{duration}."
+      last_attempt: "Invalid %{authentication_keys} or password. One attempt left: after another failure, this account is locked for %{duration}."
+      locked: "Too many failed attempts: this account is locked for %{duration} at most. An administrator can unlock it sooner."
       deactivated: This account has been deactivated. Contact an administrator.
   time:
     formats:

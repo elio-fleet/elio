@@ -5,7 +5,7 @@ gem "rails", "~> 8.1.4"
 # The modern asset pipeline for Rails [https://github.com/rails/propshaft]
 gem "propshaft"
 # Use postgresql as the database for Active Record
-gem "pg", "~> 1.1"
+gem "pg", "~> 1.7"
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", ">= 5.0"
 # Use JavaScript with ESM import maps [https://github.com/rails/importmap-rails]
@@ -29,6 +29,8 @@ gem "tzinfo-data", platforms: %i[ windows jruby ]
 gem "solid_cache"
 gem "solid_queue"
 gem "solid_cable"
+# Cron lines (Coolify backup schedules); already a dependency of solid_queue
+gem "fugit"
 
 # Reduces boot times through caching; required in config/boot.rb
 gem "bootsnap", require: false
@@ -64,12 +66,12 @@ end
 gem "devise", "~> 5.0"
 
 # SSH connections to managed servers
-gem "net-ssh", "~> 7.3"
+gem "net-ssh", "~> 8.3"
 gem "ed25519", "~> 1.3"
 gem "bcrypt_pbkdf", "~> 1.1"
 
 # French translations (dates, validation errors, Devise)
-gem "rails-i18n", "~> 8.0"
+gem "rails-i18n", "~> 8.1"
 gem "devise-i18n", "~> 1.13"
 
 # Two-factor authentication (TOTP) with QR codes
@@ -85,4 +87,4 @@ gem "mission_control-jobs", "~> 1.3"
 gem "bundler-audit", "~> 0.9.3", groups: [ :development, :test ], require: false
 
 # Markdown of the server notes (CommonMark + tables, rendered then sanitized: ServerNote#html)
-gem "commonmarker", "~> 2.10"
+gem "commonmarker", "~> 3.1"

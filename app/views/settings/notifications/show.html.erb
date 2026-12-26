@@ -29,10 +29,10 @@
                 <span class="channel-mention rounded-full bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn-ink ring-1 ring-inset ring-warn/20"><%= channel.kind == "discord" ? "@everyone" : "@channel" %></span>
               <% end %>
               <% if channel.groups? %>
-                <span class="channel-group rounded-full bg-subtle px-2 py-0.5 text-xs font-medium text-ink-2"><%= t("notification_channel.group", count: channel.group_minutes) %></span>
+                <span class="channel-group rounded-full bg-subtle px-2 py-0.5 text-xs font-medium text-ink-2"><%= t(channel.group_by_server? ? "notification_channel.group_by_server" : "notification_channel.group", count: channel.group_minutes) %></span>
               <% end %>
               <% if channel.daily_digest %>
-                <span class="channel-digest rounded-full bg-subtle px-2 py-0.5 text-xs font-medium text-ink-2"><%= t(".daily_digest") %></span>
+                <span class="channel-digest rounded-full bg-subtle px-2 py-0.5 text-xs font-medium text-ink-2" title="<%= channel.digest_zone %>"><%= t(".daily_digest", time: Automation.hour_options.dig(channel.digest_hour, 0)) %></span>
               <% end %>
             </h2>
             <p class="mt-1 break-all font-mono text-xs text-ink-3"><%= channel.masked_destination %></p>
@@ -43,6 +43,8 @@
                   <input readonly value="<%= channel.signing_secret %>" data-clipboard-target="source" aria-label="<%= t(".signing_secret") %>" class="input py-1 font-mono text-xs">
                   <%= render "settings/copy_button" %>
                 </div>
+                <p class="mt-3 text-ink-3"><%= t(".verification_example") %></p>
+                <pre class="channel-verification mt-1 overflow-x-auto rounded-md bg-subtle p-3 font-mono text-xs text-ink-2"><%= render "settings/notifications/verification_example" %></pre>
               </details>
             <% end %>
           </div>
@@ -72,6 +74,11 @@
           </div>
         </div>
 
+        <% if channel.given_up? %>
+          <p class="channel-given-up mt-4 rounded-md border border-crit/40 bg-crit-soft px-3 py-2 text-xs text-crit-ink"><%= t(".given_up_html", failing_since: relative_time_tag(channel.failing_since)) %></p>
+        <% elsif channel.backing_off? %>
+          <p class="channel-backoff mt-4 rounded-md border border-warn/40 bg-warn-soft px-3 py-2 text-xs text-warn-ink"><%= t(".backing_off_html", count: channel.failure_count, retry_at: relative_time_tag(channel.retry_at)) %></p>
+        <% end %>
         <% if channel.last_error %>
           <p class="channel-error mt-4 rounded-md border border-crit/40 bg-crit-soft px-3 py-2 text-xs text-crit-ink"><%= t(".last_delivery_failed_html", last_error: channel.last_error) %></p>
         <% elsif channel.last_delivered_at %>

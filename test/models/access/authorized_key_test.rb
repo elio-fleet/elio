@@ -6,6 +6,15 @@ class AuthorizedKeyTest < ActiveSupport::TestCase
     @type, @key = @ed25519.split(" ")
   end
 
+  test "an RSA key cut short is not a key: it cannot break the pages that show key sizes" do
+    whole = Base64.strict_encode64(OpenSSL::PKey::RSA.new(2048).public_key.to_blob)
+    assert_equal 2048, AuthorizedKey.parse("ssh-rsa #{whole}").sole.rsa_bits
+    [ 16, 20, 24, 28, 40, whole.length - 4 ].each do |length|
+      assert_empty AuthorizedKey.parse("ssh-rsa #{whole.first(length)} cut"), length.to_s
+    end
+    assert_nil AuthorizedKey.new(type: "ssh-rsa", key: Base64.strict_encode64([ 7, "ssh-rsa" ].pack("Na*"))).rsa_bits
+  end
+
   test "parses a key with a comment" do
     key = AuthorizedKey.parse(@ed25519).sole
 
@@ -92,5 +101,44 @@ class AuthorizedKeyTest < ActiveSupport::TestCase
     assert key.matches?([ ssh_keys(:main), pending ])
     assert_not key.matches?([ ssh_keys(:main) ])
     assert_not key.matches?([])
+  end
+
+  test "options are split on the commas outside quotes, values unquoted" do
+    line = %(from="10.0.0.0/8,192.168.1.*",command="echo \\"a,b\\"",No-Pty,expiry-time="20300102" #{@ed25519})
+    key = AuthorizedKey.parse(line).sole
+
+    assert_equal [ [ "from", "10.0.0.0/8,192.168.1.*" ], [ "command", 'echo "a,b"' ], [ "no-pty", nil ], [ "expiry-time", "20300102" ] ], key.option_list
+    assert_equal "10.0.0.0/8,192.168.1.*", key.option("from")
+    assert_nil key.option("restrict")
+    assert_empty AuthorizedKey.parse(@ed25519).sole.option_list
+  end
+
+  test "expiry-time: UTC with Z, the server's local time without" do
+    utc = AuthorizedKey.parse(%(expiry-time="20300102030405Z" #{@ed25519})).sole
+    assert_equal Time.utc(2030, 1, 2, 3, 4, 5), utc.expires_at
+    assert_not utc.expiry_local_time?
+
+    local = AuthorizedKey.parse(%(expiry-time="203001020304" #{@ed25519})).sole
+    assert_equal Time.utc(2030, 1, 2, 3, 4), local.expires_at
+    assert local.expiry_local_time?
+
+    assert_nil AuthorizedKey.parse(%(expiry-time="2030" #{@ed25519})).sole.expires_at
+    assert_nil AuthorizedKey.parse(%(expiry-time="20301399" #{@ed25519})).sole.expires_at
+    assert_nil AuthorizedKey.parse(@ed25519).sole.expires_at
+  end
+
+  test "flags DSA keys and RSA keys under 3072 bits as weak" do
+    line = ->(pkey) { "#{pkey.ssh_type} #{[ pkey.to_blob ].pack("m0")} test" }
+    dsa = AuthorizedKey.parse(line.(OpenSSL::PKey::DSA.generate(1024))).sole
+    short_rsa = AuthorizedKey.parse(line.(OpenSSL::PKey::RSA.generate(2048))).sole
+    long_rsa = AuthorizedKey.parse(line.(OpenSSL::PKey::RSA.generate(3072))).sole
+
+    assert_equal :dsa, dsa.weakness
+    assert_equal :rsa_short, short_rsa.weakness
+    assert_equal 2048, short_rsa.rsa_bits
+    assert_nil long_rsa.weakness
+    assert_equal 3072, long_rsa.rsa_bits
+    assert_not AuthorizedKey.parse(@ed25519).sole.weak?
+    assert_nil AuthorizedKey.parse(@ed25519).sole.rsa_bits
   end
 end

@@ -59,6 +59,20 @@ class ServerAuthorizedKeysControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a tolerated key is not outside the keyring and shows its reason" do
+    sign_in users(:one)
+    vendor = Ssh::KeyGenerator.generate(comment: "support@vendor")
+    ToleratedKey.create!(fingerprint: vendor.fingerprint, name: "support@vendor", reason: "Vendor support contract")
+
+    stub_method(Keys::AuthorizedKeysReader, :call_all, keys_read(keys_result(vendor.public_key))) do
+      get server_authorized_keys_path(servers(:web))
+    end
+
+    assert_select "li.authorized-key.is-orphan", 0
+    assert_select ".orphan-warning", 0
+    assert_select ".key-tolerated[title=?]", "Vendor support contract", text: "Tolérée"
+  end
+
   test "flags the master key even if renamed on the server" do
     sign_in users(:one)
     renamed = ssh_keys(:main).public_key.split(" ").first(2).join(" ")
@@ -79,7 +93,20 @@ class ServerAuthorizedKeysControllerTest < ActionDispatch::IntegrationTest
       get server_authorized_keys_path(servers(:web))
     end
 
-    assert_select "dialog.key-details .key-options", %(from="10.0.0.1",no-pty)
+    assert_select "dialog.key-details .key-options", text: /Adresses d.origine autorisées\s+10.0.0.1\s+Sans terminal/
+    assert_select "li.authorized-key .key-option-from", "depuis 10.0.0.1"
+  end
+
+  test "flags a weak key found on the server, with its reason in the details" do
+    sign_in users(:one)
+    dsa = OpenSSL::PKey::DSA.generate(1024)
+
+    stub_method(Keys::AuthorizedKeysReader, :call_all, keys_read(keys_result("ssh-dss #{[ dsa.to_blob ].pack("m0")} old", public_keys(:alice).content))) do
+      get server_authorized_keys_path(servers(:web))
+    end
+
+    assert_select "li.authorized-key .key-weak", count: 1, text: "Clé faible"
+    assert_select "dialog.key-details .key-weak-reason", /Clé DSA, refusée par OpenSSH/
   end
 
   test "shows an empty state when there are no keys" do
@@ -150,8 +177,9 @@ class ServerAuthorizedKeysControllerTest < ActionDispatch::IntegrationTest
     assert_response :bad_request
   end
 
-  test "destroy removes the key and reloads the list over Turbo Stream" do
+  test "destroy removes the key and shows the list read on the same connection" do
     sign_in users(:one)
+    stub_key_write_session(public_keys(:alice).content)
     removed = Keys::AuthorizedKeyRemoval::Result.new(status: :removed, error_title: nil, error_details: nil)
 
     stub_method(Keys::AuthorizedKeyRemoval, :call, removed) do
@@ -160,7 +188,7 @@ class ServerAuthorizedKeysControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_turbo_stream action: :replace, target: frame_id do
-      assert_select "turbo-frame[loading=eager][src=?]", server_authorized_keys_path(servers(:web))
+      assert_select "turbo-frame:not([src]) li.authorized-key", 1
     end
     assert_turbo_stream action: :update, target: "flash" do
       assert_select "div", text: "La clé « alice@laptop » a été supprimée de « Web »."
@@ -169,6 +197,7 @@ class ServerAuthorizedKeysControllerTest < ActionDispatch::IntegrationTest
 
   test "destroy reports a key that was already gone, unnamed" do
     sign_in users(:one)
+    stub_key_write_session
     absent = Keys::AuthorizedKeyRemoval::Result.new(status: :absent, error_title: nil, error_details: nil)
 
     stub_method(Keys::AuthorizedKeyRemoval, :call, absent) do
@@ -180,18 +209,24 @@ class ServerAuthorizedKeysControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "destroy refuses the Elio key" do
+  test "destroy refuses the Elio key without connecting" do
     sign_in users(:one)
 
-    delete server_authorized_key_path(servers(:web)), params: { key: ssh_keys(:main).public_key.split(" ")[1], name: "elio" }, as: :turbo_stream
+    stub_method(Keys::WriteSession, :open, ->(*) { flunk "no connection" }) do
+      delete server_authorized_key_path(servers(:web)), params: { key: ssh_keys(:main).public_key.split(" ")[1], name: "elio" }, as: :turbo_stream
+    end
 
     assert_turbo_stream action: :update, target: "flash" do
       assert_select "div.toast-alert", text: /Suppression interdite/
+    end
+    assert_turbo_stream action: :replace, target: frame_id do
+      assert_select "turbo-frame[loading=eager][src=?]", server_authorized_keys_path(servers(:web))
     end
   end
 
   test "destroy HTML fallback redirects to the server page" do
     sign_in users(:one)
+    stub_key_write_session
     removed = Keys::AuthorizedKeyRemoval::Result.new(status: :removed, error_title: nil, error_details: nil)
 
     stub_method(Keys::AuthorizedKeyRemoval, :call, removed) do
@@ -245,6 +280,7 @@ class ServerAuthorizedKeysControllerTest < ActionDispatch::IntegrationTest
 
   test "destroy ends the temporary access of the removed key" do
     sign_in users(:one)
+    stub_key_write_session
     access = create_temporary_access
     other = create_temporary_access(server: servers(:db), unix_user: "admin")
     removed = Keys::AuthorizedKeyRemoval::Result.new(status: :removed, error_title: nil, error_details: nil)
@@ -259,6 +295,7 @@ class ServerAuthorizedKeysControllerTest < ActionDispatch::IntegrationTest
 
   test "destroy keeps the temporary access when the removal fails" do
     sign_in users(:one)
+    stub_key_write_session
     access = create_temporary_access
     failed = Keys::AuthorizedKeyRemoval::Result.new(status: :error, error_title: "Connexion impossible", error_details: "")
 
@@ -324,6 +361,7 @@ class ServerAuthorizedKeysControllerTest < ActionDispatch::IntegrationTest
 
     assert_equal false, servers(:web).reload.ssh_ok
     assert_select ".ssh-setup-hint textarea", text: /#{Regexp.escape(ssh_keys(:main).public_key)}/
+    assert_select ".ssh-setup-hint a[href=?][data-turbo-frame=_top]", settings_path(anchor: "ssh-key-install"), /Autre compte/
     assert_select "a.retry-authorized-keys[href=?]", server_authorized_keys_path(servers(:web))
     assert_equal 0, AccountSnapshot.count
   end
@@ -342,6 +380,7 @@ class ServerAuthorizedKeysControllerTest < ActionDispatch::IntegrationTest
 
   test "destroy logs the removed key" do
     sign_in users(:one)
+    stub_key_write_session
     removed = Keys::AuthorizedKeyRemoval::Result.new(status: :removed, error_title: nil, error_details: nil)
 
     stub_method(Keys::AuthorizedKeyRemoval, :call, removed) do
@@ -367,7 +406,7 @@ class ServerAuthorizedKeysControllerTest < ActionDispatch::IntegrationTest
         assert_select "h2", "alice@laptop"
         assert_select "p", "~deploy/.ssh/authorized_keys"
         assert_select ".key-fingerprint", key.fingerprint
-        assert_select ".key-options", "no-pty"
+        assert_select ".key-options .key-option-detail[data-option=no-pty]", "Sans terminal"
         assert_select "dd a[href=?][data-turbo-frame=_top]", public_key_path(public_keys(:alice)), text: "Alice"
         assert_select "dd", text: "n° 1 du fichier"
         assert_select "[data-controller=clipboard] textarea", line
@@ -432,6 +471,7 @@ class ServerAuthorizedKeysControllerTest < ActionDispatch::IntegrationTest
 
   test "removing a key from another account" do
     sign_in users(:one)
+    stub_key_write_session
     calls = []
     removal = lambda do |server, blob, account:, **|
       calls << [ server, blob, account.unix_user ]
@@ -451,5 +491,57 @@ class ServerAuthorizedKeysControllerTest < ActionDispatch::IntegrationTest
     sign_in users(:one)
     delete server_authorized_key_path(servers(:web)), params: { key: "AAAA", account: "bad name" }
     assert_response :unprocessable_content
+  end
+
+  test "shows each key's restrictions, the extra key files and the accounts without keys" do
+    sign_in users(:one)
+    server = servers(:web)
+    reader = Keys::AuthorizedKeysReader
+    blob = Ssh::KeyGenerator.generate(comment: "backup").public_key.split.first(2).join(" ")
+    restricted = %(from="10.0.0.0/8",command="/usr/local/bin/backup",restrict,expiry-time="20200101Z" #{blob} backup)
+    extra = reader::ExtraFile.new(path: "/home/dave/.ssh/authorized_keys2", keys: AuthorizedKey.parse(public_keys(:alice).content))
+    read = reader::All.new(privileged: true, dormant: %w[git postgres], accounts: [
+      reader::AccountKeys.new(account: AuthorizedKeysAccount.login(server), keys: AuthorizedKey.parse(restricted)),
+      reader::AccountKeys.new(account: AuthorizedKeysAccount.new(server, "dave"), keys: [], missing_file: true, extra_files: [ extra ])
+    ])
+
+    stub_method(Keys::AuthorizedKeysReader, :call_all, ->(*, **) { read }) do
+      get server_authorized_keys_path(server)
+    end
+
+    assert_response :success
+    assert_select "li.authorized-key" do
+      assert_select ".key-option-from[title=?]", "10.0.0.0/8", text: "depuis 10.0.0.0/8"
+      assert_select ".key-option-command[title=?]", "/usr/local/bin/backup", text: "commande imposée"
+      assert_select ".key-option-restrict", "restreinte"
+      assert_select ".key-option-expiry", "Expirée, refusée par le serveur"
+      assert_select "dialog.key-details .key-option-detail[data-option=from]", text: /Adresses d'origine autorisées\s+10.0.0.0\/8/
+      assert_select "dialog.key-details .key-option-detail[data-option=expiry-time]", text: /Refusée après\s+.*2020.* UTC/
+      assert_select "dialog.key-details .key-option-detail[data-option=restrict]", text: /Restreinte/
+    end
+    assert_select "section.authorized-keys-account[data-account=dave]" do
+      assert_select ".account-no-file", "Pas de fichier authorized_keys."
+      assert_select ".extra-key-file[data-path=?]", "/home/dave/.ssh/authorized_keys2", text: /1 clé dans \/home\/dave\/.ssh\/authorized_keys2/
+      assert_select ".extra-key", text: /Alice/
+      assert_select "button.key-details-button", 0, "an extra file is never changed from Elio"
+    end
+    assert_select ".dormant-accounts", text: /2 comptes avec un shell de connexion et sans clé/ do
+      assert_select ".dormant-account", 2
+    end
+  end
+
+  test "says whether the server also takes passwords, only when sshd told" do
+    sign_in users(:viewer)
+    reader = Keys::AuthorizedKeysReader
+    accounts = [ reader::AccountKeys.new(account: AuthorizedKeysAccount.login(servers(:web)), keys: []) ]
+    show = lambda do |sshd|
+      stub_method(reader, :call_all, ->(*, **) { reader::All.new(privileged: true, accounts: accounts, sshd: sshd) }) { get server_authorized_keys_path(servers(:web)) }
+    end
+
+    show.call("permitrootlogin" => "yes", "passwordauthentication" => "yes")
+    assert_equal [ "Mots de passe acceptés", "root avec un mot de passe" ], css_select(".ssh-login-review .ssh-login-point").map { |badge| badge.text.squish }
+
+    show.call({})
+    assert_select ".ssh-login-review", 0
   end
 end

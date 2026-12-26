@@ -2,6 +2,7 @@ require "test_helper"
 
 class ServersIndexTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
+  include IntegrationHelpers
 
   test "requires authentication" do
     get servers_path
@@ -13,7 +14,7 @@ class ServersIndexTest < ActionDispatch::IntegrationTest
     get servers_path
 
     assert_select "#servers tbody tr", Server.count
-    assert_select "#servers tbody tr:first-child td:nth-child(2) a", "Backup"
+    assert_select "#servers tbody tr:first-child td.server-name a", "Backup"
     assert_select "##{ActionView::RecordIdentifier.dom_id(servers(:web))}" do
       assert_select ".server-address", "deploy@192.168.1.10"
       assert_select ".server-os", text: "—"
@@ -151,7 +152,8 @@ class ServersIndexTest < ActionDispatch::IntegrationTest
 
     assert_select "##{ActionView::RecordIdentifier.dom_id(servers(:web))} .server-os span[title^='Debian GNU/Linux 12 (bookworm)']", text: "Debian 12"
     assert_select "##{ActionView::RecordIdentifier.dom_id(servers(:db))}" do
-      assert_select ".server-os .badge", text: "plus supporté"
+      assert_select ".server-os svg.os-support"
+      assert_select ".server-os .sr-only", "plus supporté"
       assert_select ".server-address", "admin@db.example.com:2222"
     end
   end
@@ -191,7 +193,7 @@ class ServersIndexTest < ActionDispatch::IntegrationTest
 
     assert_select "#stat-online .stat-value", "2/3"
     assert_select "#stat-to-watch .stat-value.text-warn-ink", "1"
-    assert_select "#stat-critical .stat-value.text-crit-ink", "2"
+    assert_select "#stat-critical .stat-value.text-crit-ink", "1"
     assert_select "#stat-online", text: /1 injoignable/
     assert_select "a#stat-critical[href=?]", servers_path(state: "crit")
     assert_select "a#stat-security[href=?]", packages_path
@@ -259,7 +261,8 @@ class ServersIndexTest < ActionDispatch::IntegrationTest
 
     assert_select "details#fleet-actions[data-controller=dropdown]" do
       assert_select "summary[aria-haspopup=menu][aria-label=?]", "Plus d'actions"
-      assert_select "[role=menu] [role=menuitem]", 4
+      assert_select "[role=menu] [role=menuitem]", 5
+      assert_select "a[role=menuitem][href=?]", servers_path(format: :csv), text: /Exporter la liste/
       assert_select "form[action=?] button[role=menuitem]", server_inventories_path, text: /Inventorier tout le parc/
       assert_select "form[action=?] button[role=menuitem]", server_scans_path, text: /Scanner les clés de tout le parc/
       assert_select "a[role=menuitem][href=?]", new_server_import_path, text: /Importer des serveurs/
@@ -270,12 +273,49 @@ class ServersIndexTest < ActionDispatch::IntegrationTest
     assert_select "a.btn-primary[href=?]", new_server_path
   end
 
-  test "a viewer refreshes the statuses and sees the groups, nothing else" do
+  test "the fleet runs ask for a confirmation with the number of servers and, after a past run, the estimated duration" do
+    sign_in users(:operator)
+    get servers_path
+
+    assert_select "form[action=?][data-turbo-confirm=?]", server_inventories_path, "Inventorier les 3 serveurs du parc ?"
+    assert_select "form[action=?][data-turbo-confirm=?]", server_scans_path, "Scanner les clés des 3 serveurs du parc ?"
+
+    past = BackgroundTask.enqueue!(kind: "inventory", label: "Inventaire", servers: [ servers(:web), servers(:db) ])
+    past.items.each { |item| item.finish!(:succeeded) }
+    past.update!(started_at: 6.seconds.ago, finished_at: Time.current)
+    get servers_path
+
+    assert_select "form[action=?][data-turbo-confirm=?]", server_inventories_path,
+                  "Inventorier les 3 serveurs du parc ? Durée estimée d'après les exécutions passées, environ 9 s."
+  end
+
+  test "operators tick servers of the list to inventory them or scan their keys; viewers have no checkbox" do
+    sign_in users(:operator)
+    get servers_path
+
+    assert_select "[data-controller=selection]" do
+      assert_select "form#fleet-selection[action=?]", server_inventories_path do
+        assert_select "button[formaction=?]", server_inventories_path, text: /Inventorier/
+        assert_select "button[formaction=?]", server_scans_path, text: /Scanner les clés/
+      end
+      assert_select "#servers thead input.select-all[data-action='selection#toggleAll']"
+      assert_select "#servers tbody input.select-server[name='server_ids[]'][form=fleet-selection]", 3
+      assert_select "input.select-server[value=?][aria-label=?]", servers(:web).id.to_s, "Cocher « Web »"
+    end
+
+    sign_in users(:viewer)
+    get servers_path
+    assert_select "[data-controller=selection]", 0
+    assert_select "#fleet-selection, input.select-server", 0
+  end
+
+  test "a viewer refreshes the statuses, exports the list and sees the groups, nothing else" do
     sign_in users(:viewer)
     get servers_path
 
     assert_select "form[action=?] button", server_pings_path, text: /Actualiser les statuts/
-    assert_select "#fleet-actions [role=menuitem]", 1
+    assert_select "#fleet-actions [role=menuitem]", 2
+    assert_select "#fleet-actions [role=menuitem]", text: /Exporter la liste/
     assert_select "#fleet-actions [role=menuitem]", text: /Gérer les groupes/
     assert_select ".btn-primary", 0
   end
@@ -294,6 +334,7 @@ class ServersIndexTest < ActionDispatch::IntegrationTest
 
   test "the search finds a server by one of its DNS names" do
     servers(:web).update!(extra_addresses_text: "203.0.113.10")
+    enable_dns_sources(:ovh)
     Dns::Store.replace("ovh", [ { zone: "example.test", name: "shop.example.test", record_type: "A", value: "203.0.113.10" } ])
     sign_in users(:one)
     get servers_path(q: "shop.example")

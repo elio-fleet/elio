@@ -1,4 +1,4 @@
-# Notifications grouped by channel and kind (phase 13.7): the non-critical
+# Notifications grouped by channel and kind: the non-critical
 # activities wait `group_minutes` and leave as one message. A batch is open
 # (activities are added) until its delivery job closes it, then delivered or
 # failed.

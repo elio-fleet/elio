@@ -100,6 +100,38 @@ class Integrations::OvhTest < ActiveSupport::TestCase
     assert_equal 0, Activity.of_kind(:ovh_service_expiring).count, "already expiring at the first sync"
   end
 
+  test "the expiration of the consumer key is read after each sync and announced before it" do
+    routes = ovh_account
+    routes["/auth/currentCredential"] = routes["/auth/currentCredential"].merge("expiration" => 5.days.from_now.change(usec: 0).iso8601)
+    fake_ovh(routes)
+    @integration.sync!
+    assert_equal 5.days.from_now.to_date, @integration.reload.credential_expires_at.to_date
+    assert_equal [ "Clé d'API OVHcloud : expire dans 5 jours (#{I18n.l(5.days.from_now.to_date, format: :long)})" ], Activity.of_kind(:integration_credential_expiring).map(&:summary)
+
+    fake_ovh
+    @integration.reload.sync!
+    assert_nil @integration.reload.credential_expires_at, "a key without expiration"
+  end
+
+  test "deleting the data: resources, DNS records and the memory of the alerts; the next sync is a first one again" do
+    AppSetting.current.update!(dns_alert_outside: true)
+    fake_ovh
+    @integration.sync!
+    assert OvhResource.any?
+    assert DnsRecord.of_source("ovh").any?
+    assert AppSetting.current.reload.dns_alert_state["outside"].key?("ovh")
+
+    @integration.update!(enabled: false)
+    assert @integration.purge_data!(user: users(:one))
+    assert_empty OvhResource.all
+    assert_empty DnsRecord.unscoped.of_source("ovh")
+    assert_not AppSetting.current.reload.dns_alert_state["outside"].key?("ovh")
+
+    @integration.update!(enabled: true)
+    @integration.sync!
+    assert_equal 0, Activity.where(kind: %w[ovh_service_expiring dns_record_outside_fleet ovh_service_unmanaged]).count, "nothing logged for what is already there"
+  end
+
   test "an expiring service is logged when it enters the window" do
     fake_ovh(ovh_account(expiration: 90.days.from_now.to_date))
     @integration.sync!
@@ -182,5 +214,39 @@ class Integrations::OvhTest < ActiveSupport::TestCase
     assert_equal %w[/auth/currentCredential /domain/zone /domain/zone/* /vps /vps/*], Integrations::Ovh.rights(@integration)
     assert_equal "https://ca.api.ovh.com/createToken/?GET=/auth/currentCredential&GET=/domain/zone&GET=/domain/zone/*&GET=/vps&GET=/vps/*",
                  Integrations::Ovh.token_url(@integration)
+  end
+
+  test "one reason per kind of problem, whatever the number of addresses" do
+    fake_ovh(ovh_account(renew_automatic: true))
+    @integration.sync!
+    @integration.update!(settings: @integration.settings.merge("alert_firewall_disabled" => true, "alert_reverse_mismatch" => true))
+    OvhResource.of_kind("ip").find_by!(server: servers(:web)).update!(data: {
+      "reverse" => { "203.0.113.10" => "a.example.net", "203.0.113.11" => "b.example.net", "203.0.113.12" => nil, "203.0.113.13" => "" },
+      "firewall" => %w[203.0.113.10 203.0.113.11].index_with { { "enabled" => false } }
+    })
+    texts = Integrations::Ovh.health_reasons(@integration.reload, servers(:web).reload).map(&:text)
+    assert_equal [ "Firewall réseau OVH désactivé sur 203.0.113.10, 203.0.113.11", "Pas de reverse DNS pour 203.0.113.12, 203.0.113.13",
+                   "Reverse DNS différents du hostname : 203.0.113.10, 203.0.113.11" ], texts
+  end
+
+  test "an attack filtered by the anti-DDoS: once while it lasts, not a permanent mitigation" do
+    path = "/ip/203.0.113.10%2F32/mitigation/203.0.113.10"
+    fake_ovh(ovh_account.merge(path => { "permanent" => true, "auto" => true, "state" => "ok" }))
+    @integration.sync!
+    fake_ovh
+    2.times { @integration.reload.sync! }
+    assert_equal [ "Attaque sur 203.0.113.10 (Web), filtrée par l'anti-DDoS d'OVH" ], Activity.of_kind(:ovh_mitigation).map(&:summary)
+
+    fake_ovh(ovh_account.merge("/ip/203.0.113.10%2F32/mitigation" => []))
+    @integration.reload.sync!
+    @integration.update!(settings: @integration.reload.settings.merge("alert_mitigation" => false))
+    fake_ovh
+    @integration.reload.sync!
+    assert_equal 1, Activity.of_kind(:ovh_mitigation).count
+  end
+
+  test "the test of the connection names the missing rights in the reader's language" do
+    fake_ovh(ovh_account.merge("/auth/currentCredential" => { "status" => "validated", "rules" => [ { "method" => "GET", "path" => "/auth/currentCredential" } ] }))
+    assert_match "Missing rights: GET /", I18n.with_locale(:en) { Integrations::Ovh.test_connection(@integration) }
   end
 end

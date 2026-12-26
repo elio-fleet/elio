@@ -27,7 +27,33 @@ module UptimeKumaHelper
     [ address, (interface && "#{interface["interface"]} (#{interface_kind_label(interface["kind"])})") ].compact.join(" · ")
   end
 
+  # The response times of the last 24 hours (UptimeKumaSample.last_day).
+  def response_sparkline(times)
+    return if times.to_a.size < 2
+
+    low, high = times.minmax.map { |time| number_with_precision(time, precision: 0) }
+    sparkline times, max: times.max * 1.1, width: 72, height: 16, title: t("uptime_kuma_helper.response_over_24_h", low: low, high: high)
+  end
+
+  # Uptime Kuma counts the days left; the date is easier to plan with.
+  def certificate_expiry(monitor)
+    return tag.span("—", class: "text-ink-3") unless (days = monitor.cert_days_remaining)
+
+    @kuma_synced_at ||= Integration.find_by(kind: "uptime_kuma")&.last_synced_at || Time.current
+    tone = days <= 7 ? "font-medium text-crit-ink" : (days <= 14 ? "text-warn-ink" : "text-ink-2")
+    tag.span(class: "certificate-expiry #{tone}") do
+      safe_join([ l((@kuma_synced_at + days.days).to_date, format: :long), tag.span(days.negative? ? t("uptime_kuma_helper.expired") : t("uptime_kuma_helper.days", count: days), class: "block text-[11px]") ])
+    end
+  end
+
   def monitor_match_label(monitor) = monitor.matched_by.presence && t("uptime_kuma_monitor.matches.#{monitor.matched_by}", default: "")
+
+  # Why the probe is attached to no server (Matcher#explain), nil when unknown
+  # (probes stored before Elio explained it).
+  def monitor_unmatched_reason(monitor)
+    key = "uptime_kuma_monitor.unmatched.#{monitor.unmatched_reason["key"]}"
+    t(key, **monitor.unmatched_reason["params"].to_h.symbolize_keys) if monitor.unmatched_reason["key"].present? && I18n.exists?(key)
+  end
 
   # Probes attached by hand (to a server or to none), read once per page.
   def manual_monitor_ids

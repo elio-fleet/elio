@@ -10,6 +10,7 @@ class User < ApplicationRecord
          :timeoutable, :lockable
 
   include TwoFactorAuthenticatable
+  include EmailChangeable
 
   # The keyring keys this user said are theirs ("my keys").
   has_many :public_keys, -> { order(:name) }, dependent: :nullify, inverse_of: :user
@@ -28,10 +29,41 @@ class User < ApplicationRecord
   enum :role, { admin: "admin", operator: "operator", viewer: "viewer" }, default: :viewer, validate: true
 
   validate :must_keep_an_active_admin, on: :update
+  validate :new_password_must_differ, if: -> { password_change_required? && password.present? && persisted? }
+  # Choosing a new password (My account, or a reset by email) ends the request.
+  before_save -> { self.password_change_required = false }, if: -> { will_save_change_to_encrypted_password? && persisted? }
+  # A new password also signs out the other sessions and "remember me"
+  # cookies: Devise checks them against `authenticatable_salt`, which changes
+  # with the password hash (the session that changed it is signed in again).
+  after_update_commit :send_password_changed_email, if: -> { saved_change_to_encrypted_password? && Rails.configuration.x.mail_enabled }
 
   scope :active, -> { where(deactivated_at: nil) }
 
   def can?(permission) = PERMISSIONS.fetch(permission).include?(role)
+
+  # Columns of the fleet list the user may hide (state, name and actions stay).
+  FLEET_COLUMNS = %w[system load memory disk updates notes].freeze
+
+  def hidden_fleet_columns = Array(preferences["hidden_fleet_columns"]) & FLEET_COLUMNS
+
+  def fleet_column?(column) = hidden_fleet_columns.exclude?(column.to_s)
+
+  def hide_fleet_columns!(columns) = update!(preferences: preferences.merge("hidden_fleet_columns" => Array(columns).map(&:to_s) & FLEET_COLUMNS))
+
+  # The account "Add my key temporarily" picks first on a server where Elio
+  # read it (blank: the account Elio logs in as).
+  def default_key_account = preferences["default_key_account"].to_s.presence
+
+  def default_key_account=(unix_user)
+    self.preferences = preferences.merge("default_key_account" => unix_user.to_s.strip.presence).compact
+  end
+
+  # The account to preselect among `accounts` (the unix users offered on a server).
+  def key_account_on(server, accounts)
+    accounts.include?(default_key_account) ? default_key_account : server.username
+  end
+
+  validate -> { errors.add(:default_key_account, :invalid) unless default_key_account.nil? || default_key_account.match?(AuthorizedKeysAccount::NAME_FORMAT) }
 
   def role_label = I18n.t("users.roles.#{role}")
 
@@ -55,6 +87,10 @@ class User < ApplicationRecord
 
   def reactivate! = update!(deactivated_at: nil)
 
+  # Asked by an admin (an account that may have been exposed): every page
+  # leads to My account until a new password is chosen.
+  def require_password_change! = update!(password_change_required: true)
+
   # Devise lockable: logged so a brute force attempt can be noticed / notified.
   def lock_access!(opts = {})
     super(opts.merge(send_instructions: false))
@@ -67,12 +103,47 @@ class User < ApplicationRecord
     lock_access! if attempts_exceeded? && !access_locked?
   end
 
+  # How long a lock lasts, for the messages ("15 minutes").
+  def self.lock_duration = I18n.t("datetime.distance_in_words.x_minutes", count: unlock_in.in_minutes.round)
+
+  # Attempts left before the account locks (password and 2FA codes together).
+  def attempts_left = [ self.class.maximum_attempts - failed_attempts.to_i, 0 ].max
+
+  # Devise resets the failed attempts once the password is right. With 2FA
+  # the sign in is not complete then: the counter is reset by the second step
+  # (TwoFactorChallengesController), otherwise typing the password again
+  # would give 10 new guesses of the code each time.
+  def reset_failed_attempts!
+    super unless two_factor_enabled?
+  end
+
+  # Devise: the reset link is made and sent in the background. The request does
+  # not wait for the SMTP server and takes the same time whether the account
+  # exists or not, and the token is never an argument of a job (they are
+  # logged, stored in the queue and shown in /jobs).
+  def self.send_reset_password_instructions(attributes = {})
+    find_or_initialize_with_errors(reset_password_keys, attributes, :not_found).tap do |user|
+      SendPasswordResetJob.perform_later(user, I18n.locale.to_s) if user.persisted?
+    end
+  end
+
   # Devise: a deactivated account cannot sign in, and is signed out on its next request.
   def active_for_authentication? = super && !deactivated?
 
   def inactive_message = deactivated? ? :deactivated : super
 
+  protected
+
+  # In the language of the user, else the current one.
+  def send_devise_notification(notification, *args)
+    I18n.with_locale(locale.presence || I18n.locale) { super }
+  end
+
   private
+
+  def send_password_changed_email
+    AccountMailer.password_changed(self, at: Time.current).deliver_later
+  end
 
   # The last active admin can neither lose the role nor be deactivated.
   def must_keep_an_active_admin
@@ -82,5 +153,9 @@ class User < ApplicationRecord
     return if User.active.admin.where.not(id: id).exists?
 
     errors.add(:base, :last_admin)
+  end
+
+  def new_password_must_differ
+    errors.add(:password, :same_as_before) if Devise::Encryptor.compare(self.class, encrypted_password_was, password)
   end
 end

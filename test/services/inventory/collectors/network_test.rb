@@ -23,6 +23,11 @@ class Inventory::Collectors::NetworkTest < ActiveSupport::TestCase
     assert_not addresses.key?("172.17.0.1"), "Docker bridge left out"
   end
 
+  test "the address Elio connects from, as the server sees it" do
+    seen = ->(text) { Inventory::Collectors::Network.parse({ "addr" => "[]", "client" => text })["elio_address"] }
+    assert_equal [ "203.0.113.5", "fe80::1", nil, nil ], [ seen.("203.0.113.5\n"), seen.("fe80::1%eth0\n"), seen.("\n"), seen.("UNKNOWN\n") ]
+  end
+
   test "inside a container (an LXC on Proxmox), eth0 is a veth: kept as the server's ethernet" do
     data = Inventory::Collectors::Network.parse(sections("container-veth"))
 
@@ -69,13 +74,45 @@ class Inventory::Collectors::NetworkTest < ActiveSupport::TestCase
     assert_match "illisible", error.message
   end
 
-  test "changes: public addresses added or removed, temporary IPv6 ignored" do
+  test "routes and DNS servers: gateways, container and link-local routes left out" do
+    data = Inventory::Collectors::Network.parse(sections)
+
+    assert_equal [ [ "default", "10.0.0.1", "ens18", "ipv4" ], [ "10.0.0.0/24", nil, "ens18", "ipv4" ], [ "10.8.0.0/24", nil, "wg0", "ipv4" ],
+                   [ "2001:db8:868:4c00::/64", nil, "ens18", "ipv6" ], [ "fd00:1:2:3::/64", nil, "ens18", "ipv6" ], [ "default", "fe80::1", "ens18", "ipv6" ] ],
+                 data["routes"].map { |route| route.values_at("destination", "gateway", "interface", "family") }
+    assert_equal %w[10.0.0.1 2001:db8:868:4c00::1], data["dns"]
+  end
+
+  test "routes: first hop of a multipath one, special ones left out, none when unreadable" do
+    routes = [ { "dst" => "default", "nexthops" => [ { "gateway" => "10.0.0.1", "dev" => "eth0" }, { "gateway" => "10.0.1.1", "dev" => "eth1" } ] },
+               { "type" => "blackhole", "dst" => "10.9.0.0/16" } ]
+    assert_equal [ { "destination" => "default", "gateway" => "10.0.0.1", "interface" => "eth0", "family" => "ipv4" } ], Inventory::Collectors::Network.parse_routes(routes.to_json, "ipv4")
+    assert_equal [], Inventory::Collectors::Network.parse_routes("Object \"-j\" is unknown", "ipv4")
+    assert_equal [], Inventory::Collectors::Network.parse_routes(nil, "ipv6")
+  end
+
+  test "the link-layer address of a tunnel (an IP, zeros) is not a MAC address" do
+    assert_equal "02:00:00:00:00:01", Inventory::Collectors::Network.mac("02:00:00:00:00:01")
+    [ "203.0.113.4", "0.0.0.0", "::", "00:00:00:00:00:00", nil ].each { |address| assert_nil Inventory::Collectors::Network.mac(address) }
+  end
+
+  test "changes: public and private addresses added or removed, temporary IPv6 ignored" do
     previous = { "addresses" => [ { "address" => "203.0.113.4", "scope" => "public" }, { "address" => "10.8.0.4", "scope" => "private" },
                                   { "address" => "2001:db8::aaaa", "scope" => "public", "temporary" => true } ] }
-    data = { "addresses" => [ { "address" => "203.0.113.5", "scope" => "public" }, { "address" => "2001:db8::bbbb", "scope" => "public", "temporary" => true } ] }
+    data = { "addresses" => [ { "address" => "203.0.113.4", "scope" => "public" }, { "address" => "10.77.0.5", "scope" => "private" },
+                              { "address" => "2001:db8::bbbb", "scope" => "public", "temporary" => true } ] }
 
-    assert_equal [ { kind: :ip_address_added, data: { address: "203.0.113.5" } }, { kind: :ip_address_removed, data: { address: "203.0.113.4" } } ],
+    assert_equal [ { kind: :ip_address_added, data: { address: "10.77.0.5", scope: "private" } }, { kind: :ip_address_removed, data: { address: "10.8.0.4", scope: "private" } } ],
                  Inventory::Collectors::Network.changes(previous, data)
+  end
+
+  test "tunnels that are off and have no address are left out, the others stay" do
+    links = [ { "ifname" => "tunl0", "link_type" => "ipip", "linkinfo" => { "info_kind" => "ipip" } }, { "ifname" => "sit1", "link_type" => "sit", "linkinfo" => { "info_kind" => "sit" } } ]
+    addresses = [ { "ifname" => "tunl0", "link_type" => "ipip", "flags" => [ "NOARP" ], "addr_info" => [] },
+                  { "ifname" => "sit1", "link_type" => "sit", "flags" => [ "NOARP" ], "addr_info" => [ { "family" => "inet", "local" => "10.9.0.1", "prefixlen" => 30, "scope" => "global" } ] },
+                  { "ifname" => "eth1", "link_type" => "ether", "flags" => [], "addr_info" => [] } ]
+    data = Inventory::Collectors::Network.parse(Hash.new("").merge("link" => links.to_json, "addr" => addresses.to_json))
+    assert_equal %w[sit1 eth1], data["interfaces"].map { |interface| interface["name"] }
   end
 
   test "is part of the system inventory automation" do

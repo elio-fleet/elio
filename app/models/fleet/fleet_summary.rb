@@ -1,5 +1,5 @@
 # Figures of the fleet shown above the server list (and on the overview):
-# servers online, to watch, critical (unreachable included), pending security
+# servers online, to watch, critical, unreachable, pending security
 # updates. Servers must come with their inventory snapshots loaded.
 class FleetSummary
   attr_reader :servers
@@ -14,7 +14,7 @@ class FleetSummary
 
   def to_watch = servers.count { |server| server.health_state == "warn" }
 
-  def critical = servers.count { |server| %w[crit off].include?(server.health_state) }
+  def critical = servers.count { |server| server.health_state == "crit" }
 
   def unreachable = servers.count { |server| server.health_state == "off" }
 

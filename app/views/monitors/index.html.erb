@@ -35,7 +35,7 @@
 <% if @filter == "without" %>
   <% if @pager.records.any? %>
     <div class="card overflow-x-auto">
-      <table id="servers-without-monitor" class="table-dense">
+      <table id="servers-without-monitor" data-controller="table-cards" class="table-dense table-cards">
         <thead><tr><th class="pl-4"><%= t(".server_2") %></th><th><%= t("words.addresses") %></th><th class="pr-4"><%= t(".groups") %></th></tr></thead>
         <tbody>
           <% @pager.records.each do |server| %>
@@ -54,13 +54,14 @@
   <% end %>
 <% elsif @pager.records.any? %>
   <div class="card overflow-x-auto">
-    <table id="monitors" class="table-dense">
-      <thead><tr><th class="pl-4"><%= t("words.monitor") %></th><th><%= t("words.source") %></th><th><%= t(".server_2") %></th><th><%= t("words.target") %></th><th><%= t(".state") %></th><th><%= t(".response") %></th><th><%= t(".uptime_24_h_30") %></th><th><%= t("words.certificate") %></th><% if can?(:operate) %><th class="pr-4 text-right"><%= t(".attach") %></th><% end %></tr></thead>
-      <tbody><%= render partial: "integrations/uptime_kuma/monitor_row", collection: @pager.records, as: :monitor, locals: { base_url: base_url, show_server: true } %></tbody>
+    <table id="monitors" data-controller="table-cards" class="table-dense table-cards">
+      <thead><tr><th class="pl-4"><%= t("words.monitor") %></th><th class="hidden 2xl:table-cell"><%= t("words.source") %></th><th><%= t(".server_2") %></th><th><%= t("words.target") %></th><th><%= t(".state") %></th><th><%= t(".response") %></th><% if (show_uptime = UptimeKumaMonitor.uptime_published?) %><th><%= t(".uptime_24_h_30") %></th><% end %><th><%= t("words.certificate") %></th><% if can?(:operate) %><th class="pr-4 text-right"><%= t(".attach") %></th><% end %></tr></thead>
+      <tbody><%= render partial: "integrations/uptime_kuma/monitor_row", collection: @pager.records, as: :monitor, locals: { base_url: base_url, show_server: true, show_uptime: show_uptime, response_times: UptimeKumaSample.last_day(@pager.records) } %></tbody>
     </table>
   </div>
   <%= render "shared/pagination", pager: @pager, noun: t("nouns.monitors") %>
 <% else %>
   <p class="card px-4 py-6 text-sm text-ink-3"><%= @integration.last_synced_at ? t(".monitor_matches") : t(".not_synchronized_uptime_kuma") %></p>
 <% end %>
+<%= render "integrations/uptime_kuma/suggested", domains: Integrations::Coolify::UnwatchedDomains.call, base_url: base_url, show_server: true if @filter == "without" || (@filter.nil? && @q.blank?) %>
 <% end %>

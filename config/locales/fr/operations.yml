@@ -1,9 +1,13 @@
 fr:
   automation:
+    triggered_label: "%{label} (%{reason})"
+    reasons:
+      new_cves: des CVE sans note
+      new_release: "%{server} utilise %{releases}"
     kinds:
       health_check:
         label: Suivi de la santé
-        description: Relève la charge, la mémoire, les disques, les mises à jour en attente et les services en échec ; garde 30 jours d'historique.
+        description: Relève la charge, la mémoire, les disques, les mises à jour en attente et les services en échec ; garde leur historique (30 jours par défaut).
       servers_ping:
         label: Vérification des serveurs
         description: Vérifie que chaque serveur répond sur son port SSH et signale ceux qui ne répondent plus.
@@ -76,20 +80,63 @@ fr:
       activity_yet: Aucune activité pour le moment.
       history: Historique de ce qui s'est passé
       history_on: Historique de ce qui s'est passé sur « %{server_name} »
-      remove_kind_filter: Retirer le filtre
+      export_csv: Exporter en CSV
+      export_json: Exporter en JSON
+      all_severities: Toutes gravités
+      at_least_warning: Avertissement ou plus
+      critical_only: Critique
+      minimum_severity: Gravité minimale
+      all_kinds: Tous les types
+      kind: Type
+    activity:
+      add_note: "Ajouter une note"
+      notes:
+        one: "%{count} note"
+        other: "%{count} notes"
+      repeated:
+        one: Arrivé une fois
+        other: Arrivé %{count} fois de suite
+      earlier:
+        one: 1 fois avant
+        other: "%{count} fois avant"
+    show:
+      notes: "Notes sur cet événement"
+      notes_hint: "Pourquoi c'est arrivé, ce qui a été fait… Gardée avec les notes de %{server}."
+      same_kind: Événements semblables
+      details: Détails
+      kind: Type
+      category: Catégorie
+      date: Date
+      author: Auteur
+      server: Serveur
+      account: Compte
+      key: Clé
+      open_in_coolify: Ouvrir dans Coolify
   tasks:
+    now:
+      title: "En ce moment"
+      counts: "%{running} en cours · %{waiting} en attente"
+      next: "Ensuite :"
+      more:
+        one: "et %{count} autre"
+        other: "et %{count} autres"
+    finished_toast:
+      succeeded: "« %{label} » est terminé."
+      partial: "« %{label} » est terminé, avec des échecs sur certains serveurs."
+      failed: "« %{label} » a échoué."
+      see: "Voir l'exécution"
     progress:
       progress: Progression
     workers_warning:
-      worker_processing_tasks: Aucun worker ne traite les tâches
-      text_html: Les tâches restent « à venir » tant qu'aucun processus Solid Queue ne tourne. Lancez l'application avec %{dev} ou démarrez %{jobs} (en production, vérifiez le conteneur des jobs).
+      worker_processing_tasks: Aucun worker ne traite les exécutions
+      text_html: Les exécutions restent « à venir » tant qu'aucun processus Solid Queue ne tourne. Lancez l'application avec %{dev} ou démarrez %{jobs} (en production, vérifiez le conteneur des jobs).
     index:
       all: Toutes
       queued: À venir
       running: En cours
       done: Terminées
       failed: En échec
-      tasks: tâches
+      tasks: exécutions
       manage: Gérer
       next_minute: à la prochaine minute
       inventories_key_scans_automations_html: Inventaires, scans des clés et automatisations lancés en arrière-plan, conservés %{in_days_to_i} jours.
@@ -99,11 +146,28 @@ fr:
       started_2: Lancée
       duration: Durée
       next_automations: Prochaines automatisations
-      quiet_not_listed_tasks: "· discrète (non listée dans les tâches)"
+      quiet_not_listed_tasks: "· discrète (non listée dans les exécutions)"
       automation_turned: Aucune automatisation activée.
-      none: Aucune tâche
-      none_in_category: Aucune tâche dans cette catégorie
+      none: Aucune exécution
+      none_in_category: Aucune exécution dans cette catégorie
+      kind: Type
+      all_kinds: Tous les types
     show:
+      technical: "Les erreurs techniques des exécutions :"
+      kind: Type
+      partial: partiel
+      rerun: Relancer
+      rerun_failed: Relancer sur les serveurs en échec
+      rerun_confirm: Relancer cette exécution sur ses serveurs ?
+      rerun_failed_confirm:
+        one: Relancer cette exécution sur le serveur en échec ?
+        other: Relancer cette exécution sur les %{count} serveurs en échec ?
+      cancel: Annuler les serveurs en attente
+      cancel_confirm: Annuler les serveurs pas encore commencés ? Ceux en cours de lecture vont jusqu'au bout.
+      slow: lent
+      slow_title: Plus de deux fois la durée habituelle de cette exécution
+      sort_by_duration: Les plus lents d'abord
+      sort_by_name: Par nom
       manage: Gérer
       not_started_yet: pas encore commencée
       not_available: non disponible
@@ -111,7 +175,6 @@ fr:
       started_prefix: 'commencé '
       server_concerned: Aucun serveur concerné.
       list_servers_will_appear: La liste des serveurs apparaîtra au démarrage.
-      breadcrumb: Fil d'Ariane
       started: Lancée par
       started_2: Lancée
       duration: Durée
@@ -127,20 +190,31 @@ fr:
         "on": Sur
         enable: Activer « %{label} »
         never: jamais
-        activity: l'activité
-        tasks: les tâches
+        activity: le journal
+        tasks: les exécutions
         text: Activée
         'off': Désactivée
         next_minute: à la prochaine minute
         frequency: Fréquence
-        groups: 'Groupes : %{scope_label}'
-        whole_fleet: Sur tout le parc
-        save: Enregistrer
         last_run: 'Dernière exécution :'
-        result: 'Résultat :'
         next: 'Prochaine :'
         run_now: Lancer maintenant
+        hours: Heures
+        hours_help: 'Les passages planifiés ne démarrent que dans ces heures (fuseau de l''instance) ; « Lancer maintenant » marche à toute heure.'
+        any_time: À toute heure
+        window_start: De
+        window_end: À
+        took: durée %{duration}
+        durations: Durée des derniers passages
+        except_groups: 'Sauf les serveurs de :'
+        except_group: Sauf %{group}
         group_checked_whole_fleet: 'Aucun groupe coché : tout le parc.'
+        queues: "Files d'attente"
+        queues_hint: "Ce qu'Elio fait en arrière-plan. La première file passe toujours avant les autres."
+        queue: "File"
+        queue_running: "En cours"
+        queue_waiting: "En attente"
+        queue_since: "depuis "
         intro_html: Collectes et vérifications lancées automatiquement, sur tout le parc ou sur certains groupes. Ce qu'elles détectent apparaît dans %{activity} et peut être notifié ; chaque passage est suivi dans %{tasks} (sauf les vérifications discrètes toutes les 15 minutes).
   automations_controller:
     saved_all: Automatisations enregistrées.
@@ -151,8 +225,23 @@ fr:
   jobs_dashboard_controller:
     forbidden: Votre rôle (%{role_label}) ne permet pas d'ouvrir le suivi technique des jobs.
   flash:
-    already_running: 'Déjà en cours : voici la tâche en cours.'
+    already_running: 'Déjà en cours : voici l''exécution en cours.'
+  task_reruns_controller:
+    started: "« %{label} » lancée."
+    not_rerunnable: Cette exécution ne peut pas être relancée.
+    servers_busy: Tous les serveurs de cette exécution sont déjà traités par une autre exécution.
+  task_cancellations_controller:
+    cancelled: Les serveurs en attente sont annulés ; ceux en cours de lecture vont jusqu'au bout.
+    not_cancellable: Cette exécution n'a plus de serveur en attente.
   tasks_helper:
+    fleet_run_confirm:
+      inventory:
+        one: Inventorier le serveur du parc ?
+        other: Inventorier les %{count} serveurs du parc ?
+      keys_scan:
+        one: Scanner les clés du serveur du parc ?
+        other: Scanner les clés des %{count} serveurs du parc ?
+      estimate: Durée estimée d'après les exécutions passées, environ %{duration}.
     statuses:
       queued: À venir
       running: En cours
@@ -160,4 +249,19 @@ fr:
       partial: Terminée avec erreurs
       failed: En échec
   background_task:
+    rerun_label: "%{label} (relance)"
+    rerun_failed_label: "%{label} (échecs relancés, %{servers})"
     orphaned: 'Interrompue : le job n''existe plus'
+  job_queues:
+    notifications:
+      label: "Notifications"
+      description: "Emails, webhooks et messages vers les canaux."
+    default:
+      label: "Courant"
+      description: "Travaux courts : accès expirés, contrôles de santé, premier inventaire d'un serveur."
+    inventory:
+      label: "Serveurs"
+      description: "Inventaires et scans de clés."
+    feeds:
+      label: "Téléchargements"
+      description: "Flux de vulnérabilités, notes des CVE, registres Docker, synchronisation des extensions."

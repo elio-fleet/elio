@@ -17,8 +17,8 @@
 <%= search_results_frame do %>
 <% if @rows.any? %>
   <div class="card overflow-x-auto">
-    <table id="scheduled-tasks" class="table-dense">
-      <thead><tr><th class="pl-4"><%= t(".state") %></th><th><%= t(".server") %></th><th class="col-secondary">Type</th><th><%= t("words.when") %></th><th><%= t(".task") %></th><th class="pr-4"><%= t("words.user") %></th></tr></thead>
+    <table id="scheduled-tasks" data-controller="table-cards" class="table-dense table-cards">
+      <thead><tr><th class="pl-4"><%= t(".state") %></th><th><%= t(".server") %></th><th class="col-secondary"><%= t("words.type") %></th><th><%= t("words.when") %></th><th><%= t(".task") %></th><th class="pr-4"><%= t("words.user") %></th></tr></thead>
       <tbody>
         <% @rows.each do |row| %>
           <tr class="scheduled-task" data-kind="<%= row.kind %>">

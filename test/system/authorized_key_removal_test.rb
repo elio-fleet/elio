@@ -6,6 +6,8 @@ class AuthorizedKeyRemovalSystemTest < ApplicationSystemTestCase
 
   setup do
     sign_in users(:one)
+    # The removals run on the stubbed services below, without a connection.
+    stub_method_until_teardown(Keys::WriteSession, :open, ->(*, ssh: nil, **, &block) { block.call(ssh) })
   end
 
   # Simulates the server's authorized_keys file in memory.
@@ -24,6 +26,7 @@ class AuthorizedKeyRemovalSystemTest < ApplicationSystemTestCase
     stub_method(Keys::AuthorizedKeysReader, :call_all, keys_read(reader)) do
       stub_method(Keys::AuthorizedKeyRemoval, :call, remover) do
         visit server_path(servers(:web), tab: "keys")
+        wait_for_ssh_check
 
         within("#server-authorized-keys") do
           assert_selector "li.authorized-key", count: 2

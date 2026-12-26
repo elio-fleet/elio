@@ -2,11 +2,25 @@
 
 <turbo-frame id="<%= dom_id(@task) %>" target="_top">
   <% if @task.unfinished? %><div data-controller="auto-refresh" hidden></div><% end %>
+  <span data-live-run="<%= @task.id %>" hidden></span>
 
-  <%= page_header @task.label, crumbs: [ [ t("nav.journal"), activities_path ], [ t("nav.tasks"), tasks_path ], @task.label ], badges: task_status_badge(@task.status, id: "task-status") %>
+  <%= page_header @task.label, crumbs: [ [ t("nav.journal"), activities_path ], [ t("nav.tasks"), tasks_path ], @task.label ], badges: task_status_badge(@task.status, id: "task-status") do %>
+    <% if can?(@task.rerun_permission) %>
+      <% if @task.failures_rerunnable? %>
+        <% failed = @items.count { |item| item.server_id && %w[failed partial].include?(item.status) } %>
+        <%= button_to task_rerun_path(@task), params: { only_failed: 1 }, class: "btn btn-primary task-rerun-failed", form: { data: { turbo_confirm: t(".rerun_failed_confirm", count: failed) } } do %><%= icon :arrow_path %> <%= t(".rerun_failed") %><% end %>
+      <% end %>
+      <% if @task.rerunnable? %>
+        <%= button_to task_rerun_path(@task), class: "btn btn-secondary task-rerun", form: { data: { turbo_confirm: t(".rerun_confirm") } } do %><%= icon :arrow_path %> <%= t(".rerun") %><% end %>
+      <% end %>
+      <% if @task.cancellable? %>
+        <%= button_to task_cancellation_path(@task), class: "btn btn-secondary task-cancel", form: { data: { turbo_confirm: t(".cancel_confirm") } } do %><%= icon :x_mark %> <%= t(".cancel") %><% end %>
+      <% end %>
+    <% end %>
+  <% end %>
 
   <dl class="task-facts card grid px-4 py-3 grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
-    <div><dt class="text-xs text-ink-3">Type</dt><dd><%= @task.kind_label %><% if @task.automation && can?(:administer) %> · <%= link_to t(".manage"), settings_automations_path, class: "text-accent" %><% end %></dd></div>
+    <div><dt class="text-xs text-ink-3"><%= t(".kind") %></dt><dd><%= @task.kind_label %><% if @task.automation && can?(:administer) %> · <%= link_to t(".manage"), settings_automations_path, class: "text-accent" %><% end %></dd></div>
     <div><dt class="text-xs text-ink-3"><%= t(".started") %></dt><dd><%= @task.author_name %></dd></div>
     <div><dt class="text-xs text-ink-3"><%= t(".started_2") %></dt><dd><%= relative_time_tag(@task.created_at) %></dd></div>
     <div><dt class="text-xs text-ink-3"><%= t(".duration") %></dt><dd class="tabular-nums"><%= @task.started_at ? task_duration(@task.duration) : t(".not_started_yet") %></dd></div>
@@ -15,23 +29,31 @@
   <% if @task.result.present? %>
     <p id="task-result" class="mt-4 rounded-lg bg-subtle px-4 py-2.5 text-sm text-ink-2"><%= @task.result %></p>
   <% end %>
+  <% if can?(:administer) && @task.status.in?(BackgroundTask::FILTERS["failed"]) %>
+    <p class="mt-2 text-xs text-ink-3"><%= t(".technical") %> <%= link_to t("command_palette.jobs"), "/jobs", data: { turbo: false }, class: "task-jobs-link text-accent hover:underline" %></p>
+  <% end %>
 
   <%= render "tasks/workers_warning", workers_running: @workers_running %>
 
   <section class="card mt-4 overflow-x-auto">
     <div class="card-header">
       <h2 class="text-sm font-semibold"><%= t(".servers") %></h2>
-      <%= render "tasks/progress", task: @task %>
+      <div class="flex flex-wrap items-center gap-3">
+        <% if @slow_ids.any? || @sort %>
+          <%= link_to (@sort ? t(".sort_by_name") : t(".sort_by_duration")), task_path(@task, sort: (@sort ? nil : "duration")), class: "task-sort text-xs font-medium text-accent hover:underline" %>
+        <% end %>
+        <%= render "tasks/progress", task: @task %>
+      </div>
     </div>
     <% if @items.any? %>
-      <table id="task-items" class="table-dense w-full">
+      <table id="task-items" data-controller="table-cards" class="table-dense table-cards w-full">
         <thead><tr><th><%= t(".server") %></th><th><%= t("words.status") %></th><th><%= t(".details") %></th><th><%= t(".duration") %></th></tr></thead>
         <tbody>
           <% @items.each do |item| %>
             <tr id="<%= dom_id(item) %>" class="task-item">
               <td class="whitespace-nowrap">
                 <% if item.server %>
-                  <%= link_to item.server_name, server_path(item.server, tab: (@task.kind == "keys_scan" ? "keys" : nil)), class: "font-medium text-ink hover:text-accent" %>
+                  <%= link_to item.server_name, server_path(item.server, tab: (%w[keys_scan key_rotation_check].include?(@task.kind) ? "keys" : nil)), class: "font-medium text-ink hover:text-accent" %>
                 <% else %>
                   <span class="font-medium text-ink-2"><%= item.server_name %></span> <span class="text-xs text-ink-3"><%= t(".deleted") %></span>
                 <% end %>
@@ -43,15 +65,18 @@
                     <% item.details.each do |category, detail| %>
                       <li class="task-category" data-category="<%= category %>" title="<%= detail["message"] %>">
                         <%= Inventory::Collector.label_for(category) %> :
-                        <%= { "ok" => "✓", "partial" => "partiel", "unsupported" => t(".not_available"), "error" => t(".failed") }.fetch(detail["status"], detail["status"]) %>
+                        <%= { "ok" => "✓", "partial" => t(".partial"), "unsupported" => t(".not_available"), "error" => t(".failed") }.fetch(detail["status"], detail["status"]) %>
                       </li>
                     <% end %>
                   </ul>
                 <% end %>
-                <% if item.message.present? %><p class="task-item-message mt-1 <%= item.status == "failed" ? "text-crit-ink" : "text-warn-ink" %>"><%= item.message %></p><% end %>
+                <% if item.message.present? %><p class="task-item-message mt-1 <%= { "failed" => "text-crit-ink", "partial" => "text-warn-ink" }.fetch(item.status, "text-ink-3") %>"><%= item.message %></p><% end %>
                 <% if item.status == "running" && item.started_at %><p class="text-ink-3"><%= relative_time_tag(item.started_at, prefix: t(".started_prefix")) %></p><% end %>
               </td>
-              <td class="whitespace-nowrap text-ink-2 tabular-nums"><%= task_duration(item.duration) %></td>
+              <td class="whitespace-nowrap text-ink-2 tabular-nums">
+                <%= task_duration(item.duration) %>
+                <% if @slow_ids.include?(item.id) %><%= status_badge(:warn, t(".slow"), icon: :clock, class: "task-slow ml-1", title: t(".slow_title")) %><% end %>
+              </td>
             </tr>
           <% end %>
         </tbody>

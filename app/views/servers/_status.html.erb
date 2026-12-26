@@ -19,5 +19,5 @@
     end
   end
 %>
-<%= status_badge tone, label, id: dom_id(server, :status), title: title,
+<%= status_badge tone, label, id: dom_id(server, local_assigns[:health] ? :status : :port_status), title: title,
       class: "server-status", data: { server_ping_target: "badge", state: (health ? server.health_state : server.reachable.to_s) } %>

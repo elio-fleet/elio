@@ -1,14 +1,18 @@
 # What a server exposes, from its last inventory: the listening ports (ports
 # category) merged with the ports published by Docker containers (services
 # category, they may not show in ss), the firewall state, the ports expected
-# by its groups, and the ufw rules to copy. Elio never applies them.
+# by its groups and by itself, and the ufw rules to copy. Elio never applies them.
 class Inventory::PortAnalysis
   # firewall: allowed (rule found), blocked (default deny, no rule), open (no
-  # filtering firewall), docker (published by Docker, which bypasses ufw) or
-  # unknown (firewall not readable).
+  # filtering firewall), docker (published by Docker, which bypasses the
+  # firewall), docker_user (published by Docker, with rules in its
+  # DOCKER-USER chain that may filter it) or unknown (firewall not readable).
   Port = Data.define(:port, :proto, :addresses, :scope, :process, :unit, :container, :firewall, :unexpected) do
     def key = "#{port}/#{proto}"
     def public? = scope == "public"
+
+    # Listens in IPv6 and not in IPv4 ("*" and "0.0.0.0" are not IPv6 addresses).
+    def ipv6_only? = addresses.any? && addresses.all? { |address| address.include?(":") && !address.include?(".") }
   end
 
   RULE = %r{\A(\d+(?:[:,]\d+)*)(?:/(tcp|udp))?\z}
@@ -25,9 +29,13 @@ class Inventory::PortAnalysis
 
   def snapshot = @snapshot
 
+  # The lists of its groups plus its own (Server#expected_ports).
   def expected_ports
-    @expected_ports ||= server.server_groups.filter_map(&:expected_port_list)
+    @expected_ports ||= [ *server.server_groups.filter_map(&:expected_port_list), server.expected_port_list ].compact
   end
+
+  # "22/tcp, 443/tcp · 8081/tcp": these lists as they are checked, for the summary.
+  def expected_ports_text = expected_ports.map(&:to_s).compact_blank.join(" · ")
 
   def ports
     @ports ||= begin
@@ -44,35 +52,63 @@ class Inventory::PortAnalysis
 
   def firewall_active? = firewall["active"] == true
 
+  # Rules of Docker's DOCKER-USER chain (empty: Docker's published ports are
+  # filtered by nothing), nil without Docker or with an older inventory.
+  def docker_user_rules = firewall["docker_user"]
+
+  # The firewall filters IPv4 only: IPv6 reaches every listening port.
+  def ipv6_open? = firewall_active? && firewall["ipv6_open"] == true
+
+  # The allow rules by family: { nil (both) => [...], "ipv4" => [...], "ipv6" => [...] }.
+  def rules_by_family
+    Array(firewall["allowed"]).group_by { |rule| rule["family"] }.sort_by { |family, _rules| [ nil, "ipv4", "ipv6" ].index(family) || 3 }.to_h
+  end
+
   def firewall_label
     case firewall["tool"]
-    when "ufw", "nftables", "iptables"
-      tool = { "ufw" => "ufw", "nftables" => "nftables", "iptables" => "iptables" }.fetch(firewall["tool"])
+    when "ufw", "firewalld", "nftables", "iptables"
+      tool = firewall["tool"]
       firewall_active? ? I18n.t(firewall["default_incoming"] == "deny" ? "inventory.port_analysis.active_deny" : "inventory.port_analysis.active_allow", tool: tool) : I18n.t("inventory.port_analysis.inactive", tool: tool)
     when "none" then I18n.t("inventory.port_analysis.no_firewall")
     else I18n.t("inventory.port_analysis.unknown_firewall")
     end
   end
 
-  # Commands to copy, SSH first so the session is not cut. With "block all
-  # the incoming IPv6" (AppSetting#ufw_block_ipv6), the ports are allowed from
-  # IPv4 only: the default policy then denies every IPv6 connection (an SSH
-  # source in IPv6 stays allowed). Never IPV6=no in /etc/default/ufw: ufw
+  # Without expected ports for the groups of the server, only these public
+  # ports get an allow rule; the others stay commented: never a database or
+  # an exporter opened to the whole Internet by default.
+  DEFAULT_ALLOWED = [ [ 80, "tcp" ], [ 443, "tcp" ] ].freeze
+
+  # The most ports ufw takes in one rule.
+  MAX_PORTS_PER_RULE = 15
+
+  # Commands to copy, SSH first so the session is not cut. When the incoming
+  # IPv6 is blocked (Server#ufw_ipv6_policy), the ports are allowed from IPv4
+  # only: the default policy then denies every IPv6 connection, except to the
+  # ports kept open in it (an SSH source in IPv6 stays allowed). The ports of
+  # one service make one rule. Never IPV6=no in /etc/default/ufw: ufw
   # would stop managing IPv6 and leave it open.
-  def suggested_ufw_rules(block_ipv6: AppSetting.current.ufw_block_ipv6)
-    @block_ipv6 = block_ipv6
+  def suggested_ufw_rules(ipv6: server.ufw_ipv6_policy)
+    @ipv6 = ipv6
     ssh_port = server.port
     lines = [ I18n.t("inventory.port_analysis.header", server_name: server.name),
-              *(I18n.t("inventory.port_analysis.ipv6_blocked") if block_ipv6),
+              *(I18n.t("inventory.port_analysis.ipv6_blocked") if ipv6.blocked),
+              *(I18n.t("inventory.port_analysis.no_expected_ports") if expected_ports.empty?),
               "sudo ufw default deny incoming", "sudo ufw default allow outgoing", *ssh_rules(ssh_port) ]
-    public_ports.reject { |entry| entry.port == ssh_port && entry.proto == "tcp" }.each do |entry|
+    allowed = filterable_ports.reject(&:container).select { |entry| expected?(entry) && !(entry.ipv6_only? && ipv4_only?(entry.port, entry.proto)) }.group_by { |entry| [ comment_for(entry), entry.proto, ipv4_only?(entry.port, entry.proto) ] }
+    filterable_ports.each do |entry|
       label = comment_for(entry)
       lines << if entry.container
-        I18n.t("inventory.port_analysis.docker", key: entry.key, container: container_label(entry.container))
+        [ I18n.t("inventory.port_analysis.docker", key: entry.key, container: container_label(entry.container)), *docker_drop_rule(entry) ].join("\n")
       elsif entry.unexpected
         I18n.t("inventory.port_analysis.unexpected", key: entry.key, label: label)
+      elsif expected?(entry) && entry.ipv6_only? && ipv4_only?(entry.port, entry.proto)
+        I18n.t("inventory.port_analysis.ipv6_only", key: entry.key, label: label)
+      elsif expected?(entry)
+        together = allowed.delete([ label, entry.proto, ipv4_only?(entry.port, entry.proto) ]) or next
+        together.each_slice(MAX_PORTS_PER_RULE).map { |entries| allow_rule(entries.map(&:port), entry.proto, label) }
       else
-        allow_rule(entry.port, entry.proto, label)
+        [ I18n.t("inventory.port_analysis.not_expected", key: entry.key, label: label), "# #{allow_rule(entry.port, entry.proto, label)}" ].join("\n")
       end
     end
     ports.select { |entry| entry.scope == "private" }.each do |entry|
@@ -82,21 +118,77 @@ class Inventory::PortAnalysis
     lines.join("\n")
   end
 
+  # What the suggested rules would change for the public ports, SSH aside:
+  # { open: still reachable, closed: no longer, docker: published by Docker, not filtered by ufw }.
+  def suggestion_effect
+    docker, others = filterable_ports.partition(&:container)
+    open, closed = others.partition { |entry| expected?(entry) }
+    { open: open, closed: closed, docker: docker }
+  end
+
+  # The address the server sees Elio come from (network inventory), nil when not known yet.
+  def elio_address = server.inventory("network")&.data&.dig("elio_address")
+
+  # The SSH sources chosen for this server leave Elio out: applied as they are, they would cut its access.
+  def elio_locked_out?
+    sources = server.ssh_sources
+    elio_address.present? && sources.any? && sources.none? { |source| source.covers?(elio_address) }
+  end
+
   private
+
+  def filterable_ports = public_ports.reject { |entry| entry.port == server.port && entry.proto == "tcp" }
+
+  # Without expected ports, only DEFAULT_ALLOWED.
+  def expected?(entry) = expected_ports.empty? ? DEFAULT_ALLOWED.include?([ entry.port, entry.proto ]) : !entry.unexpected
+
+  # A port published by Docker that is not expected: how to close it in the
+  # DOCKER-USER chain, for what comes in by the interface of the default
+  # route. Matched on the port asked for (ctorigdstport): in this chain the
+  # destination is already the container's.
+  def docker_drop_rule(entry)
+    return if expected?(entry)
+
+    routes = Array(server.inventory("network")&.data&.dig("routes"))
+    interface = routes.find { |route| route["destination"] == "default" && route["family"] == "ipv4" }&.dig("interface")
+    return unless interface.to_s.match?(/\A[\w.@-]+\z/)
+
+    [ I18n.t("inventory.port_analysis.docker_drop", interface: interface),
+      "# sudo iptables -I DOCKER-USER -i #{interface} -p #{entry.proto} -m conntrack --ctorigdstport #{entry.port} --ctdir ORIGINAL -j DROP" ]
+  end
 
   def listening = collected? ? Array(@snapshot.data["listening"]) : []
 
-  # { [port, proto] => { name:, address: } } from the containers' published ports.
+  # { [port, proto] => { name:, address: } } from the containers' published
+  # ports: the "docker ps" text of the services inventory, completed by the
+  # docker inventory (ports with their exposure) when it has them.
   def published
     @published ||= begin
       services = server.inventory("services")
       containers = services&.collected? ? Array(services.data["containers"]) : []
-      containers.each_with_object({}) do |container, result|
+      result = containers.each_with_object({}) do |container, ports|
         next unless container["state"] == "running"
 
         container["ports"].to_s.scan(%r{(?:(\[?[\d.:a-f]*\]?):)?(\d+)->\d+/(tcp|udp)}).each do |address, port, proto|
-          result[[ port.to_i, proto ]] ||= { name: container["name"], address: address.to_s.delete("[]").presence || "0.0.0.0" }
+          ports[[ port.to_i, proto ]] ||= { name: container["name"], address: address.to_s.delete("[]").presence || "0.0.0.0" }
         end
+      end
+      docker_published.each { |key, container| result[key] ||= container }
+      result
+    end
+  end
+
+  # [{ "address", "port", "target" => "80/tcp", "exposure" }] of the running
+  # containers of the docker inventory; a port on the loopback is not published.
+  def docker_published
+    docker = server.inventory("docker")
+    containers = docker&.collected? ? Array(docker.data["containers"]) : []
+    containers.select { |container| container["state"] == "running" && container["ports"].is_a?(Array) }.each_with_object({}) do |container, result|
+      container["ports"].each do |port|
+        next unless port.is_a?(Hash) && port["port"].to_i.positive? && port["exposure"] != "loopback"
+
+        proto = port["target"].to_s[%r{/(tcp|udp)\z}, 1] || "tcp"
+        result[[ port["port"].to_i, proto ]] ||= { name: container["name"], address: port["address"].presence || "0.0.0.0" }
       end
     end
   end
@@ -116,7 +208,7 @@ class Inventory::PortAnalysis
   def firewall_state(port, proto, container)
     return "unknown" if firewall["active"].nil?
     return "open" unless firewall_active? && firewall["default_incoming"] == "deny"
-    return "docker" if container
+    return docker_user_rules.present? ? "docker_user" : "docker" if container
 
     rule_allows?(port, proto) ? "allowed" : "blocked"
   end
@@ -134,21 +226,34 @@ class Inventory::PortAnalysis
   end
 
   # SSH first: open to everyone, or only from the SSH sources of the server
-  # (with a reminder that Elio's own address must be among them).
+  # (Elio's own address is added when they leave it out, or a reminder when
+  # it is not known).
   def ssh_rules(ssh_port)
     sources = server.ssh_sources
     return [ allow_rule(ssh_port, "tcp", "ssh (Elio)") ] if sources.empty?
 
     [ I18n.t("inventory.port_analysis.ssh_sources", names: sources.map(&:name).join(", ")),
-      I18n.t("inventory.port_analysis.ssh_sources_elio"),
+      *elio_rule(ssh_port),
       *sources.map { |source| "sudo ufw allow from #{source.cidr} to any port #{ssh_port} proto tcp comment 'ssh (#{source.comment_name})'" } ]
   end
 
-  def allow_rule(port, proto, comment)
-    return "sudo ufw allow #{port}/#{proto} comment '#{comment}'" unless @block_ipv6
+  def elio_rule(ssh_port)
+    return I18n.t("inventory.port_analysis.ssh_sources_elio") if elio_address.nil?
+    return unless elio_locked_out?
 
-    "sudo ufw allow from 0.0.0.0/0 to any port #{port} proto #{proto} comment '#{comment}'"
+    [ I18n.t("inventory.port_analysis.elio_added", address: elio_address), "sudo ufw allow from #{elio_address} to any port #{ssh_port} proto tcp comment 'ssh (Elio)'" ]
   end
+
+  # One rule for the ports (several of one service: "80,443/tcp").
+  def allow_rule(ports, proto, comment)
+    ports = Array(ports)
+    list = ports.join(",")
+    return "sudo ufw allow #{list}/#{proto} comment '#{comment}'" unless ipv4_only?(ports.first, proto)
+
+    "sudo ufw allow from 0.0.0.0/0 to any port #{list} proto #{proto} comment '#{comment}'"
+  end
+
+  def ipv4_only?(port, proto) = @ipv6.blocked && @ipv6.ports.none? { |list| list.include?(port, proto) }
 
   # Process or unit name, limited to safe characters for a ufw comment.
   # "Coolify billing-db" for a container of a Coolify resource (its own name

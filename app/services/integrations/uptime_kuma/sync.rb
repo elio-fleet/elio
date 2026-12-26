@@ -12,9 +12,7 @@ class Integrations::UptimeKuma::Sync
     # State before this synchronization (the records themselves are updated below).
     previous = records.transform_values { |record| { status: record.status, cert_days_remaining: record.cert_days_remaining } }
     servers = Server.includes(:inventory_snapshots, :server_groups).order(:name).to_a
-    matcher = Integrations::UptimeKuma::Matcher.new(servers, manual_links: @integration.manual_links,
-                                                    by_ip: @integration.value(:match_by_ip), by_host: @integration.value(:match_by_host),
-                                                    resolve_dns: @integration.value(:resolve_dns), by_name: @integration.value(:match_by_name))
+    matcher = Integrations::UptimeKuma.matcher(@integration, servers, manual_links: @integration.manual_links)
     now = Time.current
 
     UptimeKumaMonitor.transaction do
@@ -26,13 +24,15 @@ class Integrations::UptimeKuma::Sync
         record.update!(name: monitor.name, monitor_type: monitor.monitor_type, url: monitor.url, hostname: monitor.hostname, port: monitor.port,
                        tags: monitor.tags, status: monitor.status, response_time_ms: monitor.response_time_ms, uptime: monitor.uptime,
                        average_response_ms: monitor.average_response_ms, cert_days_remaining: monitor.cert_days_remaining, cert_valid: monitor.cert_valid,
-                       server: match&.server, matched_by: match&.matched_by, matched_address: match&.address,
+                       server: match&.server, matched_by: match&.matched_by, matched_address: match&.address, unmatched_reason: match ? {} : matcher.explain(monitor),
                        status_changed_at: status_changed ? now : record.status_changed_at)
       end
     end
 
+    UptimeKumaSample.record!(now)
+    log_down(previous)
     log_alerts(previous, servers) if @integration.last_synced_at
-    servers.each(&:refresh_health!)
+    Server.refresh_extension_health!(servers)
 
     attached = UptimeKumaMonitor.attached.count
     without = servers.count { |server| UptimeKumaMonitor.where(server: server).none? }
@@ -41,19 +41,41 @@ class Integrations::UptimeKuma::Sync
 
   private
 
+  # The probes down for long enough, then those back: each one once, only if
+  # it was reported down (state "down": the ids reported). Those already down
+  # on the first synchronization are known, not news.
+  def log_down(previous)
+    monitors = UptimeKumaMonitor.includes(:server).order(:name).to_a
+    first = @integration.last_synced_at.nil?
+    known = @integration.state["down"] || (first ? monitors.select(&:down?).map(&:monitor_id) : previous.select { |_, before| before[:status] == 0 }.keys)
+    back, still = monitors.select { |monitor| known.include?(monitor.monitor_id) }.partition { |monitor| monitor.state == "up" }
+    down = monitors.select { |monitor| Integrations::UptimeKuma.down?(@integration, monitor) } - still
+
+    if @integration.value(:alert_down) && !first
+      record_by_server(:monitor_down, down) { |server| { unreachable: true } if server&.reachable == false }
+      record_by_server(:monitor_up, back)
+    end
+    @integration.update_columns(state: @integration.state.merge("down" => (still + down).map(&:monitor_id)))
+  end
+
+  # One event for all the probes of a server; those set aside stay apart, so
+  # that they are not notified with the others (MutedProblem.cover?).
+  def record_by_server(kind, monitors)
+    monitors.group_by(&:server).each do |server, group|
+      muted, others = group.partition { |monitor| MutedProblem.cover?(Activity.new(kind: kind, server: server, data: { "monitor" => monitor.name })) }
+      [ *muted.map { |monitor| [ monitor ] }, others ].reject(&:empty?).each do |together|
+        names = together.map(&:name)
+        about = names.one? ? { monitor: names.first } : { monitors: names }
+        Activity.record!(kind, server: server, user: nil, **about, **((yield(server) if block_given?) || {}))
+      end
+    end
+  end
+
   # Changes since the previous synchronization (never on the first one).
   def log_alerts(previous, servers)
     UptimeKumaMonitor.includes(:server).find_each do |monitor|
       before = previous[monitor.monitor_id]
       next unless before
-
-      if @integration.value(:alert_down)
-        if monitor.down? && before[:status] != 0
-          Activity.record!(:monitor_down, server: monitor.server, user: nil, monitor: monitor.name)
-        elsif before[:status] == 0 && monitor.state == "up"
-          Activity.record!(:monitor_up, server: monitor.server, user: nil, monitor: monitor.name)
-        end
-      end
 
       threshold = @integration.value(:cert_days).to_i
       if @integration.value(:alert_cert) && monitor.cert_days_remaining && monitor.cert_days_remaining <= threshold &&

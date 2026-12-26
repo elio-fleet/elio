@@ -67,11 +67,12 @@ class UiHelperTest < ActionView::TestCase
   test "sidebar_link marks the active page" do
     render html: sidebar_link("Serveurs", "/servers", icon: :server_stack, active: true, count: 12) +
                  sidebar_link("Clés SSH", "/ssh-keys", icon: :key, active: false) +
-                 sidebar_link("Vulnérabilités", "/vulnerabilities", icon: :shield_exclamation, active: false, count: SidebarCounts::Count.new(19, :crit))
+                 sidebar_link("Vulnérabilités", "/vulnerabilities", icon: :shield_exclamation, active: false, count: SidebarCounts::Count.new(19, :crit, "19 CVE"))
 
     assert_select "a[href='/servers'][aria-current=page].bg-accent-soft", text: /Serveurs\s*12/
     assert_select "a[href='/servers'] .sidebar-count.text-ink-3", "12"
     assert_select "a[href='/ssh-keys']:not([aria-current])", text: "Clés SSH"
+    assert_select "a[href='/vulnerabilities'][title='19 CVE']"
     assert_select "a[href='/vulnerabilities'] .sidebar-count.text-crit-ink[data-tone=crit]", "19"
   end
 
@@ -88,6 +89,20 @@ class UiHelperTest < ActionView::TestCase
       assert_select "rect.chart-point", 2
       assert_select "rect.chart-point title", "00:00 — 40\u00A0%"
     end
+  end
+
+  test "history_chart over 7 days: axis labels and tooltips with the day" do
+    now = Time.zone.parse("2026-10-31 12:00")
+    points = [ [ now - 3.days, 10.0 ], [ now, 20.0 ] ]
+
+    render html: history_chart(points, label: "Charge", from: now - 7.days, to: now, period: "7d")
+
+    assert_select "svg[aria-label='Charge sur 7 jours']"
+    assert_select "div", text: /il y a 7 jours\s*3,5 jours\s*maintenant/
+    assert_select "rect.chart-point title", text: /\A28 oct\. 12:00 — 10\u00A0%\z/
+
+    I18n.with_locale(:en) { render html: history_chart(points, label: "Load", from: now - 7.days, to: now, period: "7d") }
+    assert_select "rect.chart-point title", text: /\AOct 28 12:00 — 10%\z/
   end
 
   test "history_chart without any point" do

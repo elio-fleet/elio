@@ -1,6 +1,7 @@
 <%# Firewall tab of a server (FirewallOverview): its own firewall, the OVHcloud
     network firewall of its OVH IPs, the public ports against both, and the
-    rules to copy with the prompt for an AI. Elio never changes a firewall. %>
+    rules to copy with the prompt for an AI. Its own rules are shown by family
+    (IPv4 / IPv6) with Docker's DOCKER-USER chain. Elio never changes a firewall. %>
 <% overview = FirewallOverview.new(server) %>
 <% analysis = overview.analysis %>
 <% snapshot = analysis.snapshot %>
@@ -35,7 +36,8 @@
               <% analysis.public_ports.sort_by { |port| [ port.unexpected ? 0 : 1, port.port ] }.each do |port| %>
                 <tr class="firewall-port" data-port="<%= port.key %>">
                   <td class="pl-4 font-mono font-medium"><%= port.port %><span class="text-ink-3">/<%= port.proto %></span>
-                    <% if port.unexpected %><%= status_badge :warn, t("words.unexpected"), class: "port-unexpected ml-1" %><% end %></td>
+                    <%= render "servers/unexpected_port", server: server, port: port %>
+                  <% if port.ipv6_only? %><%= status_badge :neutral, t("servers.ports_card.ipv6_only"), class: "port-ipv6-only font-sans", title: t("servers.ports_card.ipv6_only_hint") %><% end %></td>
                   <td class="text-xs text-ink-2"><%= coolify_port_owner(port, server) || (port.container ? t("words.container_name", name: port.container) : port.unit&.delete_suffix(".service") || port.process || "—") %></td>
                   <td class="text-xs"><%= render "servers/port_firewall", port: port %></td>
                   <% ovh_firewalls.each do |firewall| %>
@@ -57,7 +59,10 @@
       <% if ipv6_bypassing.any? %>
         <p class="ipv6-warning flex gap-2 border-t border-line bg-warn-soft px-4 py-2 text-xs text-warn-ink">
           <%= icon :exclamation_triangle, class: "h-4 w-4 shrink-0" %>
-          <%= t(".ipv6_warning", ports: ipv6_bypassing.map(&:key).join(", "), addresses: overview.public_ipv6.join(", ")) %>
+          <span><%= t(".ipv6_warning", ports: ipv6_bypassing.map(&:key).join(", "), addresses: overview.public_ipv6.join(", ")) %>
+            <% if (tcp = ipv6_bypassing.find { |port| port.proto == "tcp" }) %>
+              <span class="ipv6-test mt-1 block"><%= t(".ipv6_test") %> <code class="font-mono">nc -6 -zv <%= overview.public_ipv6.first %> <%= tcp.port %></code></span>
+            <% end %></span>
         </p>
       <% end %>
       <% if analysis.public_ports.any? { |port| port.firewall == "docker" } %>
@@ -83,7 +88,7 @@
       <h2 class="flex items-center gap-2 font-semibold"><%= icon :shield_check, class: "h-4 w-4 text-ink-3" %> <%= t(".server_firewall") %></h2>
       <div class="flex items-center gap-2 text-xs text-ink-3">
         <%= inventory_status_badge(snapshot) %>
-        <% if snapshot&.collected_at %><%= t("servers.ports_card.read_html", collected_at: relative_time_tag(snapshot.collected_at)) %><% end %>
+        <% if snapshot&.collected_at %><%= t("servers.ports_card.read_html", collected_at: data_age(snapshot.collected_at)) %><% end %>
       </div>
     </div>
     <% if analysis.collected? %>
@@ -94,17 +99,42 @@
       <% if firewall["active"].nil? %>
         <p class="border-t border-line px-4 py-2.5 text-xs text-ink-3"><%= t(".needs_root") %></p>
       <% elsif Array(firewall["allowed"]).any? %>
-        <ul class="local-firewall-rules divide-y divide-line border-t border-line">
-          <% firewall["allowed"].each do |rule| %>
-            <li class="local-firewall-rule flex flex-wrap items-center gap-2 px-4 py-2 text-xs">
-              <%= status_badge :good, t(".allow"), class: "shrink-0" %>
-              <span class="font-mono text-ink"><%= rule["rule"] %></span>
-              <span class="text-ink-3"><%= rule["from"] ? t(".from", source: rule["from"]) : t(".from_anywhere") %></span>
-            </li>
+        <% families = analysis.rules_by_family %>
+        <% families.each do |family, rules| %>
+          <% if families.keys != [ nil ] %>
+            <h3 class="local-firewall-family border-t border-line bg-subtle px-4 py-1.5 text-xs font-semibold text-ink-2" data-family="<%= family || "both" %>"><%= t(".family.#{family || "both"}") %></h3>
           <% end %>
-        </ul>
+          <ul class="local-firewall-rules divide-y divide-line border-t border-line" data-family="<%= family || "both" %>">
+            <% rules.each do |rule| %>
+              <li class="local-firewall-rule flex flex-wrap items-center gap-2 px-4 py-2 text-xs">
+                <%= status_badge :good, t(".allow"), class: "shrink-0" %>
+                <span class="font-mono text-ink"><%= rule["rule"] %></span>
+                <span class="text-ink-3"><%= rule["from"] ? t(".from", source: rule["from"]) : t(".from_anywhere") %></span>
+              </li>
+            <% end %>
+          </ul>
+        <% end %>
       <% elsif analysis.firewall_active? %>
         <p class="border-t border-line px-4 py-2.5 text-xs text-ink-3"><%= t(".no_allow_rule") %></p>
+      <% end %>
+      <% if analysis.ipv6_open? && (open_ipv6 = overview.ipv6_ports).any? %>
+        <p class="ipv6-open flex gap-2 border-t border-line bg-warn-soft px-4 py-2 text-xs text-warn-ink">
+          <%= icon :exclamation_triangle, class: "h-4 w-4 shrink-0" %>
+          <%= t(".ipv6_open", tool: firewall["tool"], ports: open_ipv6.map(&:key).join(", "), addresses: overview.public_ipv6.join(", ")) %>
+        </p>
+      <% end %>
+      <% unless (docker_rules = analysis.docker_user_rules).nil? %>
+        <div class="docker-user border-t border-line px-4 py-2.5 text-xs">
+          <p class="font-semibold text-ink-2"><%= t(".docker_user") %></p>
+          <% if docker_rules.any? %>
+            <p class="mt-0.5 text-ink-3"><%= t(".docker_user_rules") %></p>
+            <ul class="mt-1.5 space-y-0.5 font-mono text-[11px] text-ink-2">
+              <% docker_rules.each do |rule| %><li class="docker-user-rule"><%= rule %></li><% end %>
+            </ul>
+          <% else %>
+            <p class="mt-0.5 text-ink-3"><%= t(".docker_user_empty") %></p>
+          <% end %>
+        </div>
       <% end %>
     <% elsif snapshot&.failed? %>
       <p class="inventory-error px-4 py-4 text-sm text-crit-ink"><%= snapshot.message %></p>
@@ -131,6 +161,7 @@
             <span class="font-mono font-medium text-ink"><%= firewall.ip %></span>
             <span class="text-ink-3"><%= firewall.block %></span>
             <%= firewall.enabled ? status_badge(:good, t("integrations.ovh.server_tab.text")) : status_badge(:warn, t("integrations.ovh.server_tab.off")) %>
+            <%= ovh_manager_link(overview.ovh_blocks.first) unless firewall.enabled %>
           </p>
           <% if firewall.rules.any? %>
             <ul class="mt-1.5 space-y-0.5 font-mono text-[11px] text-ink-2">
@@ -157,6 +188,19 @@
         <% rules = analysis.suggested_ufw_rules %>
         <textarea readonly rows="<%= rules.lines.size + 2 %>" data-clipboard-target="source" aria-label="<%= t("servers.ports_card.suggested_ufw_rules") %>"
                   class="block w-full resize-none rounded-lg border border-line bg-subtle px-3 py-2 font-mono text-xs text-ink-2"><%= rules %></textarea>
+        <% effect = analysis.suggestion_effect.select { |_, ports| ports.any? } %>
+        <% if effect.any? %>
+          <dl class="ufw-effect mt-2 space-y-0.5 text-xs text-ink-2">
+            <% { open: t(".effect_open"), closed: t(".effect_closed"), docker: t(".effect_docker") }.slice(*effect.keys).each do |kind, label| %>
+              <div data-effect="<%= kind %>"><dt class="inline font-medium"><%= label %></dt> <dd class="inline font-mono"><%= effect[kind].map(&:key).join(", ") %></dd></div>
+            <% end %>
+          </dl>
+        <% end %>
+        <% if analysis.elio_locked_out? %>
+          <p class="elio-locked-out mt-2 flex gap-2 rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn-ink">
+            <%= icon :exclamation_triangle, class: "h-4 w-4 shrink-0" %> <%= t(".elio_locked_out", address: analysis.elio_address) %>
+          </p>
+        <% end %>
         <% sources = server.ssh_sources %>
         <p class="ssh-sources-summary mt-2 text-xs text-ink-2">
           <% if sources.any? %>

@@ -13,11 +13,15 @@ class PublicKeysController < ApplicationController
       @kind = "outside"
       @pager = paginate(@insights.outside_keys, per_page: PER_PAGE)
       @outside_keys = @pager.records
+      @first_seen = KeyInsights.first_seen(@outside_keys.map(&:fingerprint))
+      @tolerated_keys = @insights.tolerated_keys
       @public_key_count = PublicKey.count
       return render :outside
     end
 
     @kind = params[:kind].presence_in(PublicKey::KINDS)
+    @last_scan = BackgroundTask.keys_scans.recent.first
+    @last_read_at = AccountSnapshot.maximum(:read_at) unless @last_scan
     public_keys = PublicKey.order(:name)
     public_keys = public_keys.of_kind(@kind) if @kind
     @pager = paginate(public_keys, per_page: PER_PAGE)
@@ -78,6 +82,6 @@ class PublicKeysController < ApplicationController
 
   # The owner ("my key") is chosen by an administrator; users claim their own keys on their account page.
   def public_key_params
-    params.expect(public_key: [ :name, :kind, :content, :description, *(:user_id if can?(:administer)) ])
+    params.expect(public_key: [ :name, :kind, :content, :description, :expires_on, *(:user_id if can?(:administer)) ])
   end
 end
