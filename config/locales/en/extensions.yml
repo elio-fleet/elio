@@ -782,6 +782,11 @@ en:
       maintenance: Maintenance
       unknown: Unknown
   server_prompt:
+    ssh:
+      intro: "Here is what Elio (an inventory tool) knows of the SSH access of my Linux server. Propose how to harden it."
+      task: "First give me the read-only commands whose output you need (sshd -T, the files of /etc/ssh/sshd_config.d, the OpenSSH version, how failed logins are limited) and wait for my answer. Then propose a file /etc/ssh/sshd_config.d/00-hardening.conf, with the reason for each line: sign-in by key only, root, accounts allowed, number of attempts, forwarding, algorithms. Point out the weak keys to replace and the accounts that should have none. Check the file with sshd -t before reloading, reload rather than restart, keep the current session open and test a new connection on port %{ssh_port} before closing it, and say how to go back. Never lock out the account Elio uses, nor the sources allowed to reach SSH. Do not weaken anything that is already stricter."
+      elio: "Elio connects as %{user}, with its own key and short commands: this account must keep its access"
+      account: "Account %{user}: %{keys}"
     task: What I need
     instructions: Additional instructions
     group_instructions: "For the group %{name}: %{text}"
@@ -789,6 +794,7 @@ en:
     none: "(none)"
     no_ports_inventory: "(no inventory of the ports yet)"
     sections:
+      ssh_access: "SSH access (keys known at the last read)"
       state: "Its state"
       fix_steps: "Updates that fix vulnerabilities, most serious first"
       pending_updates: "Every update available (last package inventory)"
@@ -885,6 +891,9 @@ en:
         one: "and %{count} other package"
         other: "and %{count} other packages"
   server_prompts:
+    ssh:
+      button: "Prompt to harden SSH"
+      title: "Prompt for an AI: hardening of SSH"
     dialog:
       copy_hint: Generated from the last inventory. No key, token or password is included.
       close: Close

@@ -782,6 +782,11 @@ fr:
       maintenance: Maintenance
       unknown: Inconnu
   server_prompt:
+    ssh:
+      intro: "Voici ce qu'Elio (un outil d'inventaire) sait de l'accès SSH de mon serveur Linux. Propose comment le durcir."
+      task: "Donne-moi d'abord les commandes en lecture seule dont tu as besoin du résultat (sshd -T, les fichiers de /etc/ssh/sshd_config.d, la version d'OpenSSH, la limite des connexions ratées) et attends ma réponse. Propose ensuite un fichier /etc/ssh/sshd_config.d/00-hardening.conf, avec la raison de chaque ligne : connexion par clé seulement, root, comptes autorisés, nombre d'essais, redirections, algorithmes. Signale les clés faibles à remplacer et les comptes qui ne devraient pas en avoir. Vérifie le fichier avec sshd -t avant de recharger, recharge plutôt que de redémarrer, garde la session en cours ouverte et teste une nouvelle connexion sur le port %{ssh_port} avant de la fermer, et dis comment revenir en arrière. Ne bloque jamais le compte qu'utilise Elio, ni les sources autorisées à joindre SSH. N'affaiblis rien de ce qui est déjà plus strict."
+      elio: "Elio se connecte avec le compte %{user}, sa propre clé et des commandes courtes : ce compte doit garder son accès"
+      account: "Compte %{user} : %{keys}"
     task: Ce que je demande
     instructions: Consignes supplémentaires
     group_instructions: "Pour le groupe %{name} : %{text}"
@@ -789,6 +794,7 @@ fr:
     none: "(rien)"
     no_ports_inventory: "(pas encore d'inventaire des ports)"
     sections:
+      ssh_access: "Accès SSH (clés connues à la dernière lecture)"
       state: "Son état"
       fix_steps: "Mises à jour qui corrigent des vulnérabilités, les plus graves d'abord"
       pending_updates: "Toutes les mises à jour disponibles (dernier inventaire des paquets)"
@@ -885,6 +891,9 @@ fr:
         one: "et %{count} autre paquet"
         other: "et %{count} autres paquets"
   server_prompts:
+    ssh:
+      button: "Prompt pour durcir SSH"
+      title: "Prompt pour une IA : durcissement de SSH"
     dialog:
       copy_hint: Généré depuis le dernier inventaire. Aucune clé, aucun jeton ni mot de passe n'y figure.
       close: Fermer

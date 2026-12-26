@@ -40,7 +40,7 @@ connection:
 
 inventory:
   os:
-    description: "System: distribution, kernel (and the newest one installed in /boot, to see a kernel waiting for a reboot), host name, virtualization, uptime, processors (model, physical cores and sockets from /proc/cpuinfo), memory, time zone, machine maker and model (DMI fields any account can read; the host's in a container), Proxmox VE host (/etc/pve and the pve-manager version)."
+    description: "System: distribution, kernel (and the newest one installed in /boot, to see a kernel waiting for a reboot), host name, virtualization, uptime (and the age of process 1, for a container that shows its host's uptime), processors (model, physical cores and sockets from /proc/cpuinfo), memory, time zone, machine maker and model (DMI fields any account can read; the host's in a container), Proxmox VE host (/etc/pve and the pve-manager version)."
     shell: true
     default: |
       echo "@@elio os-release"; cat /etc/os-release 2>/dev/null || cat /usr/lib/os-release 2>/dev/null
@@ -49,6 +49,8 @@ inventory:
       echo "@@elio hostname"; hostname -f 2>/dev/null || hostname
       echo "@@elio virt"; systemd-detect-virt 2>/dev/null || true
       echo "@@elio uptime"; cat /proc/uptime
+      # In a container /proc/uptime may be its host's: the age of process 1, compared with a process that has just started.
+      echo "@@elio init_age"; awk '{ sub(/^.*\) /, ""); print $20 }' /proc/1/stat /proc/self/stat 2>/dev/null; getconf CLK_TCK 2>/dev/null
       echo "@@elio cpus"; nproc 2>/dev/null || getconf _NPROCESSORS_ONLN
       echo "@@elio cpuinfo"; awk -F': *' '/^model name/ && model == "" { model = $2 } /^physical id/ { socket = $2; sockets[socket] = 1 } /^core id/ { cores[socket " " $2] = 1 } END { for (key in cores) core_count++; for (key in sockets) socket_count++; print "model=" model; print "cores=" core_count; print "sockets=" socket_count }' /proc/cpuinfo 2>/dev/null
       echo "@@elio meminfo"; grep -E '^MemTotal:' /proc/meminfo
