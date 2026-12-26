@@ -20,7 +20,7 @@ class OvhController < ApplicationController
     @expiring = Integrations::Ovh.expiring_services(@integration).count
 
     scope = case @tab
-    when "services" then OvhResource.services.order(:kind, :name)
+    when "services" then OvhResource.services.order(Arel.sql("ovh_resources.server_id IS NOT NULL"), :kind, :name) # those outside the fleet first
     else OvhResource.of_kind("ip").order(:name)
     end
     scope = scope.unattached if params[:unattached] == "1"

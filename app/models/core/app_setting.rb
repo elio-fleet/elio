@@ -1,6 +1,7 @@
 # Application-wide settings (a single row).
 class AppSetting < ApplicationRecord
   include Localized
+  include Ipv6Ports
   localized :default_locale, allow_nil: false
 
   validates :health_disk_warn, :health_disk_crit, :health_inodes_warn, :health_inodes_crit, :health_memory_warn, :health_memory_crit,
@@ -47,7 +48,7 @@ class AppSetting < ApplicationRecord
   validates :fleet_note, length: { maximum: ServerNote::MAX_LENGTH }
 
   # Instructions of the administrator added at the end of each prompt for an AI.
-  PROMPT_KINDS = %w[monitors firewall updates].freeze
+  PROMPT_KINDS = %w[monitors firewall updates ssh].freeze
   PROMPT_INSTRUCTIONS_MAX = 2000
   validate :prompt_instructions_valid
 
@@ -72,6 +73,18 @@ class AppSetting < ApplicationRecord
   rescue IPAddr::Error
     false
   end
+
+  # Servers handled at the same time by one task (BoundedParallel); blank:
+  # the variable of the installation.
+  MAX_PARALLEL_SERVERS = 20
+  validates :parallel_servers, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: MAX_PARALLEL_SERVERS }, allow_nil: true
+
+  def parallel_limit = parallel_servers || Elio::Env.integer("ELIO_PARALLEL_LIMIT")
+
+  # Seconds given to a server to accept a connection (the port check, each step
+  # of the diagnosis, the SSH login); blank: the delay of each of them.
+  CONNECT_TIMEOUTS = 2..60
+  validates :connect_timeout, numericality: { only_integer: true, in: CONNECT_TIMEOUTS }, allow_nil: true
 
   # Days of activity log and of health history kept (PurgeActivitiesJob,
   # Inventory::HealthSample). The charts go back 30 days at least.

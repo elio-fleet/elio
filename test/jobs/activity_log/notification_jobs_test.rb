@@ -143,8 +143,8 @@ class NotificationJobsTest < ActiveJob::TestCase
 
   test "notification jobs use their own queue, before the jobs already waiting" do
     [ NotifyActivityJob, DeliverNotificationJob, DeliverNotificationBatchJob, DeliverDueNotificationBatchesJob, NotificationDigestJob ].each do |job|
-      assert_equal [ "notifications", ApplicationJob::NOTIFICATIONS_PRIORITY ], [ job.new.queue_name, job.new.priority ], job.name
+      assert_equal [ "notifications", ApplicationJob::QUEUES["notifications"] ], [ job.new.queue_name, job.new.priority ], job.name
     end
-    assert_operator ApplicationJob::NOTIFICATIONS_PRIORITY, :<, Inventory::CollectJob.new.priority.to_i
+    assert_operator ApplicationJob::QUEUES["notifications"], :<, Inventory::CollectJob.new.priority.to_i
   end
 end

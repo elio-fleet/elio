@@ -80,6 +80,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_280000) do
     t.text "fleet_note"
     t.jsonb "dns_known_addresses", default: [], null: false
     t.boolean "dns_alert_dangling", default: false, null: false
+    t.integer "parallel_servers"
+    t.string "ufw_ipv6_ports"
+    t.datetime "onboarding_hidden_at"
+    t.integer "connect_timeout"
   end
 
   create_table "automations", force: :cascade do |t|
@@ -129,8 +133,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_280000) do
     t.string "active_job_id"
     t.string "localized_label"
     t.text "localized_result"
+    t.bigint "integration_id"
     t.index ["automation_id"], name: "index_background_tasks_on_automation_id"
     t.index ["created_at"], name: "index_background_tasks_on_created_at"
+    t.index ["integration_id"], name: "index_background_tasks_on_integration_id"
     t.index ["kind", "created_at"], name: "index_background_tasks_on_kind_and_created_at"
     t.index ["status", "created_at"], name: "index_background_tasks_on_status_and_created_at"
     t.index ["user_id"], name: "index_background_tasks_on_user_id"
@@ -272,6 +278,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_280000) do
     t.float "load_percent"
     t.float "memory_percent"
     t.float "disk_percent"
+    t.float "load_max"
+    t.float "memory_max"
+    t.float "disk_max"
+    t.boolean "daily", default: false, null: false
     t.index ["collected_at"], name: "index_inventory_health_samples_on_collected_at"
     t.index ["server_id", "collected_at"], name: "index_inventory_health_samples_on_server_id_and_collected_at"
   end
@@ -422,6 +432,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_280000) do
     t.string "matched_address"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["expires_at"], name: "index_ovh_resources_on_expires_at"
     t.index ["kind", "external_id"], name: "index_ovh_resources_on_kind_and_external_id", unique: true
     t.index ["server_id"], name: "index_ovh_resources_on_server_id"
   end
@@ -480,6 +491,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_280000) do
     t.string "vulnerability_alert_severity"
     t.text "note"
     t.text "prompt_instructions"
+    t.string "ufw_ipv6"
+    t.string "ufw_ipv6_ports"
     t.index "lower((name)::text)", name: "index_server_groups_on_lower_name", unique: true
   end
 
@@ -621,6 +634,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_280000) do
     t.index ["server_id"], name: "index_uptime_kuma_monitors_on_server_id"
   end
 
+  create_table "uptime_kuma_samples", force: :cascade do |t|
+    t.bigint "uptime_kuma_monitor_id", null: false
+    t.datetime "recorded_at", null: false
+    t.float "response_time_ms", null: false
+    t.index ["recorded_at"], name: "index_uptime_kuma_samples_on_recorded_at"
+    t.index ["uptime_kuma_monitor_id", "recorded_at"], name: "idx_on_uptime_kuma_monitor_id_recorded_at_f42f20ae35"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "email", default: "", null: false
     t.string "encrypted_password", default: "", null: false
@@ -686,6 +707,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_280000) do
     t.jsonb "download_validators", default: {}, null: false
     t.datetime "stale_alerted_at"
     t.boolean "matching", default: false, null: false
+    t.datetime "file_date"
     t.index ["source"], name: "index_vulnerability_feeds_on_source", unique: true
   end
 
@@ -696,6 +718,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_280000) do
   add_foreign_key "background_task_items", "background_tasks", on_delete: :cascade
   add_foreign_key "background_task_items", "servers", on_delete: :nullify
   add_foreign_key "background_tasks", "automations", on_delete: :nullify
+  add_foreign_key "background_tasks", "integrations", on_delete: :nullify
   add_foreign_key "background_tasks", "users", on_delete: :nullify
   add_foreign_key "coolify_resources", "integration_connections", on_delete: :cascade
   add_foreign_key "coolify_resources", "servers", on_delete: :nullify
@@ -730,4 +753,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_280000) do
   add_foreign_key "temporary_accesses", "servers", on_delete: :cascade
   add_foreign_key "tolerated_keys", "users", on_delete: :nullify
   add_foreign_key "uptime_kuma_monitors", "servers", on_delete: :nullify
+  add_foreign_key "uptime_kuma_samples", "uptime_kuma_monitors", on_delete: :cascade
 end

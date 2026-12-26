@@ -145,6 +145,19 @@ class Server < ApplicationRecord
     chosen.any? ? SshSource.where(id: chosen).ordered.to_a : SshSource.ordered.to_a
   end
 
+  # What the suggested firewall rules do with the incoming IPv6: whether they
+  # block it, and the ports they keep open in it. A group that needs IPv6
+  # passes before one that blocks it; without a choice, the settings.
+  Ipv6Policy = Data.define(:blocked, :ports)
+
+  def ufw_ipv6_policy
+    choices = server_groups.group_by(&:ufw_ipv6)
+    return Ipv6Policy.new(blocked: false, ports: []) if choices.key?("open")
+    return Ipv6Policy.new(blocked: true, ports: choices["blocked"].map(&:ufw_ipv6_port_list)) if choices.key?("blocked")
+
+    Ipv6Policy.new(blocked: AppSetting.current.ufw_block_ipv6, ports: [ AppSetting.current.ufw_ipv6_port_list ])
+  end
+
   # The groups whose choice restricts its SSH sources (for the explanation).
   def ssh_source_groups = server_groups.select { |group| group.ssh_source_ids.any? }
 

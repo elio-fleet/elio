@@ -6,8 +6,7 @@
 # as do the events of one change made to many servers (Activity#together?).
 # Nothing is sent about a problem the team set aside (MutedProblem).
 class NotifyActivityJob < ApplicationJob
-  queue_as :notifications
-  queue_with_priority NOTIFICATIONS_PRIORITY
+  runs_in :notifications
 
   discard_on ActiveJob::DeserializationError
 

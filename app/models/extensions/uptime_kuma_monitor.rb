@@ -5,6 +5,7 @@ class UptimeKumaMonitor < ApplicationRecord
   MATCHES = %w[tag ip url dns dns_record name manual].freeze # labels: uptime_kuma_monitor.matches.*
 
   belongs_to :server, optional: true
+  has_many :samples, class_name: "UptimeKumaSample", dependent: :delete_all
 
   scope :attached, -> { where.not(server_id: nil) }
   scope :unattached, -> { where(server_id: nil) }
