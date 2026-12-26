@@ -16,6 +16,9 @@ module Activity::Summaries
     parts.any? ? " (#{parts.join(" ")})" : ""
   end
 
+  # The first names of a long list, "a, b, c +4".
+  def self.short_list(names, max: 6) = names.first(max).join(", ") + (names.size > max ? " +#{names.size - max}" : "")
+
   def self.list(values) = Array(values).any? ? " (#{Array(values).join(", ")})" : ""
 
   # Why a server rebooted, as far as Elio knows ("" for an older activity).
@@ -142,8 +145,15 @@ module Activity::Summaries
       Activity::Summaries.t(:ssh_key_rotated, count: data["servers"].to_i) + forced
     end,
     automation_run: proc { Activity::Summaries.t(:automation_run, automation: data["automation"] ? Automation.label_for(data["automation"]) : data["automation_label"], result: LocalizedText.render(data["result"])) },
-    monitor_down: proc { Activity::Summaries.t(:monitor_down, monitor: data["monitor"]) + (server_name ? " (#{server_name})" : "") },
-    monitor_up: proc { Activity::Summaries.t(:monitor_up, monitor: data["monitor"]) + (server_name ? " (#{server_name})" : "") },
+    monitor_down: proc do
+      text = data["monitors"] ? Activity::Summaries.t(:monitors_down, count: data["monitors"].size, monitors: Activity::Summaries.short_list(data["monitors"])) : Activity::Summaries.t(:monitor_down, monitor: data["monitor"])
+      text += " (#{server_name})" if server_name
+      data["unreachable"] ? text + Activity::Summaries.t(:monitor_down_unreachable) : text
+    end,
+    monitor_up: proc do
+      text = data["monitors"] ? Activity::Summaries.t(:monitors_up, count: data["monitors"].size, monitors: Activity::Summaries.short_list(data["monitors"])) : Activity::Summaries.t(:monitor_up, monitor: data["monitor"])
+      server_name ? "#{text} (#{server_name})" : text
+    end,
     monitor_cert_expiring: proc { Activity::Summaries.t(:monitor_cert_expiring, monitor: data["monitor"], count: data["days"].to_i) },
     server_without_monitor: proc { Activity::Summaries.t(:server_without_monitor, server: server_name) },
     ovh_service_expiring: proc { Activity::Summaries.t(:ovh_service_expiring, service: data["service"], count: data["days"].to_i) },

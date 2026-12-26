@@ -419,6 +419,13 @@ en:
         other: "(finalized despite %{count} failures)"
       monitor_down: Monitor “%{monitor}” down
       monitor_up: Monitor “%{monitor}” back
+      monitor_down_unreachable: ", server unreachable"
+      monitors_down:
+        one: "%{count} monitor down: %{monitors}"
+        other: "%{count} monitors down: %{monitors}"
+      monitors_up:
+        one: "%{count} monitor back: %{monitors}"
+        other: "%{count} monitors back: %{monitors}"
       monitor_cert_expiring:
         one: 'Certificate of “%{monitor}”: expires in %{count} day'
         other: 'Certificate of “%{monitor}”: expires in %{count} days'
