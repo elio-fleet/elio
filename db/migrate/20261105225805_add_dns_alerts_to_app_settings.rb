@@ -1,4 +1,4 @@
-# DNS alerts common to every DNS source (phase 14.3): the checkboxes of the
+# DNS alerts common to every DNS source: the checkboxes of the
 # OVHcloud and Technitium extensions become one DNS section; an alert is on
 # if it was on in either. The records already reported outside the fleet
 # are kept (no new alert), and the old "no DNS name" health reasons of each

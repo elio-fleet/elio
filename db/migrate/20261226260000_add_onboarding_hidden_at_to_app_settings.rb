@@ -1,3 +1,4 @@
+# Hides the setup steps of the overview, for good.
 class AddOnboardingHiddenAtToAppSettings < ActiveRecord::Migration[8.1]
   def up
     add_column :app_settings, :onboarding_hidden_at, :datetime

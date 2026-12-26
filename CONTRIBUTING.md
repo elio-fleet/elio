@@ -49,7 +49,7 @@ Models, controllers and jobs are grouped by domain (`app/models/fleet`, `access`
 
 ## Translating Elio
 
-Every text of the interface is in `config/locales/<language>/`, one file per domain of the application (`fleet.yml`, `inventory.yml`, `security.yml`, `access.yml`, `activity.yml`, `operations.yml`, `extensions.yml`, `settings.yml`, `accounts.yml`, `core.yml`), plus `rails.yml` (models, errors, formats) and `js.yml` (the texts of the JavaScript controllers). Views use relative keys (`t(".title")`, the key follows the path of the view); models and services use full keys.
+Every text of the interface is in `config/locales/<language>/`, one file per domain of the application (`fleet.yml`, `inventory.yml`, `security.yml`, `access.yml`, `activity.yml`, `operations.yml`, `extensions.yml`, `settings.yml`, `accounts.yml`, `commands.yml` for the commands run on the servers, `core.yml`), plus `rails.yml` (models, errors, formats) and `js.yml` (the texts of the JavaScript controllers). Views use relative keys (`t(".title")`, the key follows the path of the view); models and services use full keys.
 
 **To add a language**, copy `config/locales/en/` to `config/locales/<code>/` (for example `de`), translate the values (not the keys), and set `elio.language_name` in `meta.yml` to the name of the language in that language. That's all: the languages are read from the folders, and the language appears in *My account* and *Settings → General*. Dates, numbers and Devise's texts come from `rails-i18n` and `devise-i18n`, which already know most languages.
 
