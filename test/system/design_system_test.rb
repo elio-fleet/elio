@@ -33,7 +33,7 @@ class DesignSystemTest < ApplicationSystemTestCase
       activity_path(Activity.record!(:server_unreachable, server: web)) ]
   end
 
-  [ 1024, 1280 ].each do |width|
+  [ 375, 1024, 1280 ].each do |width|
     test "at #{width} px: one title, one primary action at most, no sideways scroll" do
       page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: 900, deviceScaleFactor: 1, mobile: false)
       pages.each do |path|
