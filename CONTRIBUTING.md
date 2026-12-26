@@ -39,6 +39,10 @@ Rules that keep Elio safe and readable:
 - No network access in the tests: external services (registries, vulnerability feeds, extensions) are stubbed or served by a local test server.
 - Secrets are encrypted in the database (Active Record Encryption) and never sent back to the browser.
 
+## Interface
+
+The components (buttons, badges, panels, tables, menus…) and the rules to use them are shown on one page of the app in development: [`/design`](http://localhost:3000/design). Use them rather than new classes; `test/system/design_system_test.rb` checks the pages, on a phone too.
+
 ## Code layout
 
 Models, controllers and jobs are grouped by domain (`app/models/fleet`, `access`, `security`, `operations`…; the folders are not namespaces). Inventory collectors live in `app/services/inventory/collectors`, one per category, with a pure Ruby parser.

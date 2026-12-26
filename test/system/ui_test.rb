@@ -252,6 +252,27 @@ class UiTest < ApplicationSystemTestCase
     end
   end
 
+  test "without a choice, an open page follows the theme of the system; a choice stays" do
+    system_theme = ->(value) { page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: [ { name: "prefers-color-scheme", value: value } ]) }
+    system_theme.("light")
+    visit root_path
+    page.execute_script("localStorage.removeItem('elio-theme')")
+    visit root_path
+    assert_no_selector "html.dark"
+    system_theme.("dark")
+    assert_selector "html.dark"
+    assert_selector "button.theme-toggle", text: "Thème clair"
+
+    find("button.theme-toggle").click
+    assert_no_selector "html.dark"
+    system_theme.("light")
+    system_theme.("dark")
+    assert_no_selector "html.dark"
+  ensure
+    page.execute_script("localStorage.removeItem('elio-theme')")
+    page.driver.browser.execute_cdp("Emulation.setEmulatedMedia", features: [])
+  end
+
   test "the theme switch turns the dark mode on and remembers it" do
     visit root_path
     page.execute_script("localStorage.removeItem('elio-theme')")

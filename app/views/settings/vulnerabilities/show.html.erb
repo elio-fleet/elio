@@ -2,8 +2,8 @@
 <% page = capture do %>
 
 <section id="vulnerability-feeds" class="card">
-  <div class="card-header">
-    <div>
+  <div class="card-header flex-wrap">
+    <div class="min-w-0 flex-1 basis-64">
       <h2 class="font-semibold"><%= t(".vulnerability_feeds") %></h2>
       <p class="mt-0.5 text-xs text-ink-3"><%= t(".downloaded_every_day_releases") %></p>
     </div>
@@ -49,13 +49,13 @@
   </ul>
   <p class="border-t border-line px-4 py-2.5 text-xs text-ink-3">
     <%= t(".automation_html", label: @automation.label) %> <%= @automation.enabled? ? t("settings.automation_active", interval: Automation.interval_label(@automation.interval_minutes).downcase) : t("settings.docker.show.automation_off") %>
-    — <%= link_to t(".automations"), settings_automations_path, class: "text-accent hover:underline" %><%= t(".sources") %> <span class="font-mono"><%= Vulnerabilities::DebianTracker::URL %></span>, <span class="font-mono"><%= Vulnerabilities::UbuntuOsv::URL %></span>.
+    — <%= link_to t(".automations"), settings_automations_path, class: "text-accent hover:underline" %><%= t(".sources") %> <span class="font-mono break-all"><%= Vulnerabilities::DebianTracker::URL %></span>, <span class="font-mono break-all"><%= Vulnerabilities::UbuntuOsv::URL %></span>.
   </p>
 </section>
 
 <section id="score-providers" class="card">
-  <div class="card-header">
-    <div>
+  <div class="card-header flex-wrap">
+    <div class="min-w-0 flex-1 basis-64">
       <h2 class="font-semibold"><%= t(".score_providers") %></h2>
       <p class="mt-0.5 text-xs text-ink-3">
         <%= t(".scores_intro_html", fleet_cves: @fleet_cves, label: @scores_automation.label) %> <%= @scores_automation.enabled? ? Automation.interval_label(@scores_automation.interval_minutes).downcase : t("settings.docker.show.automation_off") %>.
@@ -151,8 +151,8 @@
   <h2 class="text-sm font-semibold"><%= t(".import_feed_hand") %></h2>
   <p class="mt-1 text-xs text-ink-3"><%= t(".closed_network_download_file") %></p>
   <ul class="mt-2 list-disc pl-5 text-xs text-ink-2">
-    <li><%= t(".debian") %> <span class="font-mono"><%= Vulnerabilities::DebianTracker::URL %></span> <%= t(".json") %></li>
-    <li><%= t(".ubuntu") %> <span class="font-mono"><%= Vulnerabilities::UbuntuOsv::URL %></span> <%= t(".zip") %></li>
+    <li><%= t(".debian") %> <span class="font-mono break-all"><%= Vulnerabilities::DebianTracker::URL %></span> <%= t(".json") %></li>
+    <li><%= t(".ubuntu") %> <span class="font-mono break-all"><%= Vulnerabilities::UbuntuOsv::URL %></span> <%= t(".zip") %></li>
   </ul>
   <%= form_with url: import_settings_vulnerabilities_path, multipart: true, data: { turbo: false }, class: "mt-4 flex flex-wrap items-center gap-3" do |f| %>
     <%= f.file_field :file, accept: ".json,.zip,application/json,application/zip", required: true, class: "text-sm", aria: { label: t(".feed_file") } %>
