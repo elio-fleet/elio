@@ -84,6 +84,8 @@ en:
       ignored_groups: Groups exempt from monitors
       alert_down: Monitor down / back
       alert_down_hint: complements the notifications of Uptime Kuma without replacing them.
+      down_minutes: "Wait before the alert (minutes)"
+      down_minutes_hint: "0: at the first synchronization that finds it down. Otherwise, a monitor that comes back in the meantime raises nothing."
       alert_cert: Certificate expiring soon
       cert_days: Certificate threshold (days)
       alert_uptime: Uptime under a threshold

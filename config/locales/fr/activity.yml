@@ -410,6 +410,13 @@ fr:
         other: "(finalisée malgré %{count} échecs)"
       monitor_down: Sonde « %{monitor} » hors ligne
       monitor_up: Sonde « %{monitor} » de retour
+      monitor_down_unreachable: ", serveur injoignable"
+      monitors_down:
+        one: "%{count} sonde hors ligne : %{monitors}"
+        other: "%{count} sondes hors ligne : %{monitors}"
+      monitors_up:
+        one: "%{count} sonde de retour : %{monitors}"
+        other: "%{count} sondes de retour : %{monitors}"
       monitor_cert_expiring:
         one: 'Certificat de « %{monitor} » : expire dans %{count} jour'
         other: 'Certificat de « %{monitor} » : expire dans %{count} jours'
