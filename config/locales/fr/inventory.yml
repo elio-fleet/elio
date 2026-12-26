@@ -228,6 +228,11 @@ fr:
       ipv6_column_hint: "Le firewall réseau OVHcloud ne filtre que l'IPv4 : en IPv6, seul le firewall du serveur s'applique."
       not_covered_ipv6: Non couvert (IPv6)
       ipv6_warning: "Joignables en IPv6 sans le firewall réseau OVH (il ne filtre que l'IPv4) : %{ports}, sur %{addresses}. Seul le firewall du serveur les protège."
+      effect_open: "Encore joignables :"
+      effect_closed: "Plus joignables :"
+      effect_docker: "Publiés par Docker, non filtrés par ufw :"
+      elio_locked_out: "Aucune source SSH ne couvre %{address}, l'adresse d'où Elio se connecte. Les règles ci-dessus l'ajoutent ; ajoutez-la aussi aux sources, sinon Elio perdrait son accès."
+      ipv6_test: "Pour vérifier depuis une autre machine en IPv6 :"
       ssh_limited: 'SSH limité à : %{names}'
       ssh_limited_by: "(choix de %{groups})"
       ssh_open: SSH ouvert à tous dans les règles proposées.
@@ -446,6 +451,8 @@ fr:
       unknown_firewall: firewall inconnu (accès root requis)
       header: "# Règles ufw suggérées pour %{server_name} (à relire avant de les appliquer)"
       ssh_sources: "# SSH seulement depuis : %{names} (Paramètres → Firewall)"
+      docker_drop: "# Pour le fermer : décommentez la ligne suivante. Elle couvre l'IPv4 qui arrive par %{interface}, réseau local compris, et se perd au redémarrage si vous ne l'enregistrez pas (netfilter-persistent)."
+      elio_added: "# %{address} est l'adresse d'où Elio se connecte : aucune de ces sources ne la couvre, elle est donc ajoutée ici."
       ssh_sources_elio: "# L'adresse d'Elio doit en faire partie, sinon Elio perd son accès SSH."
       ipv6_blocked: "# Tout l'IPv6 entrant est bloqué : les ports ci-dessous ne sont autorisés qu'en IPv4 (depuis 0.0.0.0/0). Gardez IPV6=yes dans /etc/default/ufw."
       docker: "# %{key} publié par Docker (%{container}) : ufw ne le filtre pas. Publiez-le sur 127.0.0.1 ou filtrez-le dans la chaîne DOCKER-USER."

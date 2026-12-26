@@ -113,6 +113,7 @@ class EnglishInterfaceTest < ActionDispatch::IntegrationTest
     assert_english public_keys_path, except: data
     assert_english public_key_path(public_keys(:alice)), except: data
     assert_english new_public_key_path, except: data
+    assert_english new_ssh_key_path, except: data
     assert_english edit_public_key_path(public_keys(:alice)), except: data
     assert_english server_path(servers(:web), tab: "keys"), except: data
     blob = public_keys(:alice).authorized_key.key

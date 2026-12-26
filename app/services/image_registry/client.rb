@@ -85,6 +85,21 @@ class ImageRegistry::Client
     raise ImageRegistry::Error, I18n.t("image_registry.client.unexpected", code: "JSON")
   end
 
+  # Whether the registry accepts its saved account, without reading any image:
+  # :accepted, or :not_asked when it lets anyone in (nothing to tell).
+  # Raises the refusal of the registry.
+  def check_account(registry)
+    reference = ImageRegistry::Reference.new(registry: registry, repository: nil, tag: nil)
+    uri = URI("https://#{reference.host}/v2/")
+    response = get(uri, nil)
+    return :not_asked if response.is_a?(Net::HTTPSuccess)
+
+    challenge = response["www-authenticate"] if response.is_a?(Net::HTTPUnauthorized)
+    check!(response) unless challenge
+    check!(get(uri, authenticate(reference, challenge)))
+    :accepted
+  end
+
   private
 
   def manifest(reference, name) = get_json(reference, "manifests/#{name}", accept: ACCEPT)
@@ -149,7 +164,7 @@ class ImageRegistry::Client
     realm = URI(fields.fetch("realm") { raise ImageRegistry::Error, I18n.t("image_registry.client.unreadable_auth") })
     raise ImageRegistry::Error, I18n.t("image_registry.client.auth_https_only") unless realm.is_a?(URI::HTTPS)
 
-    realm.query = URI.encode_www_form({ service: fields["service"], scope: fields["scope"] || "repository:#{reference.repository}:pull" }.compact)
+    realm.query = URI.encode_www_form({ service: fields["service"], scope: fields["scope"] || (reference.repository && "repository:#{reference.repository}:pull") }.compact)
     request = Net::HTTP::Get.new(realm, "User-Agent" => "Elio")
     request.basic_auth(user, password) if user
     response = http(realm) { |connection| connection.request(request) }

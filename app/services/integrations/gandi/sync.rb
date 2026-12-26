@@ -32,6 +32,7 @@ class Integrations::Gandi::Sync
     domains.select! { |domain| wanted.include?(domain["fqdn"]) } if wanted.any?
     @integration.update_columns(state: @integration.state.merge("domains" => domains))
     log_expiring
+    log_autorenew_off
     true
   rescue Integrations::Error => e
     @domains_error = e.message
@@ -60,6 +61,17 @@ class Integrations::Gandi::Sync
         { zone: fqdn, name: name, record_type: type, value: value, ttl: rrset["rrset_ttl"] }
       end
     end
+  end
+
+  # A domain whose automatic renewal was turned off since the last sync, or
+  # new without it: once, until it is turned on again. Nothing on the first sync.
+  def log_autorenew_off
+    off = Integrations::Gandi.domains(@integration).reject { |domain| domain["autorenew"] }.map { |domain| domain["fqdn"] }
+    known = @integration.state["autorenew_off"]
+    if known && @integration.value(:alert_autorenew_off)
+      (off - known).each { |fqdn| Activity.record!(:gandi_autorenew_off, user: nil, domain: fqdn) }
+    end
+    @integration.update_columns(state: @integration.state.merge("autorenew_off" => off))
   end
 
   # Each domain once, until it is renewed; nothing on the first sync.

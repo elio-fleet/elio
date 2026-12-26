@@ -36,6 +36,12 @@ module Dns
     end
   end
 
+  # What each alert would report now: { outside: 3, … }, shown next to it in the settings.
+  def self.alert_counts
+    { outside: DnsRecord.outside_fleet.distinct.count(:name), without_name: Server.where.not(id: DnsRecord.attached.select(:server_id)).count,
+      conflict: DnsRecord.conflicting_names.size, dangling: DnsRecord.dangling.distinct.count(:name) }
+  end
+
   # "No DNS name" when the alert is on (Settings → Extensions → DNS), once a
   # source has been synchronized, for a server no record of any source
   # points to (its groups can be ignored).

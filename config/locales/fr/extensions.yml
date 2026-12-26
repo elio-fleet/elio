@@ -84,6 +84,8 @@ fr:
       ignored_groups: Groupes dispensés de sonde
       alert_down: Sonde hors ligne / de retour
       alert_down_hint: complète les notifications d'Uptime Kuma sans les remplacer.
+      down_minutes: "Attendre avant d'alerter (minutes)"
+      down_minutes_hint: "0 : dès la première synchronisation qui la trouve hors ligne. Sinon, une sonde revenue entre-temps n'alerte pas."
       alert_cert: Certificat bientôt expiré
       cert_days: Seuil du certificat (jours)
       alert_uptime: Disponibilité sous un seuil
@@ -352,6 +354,7 @@ fr:
       domains: Domaines à lire
       domains_hint: "Séparés par des virgules. Vide : tous les domaines que le jeton voit."
       alert_expiring: Alerter quand un domaine expire bientôt
+      alert_autorenew_off: "Alerter quand le renouvellement automatique d'un domaine est désactivé"
       expiring_days: Seuil d'expiration (jours)
       expiring_ignore_auto_renew: Ignorer les domaines renouvelés automatiquement
       connected:
@@ -711,6 +714,9 @@ fr:
     none: "(rien)"
     no_ports_inventory: "(pas encore d'inventaire des ports)"
     sections:
+      state: "Son état"
+      fix_steps: "Mises à jour qui corrigent des vulnérabilités, les plus graves d'abord"
+      pending_updates: "Toutes les mises à jour disponibles (dernier inventaire des paquets)"
       server: Serveur
       addresses: Adresses IP
       services: Services systemd actifs
@@ -783,6 +789,26 @@ fr:
       ovh:
         intro: Mon serveur Linux est hébergé chez OVHcloud. Voici ce qu'Elio (un outil d'inventaire) en sait. Propose les règles de ses firewalls, celui de la machine et le firewall réseau OVHcloud (Edge Network Firewall) de ses adresses IP publiques.
         task: 'Propose d''abord les règles du firewall réseau OVHcloud pour chaque IP publique, sous forme de tableau : séquence (0 à 19, la première règle qui correspond s''applique), action (permit / deny), protocole, port de destination, source, option TCP. Ce firewall est sans état : prévois ce qui laisse revenir les réponses aux connexions sortantes du serveur (par exemple l''option TCP established), et termine par une règle qui refuse le reste. Il ne filtre que l''IPv4. Puis les règles du firewall de la machine, en commandes ufw. Garde l''accès SSH d''Elio ouvert sur le port %{ssh_port} (ne restreins sa source que si je te donne l''adresse d''Elio). N''autorise que les ports publics qui doivent être joignables, et explique ceux que tu fermerais ou restreindrais. Signale les ports exposés par Docker et les différences entre les deux firewalls.'
+    updates:
+      intro: "Voici ce qu'Elio (un outil d'inventaire) sait de mon serveur Linux et de ses mises à jour en attente. Propose une procédure pour les installer."
+      task: "Propose une procédure pas à pas pour installer ces mises à jour, avec les commandes à lancer dans l'ordre. Commence par ce qu'il faut vérifier et sauvegarder avant (sauvegardes, espace disque, sessions en cours), et dis comment revenir en arrière si cela échoue. Installe d'abord ce qui corrige des vulnérabilités exploitées ou critiques. Pour chaque étape, dis quels services ou conteneurs redémarrent, l'interruption à prévoir et comment vérifier que tout fonctionne de nouveau. Sépare les étapes faisables tout de suite de celles à planifier à une heure creuse, un redémarrage surtout. Signale les mises à jour risquées (bases de données, noyau, versions majeures) et ce qu'il faut lire dans leurs notes de version. Garde l'accès SSH ouvert sur le port %{ssh_port}. Demande-moi ce qui te manque (le rôle du serveur, ses sauvegardes, les heures où il peut s'arrêter) plutôt que de le deviner."
+      reboot_waiting: "Un redémarrage est déjà en attente (une mise à jour déjà installée en a besoin)"
+      failed_units: "Unités déjà en échec : %{units}"
+      exploited: "exploitées : %{cves}"
+      needs_reboot: "demande un redémarrage"
+      containers: "conteneurs : %{names}"
+      commands: "commandes : %{commands}"
+      packages: "paquets du système : %{names}"
+      reboot_step: "redémarrer sur le noyau déjà installé (%{kernel})"
+      compose: "projet Compose %{name} (%{images})"
+      image: "image %{name}"
+      security: "sécurité"
+      cves:
+        one: "corrige %{count} CVE"
+        other: "corrige %{count} CVE"
+      others:
+        one: "et %{count} autre paquet"
+        other: "et %{count} autres paquets"
   server_prompts:
     dialog:
       copy_hint: Généré depuis le dernier inventaire. Aucune clé, aucun jeton ni mot de passe n'y figure.
@@ -793,6 +819,9 @@ fr:
     firewall:
       button: Prompt pour proposer des règles de firewall
       title: 'Prompt pour une IA : règles de firewall'
+    updates:
+      button: "Prompt pour une procédure de mise à jour"
+      title: "Prompt pour une IA : procédure de mise à jour"
     custom:
       included: Vos consignes sont incluses.
       edit: Modifier les consignes
@@ -824,6 +853,8 @@ fr:
       no_record_yet: 'Aucun enregistrement DNS pour l''instant : les sources n''ont pas encore été synchronisées.'
       synchronized_html: synchronisé %{time}
       last_sync_failed: "· dernière synchronisation en échec : %{error}"
+      dangling: "CNAME vers un nom inexistant"
+      known_address: "adresse connue"
       conflicts: Diffère selon la source
       ip_names:
         zero: "Aucun nom ne mène à %{ip}."

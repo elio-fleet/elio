@@ -121,7 +121,8 @@ class ImageRegistry::UpdateCheckTest < ActiveSupport::TestCase
   end
 
   test "registry credentials of the settings, one line each" do
-    assert_equal({ "ghcr.io" => %w[alice ghp_x], "docker.io" => %w[bob dckr] }, ImageRegistry::UpdateCheck.credentials("ghcr.io alice ghp_x\n\nindex.docker.io bob dckr\nbroken\n"))
+    AppSetting.current.update!(docker_registry_credentials: "ghcr.io alice ghp_x\n\nindex.docker.io bob dckr\nbroken\n")
+    assert_equal({ "ghcr.io" => %w[alice ghp_x], "docker.io" => %w[bob dckr] }, ImageRegistry::Credentials.all)
   end
   test "a pinned version also gets the last fix of its series (an update to make) and the last version of its major" do
     servers(:web).inventory_snapshots.destroy_all

@@ -38,6 +38,7 @@ class FakeBootCollector < Inventory::Collector
 end
 
 class Inventory::CollectionTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
   include InventoryHelpers
   include StubHelpers
   include SshCommandHelpers
@@ -207,6 +208,24 @@ class Inventory::CollectionTest < ActiveSupport::TestCase
     assert_equal [ 4, 1, 1 ], snapshot.data.values_at("total", "upgradable", "security")
     assert_not snapshot.data.key?("packages")
     assert_equal %w[bash core22 lxd snapd], @server.packages.order(:name).pluck(:name)
+  end
+
+  class FakeHealthCollector < Inventory::Collector
+    def collect = ok({ "updates_stamp" => run("test.release").stdout.strip })
+  end
+
+  test "packages changed since the last health check: their inventory follows, once" do
+    health = ->(stamp) do
+      @server.reload
+      collect(FakeSsh.new(responses: responses(release: stamp)), registry: { "health" => FakeHealthCollector.name })
+    end
+    health.("100.200.")
+    assert_no_enqueued_jobs(only: Inventory::CollectJob) { health.("101.200.") } # no package inventory yet
+
+    @server.inventory_snapshots.create!(category: "packages", status: "ok", data: {}, collected_at: Time.current, checked_at: Time.current)
+    assert_no_enqueued_jobs(only: Inventory::CollectJob) { health.("101.300.") } # only the lists of apt
+    assert_enqueued_with(job: Inventory::CollectJob, args: [ @server, %w[packages] ]) { health.("102.300.") }
+    assert_no_enqueued_jobs(only: Inventory::CollectJob) { health.("102.300.") }
   end
 
   test "says why a server rebooted, even when its health was read first after the reboot" do

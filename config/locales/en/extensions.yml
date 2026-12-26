@@ -84,6 +84,8 @@ en:
       ignored_groups: Groups exempt from monitors
       alert_down: Monitor down / back
       alert_down_hint: complements the notifications of Uptime Kuma without replacing them.
+      down_minutes: "Wait before the alert (minutes)"
+      down_minutes_hint: "0: at the first synchronization that finds it down. Otherwise, a monitor that comes back in the meantime raises nothing."
       alert_cert: Certificate expiring soon
       cert_days: Certificate threshold (days)
       alert_uptime: Uptime under a threshold
@@ -352,6 +354,7 @@ en:
       domains: Domains to read
       domains_hint: "Separated by commas. Empty: every domain the token can see."
       alert_expiring: Alert when a domain expires soon
+      alert_autorenew_off: "Alert when the automatic renewal of a domain is turned off"
       expiring_days: Expiry threshold (days)
       expiring_ignore_auto_renew: Ignore the domains renewed automatically
       connected:
@@ -711,6 +714,9 @@ en:
     none: "(none)"
     no_ports_inventory: "(no inventory of the ports yet)"
     sections:
+      state: "Its state"
+      fix_steps: "Updates that fix vulnerabilities, most serious first"
+      pending_updates: "Every update available (last package inventory)"
       server: Server
       addresses: IP addresses
       services: Active systemd services
@@ -783,6 +789,26 @@ en:
       ovh:
         intro: My Linux server is hosted at OVHcloud. Here is what Elio (an inventory tool) knows about it. Propose the rules of its firewalls, the one of the machine and the OVHcloud network firewall (Edge Network Firewall) of its public IP addresses.
         task: 'Propose, first, the rules of the OVHcloud network firewall for each public IP, as a table: sequence (0 to 19, the first matching rule applies), action (permit / deny), protocol, destination port, source, TCP option. This firewall is stateless: include what lets the replies to the server''s own outgoing connections back in (e.g. TCP option established), and end with a rule that denies the rest. It filters only IPv4. Then the rules of the firewall of the machine, as ufw commands. Keep the SSH access of Elio on port %{ssh_port} open (restrict its source only if I give you Elio''s address). Allow only the public ports that must be reachable, and explain those you would close or restrict. Point out the ports exposed by Docker and the differences between the two firewalls.'
+    updates:
+      intro: "Here is what Elio (an inventory tool) knows of my Linux server and of its pending updates. Propose a procedure to install them."
+      task: "Propose a step by step procedure to install these updates, with the commands to run in order. Start with what must be checked and saved before (backups, disk space, sessions in progress), and say how to go back if it fails. Install what fixes exploited or critical vulnerabilities first. For each step, say which services or containers restart, the interruption to expect, and how to check that everything works again. Tell apart the steps that can be done at once and those to plan at a quiet time, a reboot above all. Point out the risky updates (databases, kernel, major versions) and what to read in their release notes. Keep the SSH access open on port %{ssh_port}. Ask me what you miss (what the server is for, its backups, the times when it can stop) rather than guess it."
+      reboot_waiting: "A reboot is already waiting (an update installed before needs it)"
+      failed_units: "Units already failed: %{units}"
+      exploited: "exploited: %{cves}"
+      needs_reboot: "needs a reboot"
+      containers: "containers: %{names}"
+      commands: "commands: %{commands}"
+      packages: "system packages: %{names}"
+      reboot_step: "reboot on the kernel already installed (%{kernel})"
+      compose: "Compose project %{name} (%{images})"
+      image: "image %{name}"
+      security: "security"
+      cves:
+        one: "fixes %{count} CVE"
+        other: "fixes %{count} CVEs"
+      others:
+        one: "and %{count} other package"
+        other: "and %{count} other packages"
   server_prompts:
     dialog:
       copy_hint: Generated from the last inventory. No key, token or password is included.
@@ -793,6 +819,9 @@ en:
     firewall:
       button: Prompt to propose firewall rules
       title: 'Prompt for an AI: firewall rules'
+    updates:
+      button: "Prompt for an update procedure"
+      title: "Prompt for an AI: update procedure"
     custom:
       included: Your instructions are included.
       edit: Edit the instructions
@@ -824,6 +853,8 @@ en:
       no_record_yet: 'No DNS record yet: the sources have not been synchronized.'
       synchronized_html: synchronized %{time}
       last_sync_failed: "· last sync failed: %{error}"
+      dangling: "CNAME to a missing name"
+      known_address: "known address"
       conflicts: Differs by source
       ip_names:
         zero: "No name leads to %{ip}."
