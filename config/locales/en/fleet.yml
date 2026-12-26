@@ -495,6 +495,7 @@ en:
       preview: Preview
       preview_empty: Nothing to preview.
     note:
+      about: "About:"
       edited: edited
       edit: Edit
       delete: Delete

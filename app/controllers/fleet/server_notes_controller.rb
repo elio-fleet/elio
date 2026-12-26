@@ -7,12 +7,15 @@ class ServerNotesController < ApplicationController
   before_action -> { raise NotAuthorized unless @note.deletable_by?(current_user) }, only: :destroy
 
   def create
-    note = @server.notes.new(body: params.expect(server_note: [ :body ])[:body], user: current_user)
+    attributes = params.expect(server_note: [ :body, :activity_id ])
+    note = @server.notes.new(body: attributes[:body], user: current_user)
+    # Written on the page of an event: the event must be one of this server.
+    note.activity = @server.activities.find(attributes[:activity_id]) if attributes[:activity_id].present?
     if note.save
       Activity.record!(:server_note_added, server: @server, excerpt: note.excerpt)
-      redirect_to notes_path, notice: t("server_notes_controller.added"), status: :see_other
+      redirect_to back_to(note), notice: t("server_notes_controller.added"), status: :see_other
     else
-      redirect_to notes_path, alert: note.errors.full_messages.to_sentence, status: :see_other
+      redirect_to back_to(note), alert: note.errors.full_messages.to_sentence, status: :see_other
     end
   end
 
@@ -48,6 +51,8 @@ class ServerNotesController < ApplicationController
   def set_note
     @note = @server.notes.find(params[:id])
   end
+
+  def back_to(note) = note.activity ? activity_path(note.activity, anchor: "event-notes") : notes_path
 
   def notes_path(**params) = server_path(@server, tab: "journal", **params.compact)
 end

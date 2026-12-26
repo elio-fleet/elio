@@ -21,6 +21,12 @@
         <% end %>
       </span>
     </header>
+    <% if note.subject && !local_assigns[:on_event] %>
+      <p class="note-about mt-1.5 border-l-2 border-line pl-2 text-xs text-ink-3">
+        <%= t("server_notes.note.about") %>
+        <%= note.activity ? link_to(note.subject, activity_path(note.activity), class: "hover:text-accent hover:underline", data: { turbo_frame: "_top" }) : note.subject %>
+      </p>
+    <% end %>
     <div class="note-body prose-note mt-1.5 text-sm text-ink"><%= note.html %></div>
   </article>
 <% end %>

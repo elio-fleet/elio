@@ -114,6 +114,8 @@ class Activity < ApplicationRecord
   belongs_to :user, optional: true
   belongs_to :server, optional: true
   belongs_to :public_key, optional: true
+  # Written to explain it (nullified by the database when the event is deleted).
+  has_many :notes, class_name: "ServerNote"
 
   validates :kind, inclusion: { in: KINDS.keys.map(&:to_s) }
 
@@ -153,6 +155,9 @@ class Activity < ApplicationRecord
   def self.category_label(category) = I18n.t("activity.categories.#{category}")
 
   def author_name = user&.email || I18n.t("activity.system")
+
+  # A note may say why it happened: it stays with its server. Not on a note.
+  def annotatable? = server_id.present? && kind != "server_note_added"
 
   def server_name = server&.name || data["server_name"]
 

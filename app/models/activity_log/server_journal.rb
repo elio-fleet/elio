@@ -22,7 +22,7 @@ class ServerJournal
   def notes
     return ServerNote.none unless filter.nil? || filter == "notes"
 
-    search.apply(server.notes.recent, ServerNote).includes(:user)
+    search.apply(server.notes.recent, ServerNote).includes(:user, activity: %i[user server public_key])
   end
 
   # The note itself is in the journal: not its "note added" activity as well.
@@ -32,7 +32,7 @@ class ServerJournal
     scope = Activity.recent.where(server: server).where.not(kind: "server_note_added")
     scope = scope.where(kind: ACCESS_KINDS) if filter == "access"
     scope = scope.where(kind: DEPLOYMENT_KINDS) if filter == "deployments"
-    search.apply(scope, Activity).includes(:user, :server, :public_key)
+    search.apply(scope, Activity).includes(:user, :server, :public_key, :notes)
   end
 
   # The entries of page `number` and whether older ones follow.
