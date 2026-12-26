@@ -88,16 +88,16 @@ class Inventory::PortAnalysis
               *(I18n.t("inventory.port_analysis.ipv6_blocked") if block_ipv6),
               *(I18n.t("inventory.port_analysis.no_expected_ports") if expected_ports.empty?),
               "sudo ufw default deny incoming", "sudo ufw default allow outgoing", *ssh_rules(ssh_port) ]
-    public_ports.reject { |entry| entry.port == ssh_port && entry.proto == "tcp" }.each do |entry|
+    filterable_ports.each do |entry|
       label = comment_for(entry)
       lines << if entry.container
-        I18n.t("inventory.port_analysis.docker", key: entry.key, container: container_label(entry.container))
+        [ I18n.t("inventory.port_analysis.docker", key: entry.key, container: container_label(entry.container)), *docker_drop_rule(entry) ].join("\n")
       elsif entry.unexpected
         I18n.t("inventory.port_analysis.unexpected", key: entry.key, label: label)
-      elsif expected_ports.empty? && DEFAULT_ALLOWED.exclude?([ entry.port, entry.proto ])
-        [ I18n.t("inventory.port_analysis.not_expected", key: entry.key, label: label), "# #{allow_rule(entry.port, entry.proto, label)}" ].join("\n")
-      else
+      elsif expected?(entry)
         allow_rule(entry.port, entry.proto, label)
+      else
+        [ I18n.t("inventory.port_analysis.not_expected", key: entry.key, label: label), "# #{allow_rule(entry.port, entry.proto, label)}" ].join("\n")
       end
     end
     ports.select { |entry| entry.scope == "private" }.each do |entry|
@@ -107,7 +107,44 @@ class Inventory::PortAnalysis
     lines.join("\n")
   end
 
+  # What the suggested rules would change for the public ports, SSH aside:
+  # { open: still reachable, closed: no longer, docker: published by Docker, not filtered by ufw }.
+  def suggestion_effect
+    docker, others = filterable_ports.partition(&:container)
+    open, closed = others.partition { |entry| expected?(entry) }
+    { open: open, closed: closed, docker: docker }
+  end
+
+  # The address the server sees Elio come from (network inventory), nil when not known yet.
+  def elio_address = server.inventory("network")&.data&.dig("elio_address")
+
+  # The SSH sources chosen for this server leave Elio out: applied as they are, they would cut its access.
+  def elio_locked_out?
+    sources = server.ssh_sources
+    elio_address.present? && sources.any? && sources.none? { |source| source.covers?(elio_address) }
+  end
+
   private
+
+  def filterable_ports = public_ports.reject { |entry| entry.port == server.port && entry.proto == "tcp" }
+
+  # Without expected ports, only DEFAULT_ALLOWED.
+  def expected?(entry) = expected_ports.empty? ? DEFAULT_ALLOWED.include?([ entry.port, entry.proto ]) : !entry.unexpected
+
+  # A port published by Docker that is not expected: how to close it in the
+  # DOCKER-USER chain, for what comes in by the interface of the default
+  # route. Matched on the port asked for (ctorigdstport): in this chain the
+  # destination is already the container's.
+  def docker_drop_rule(entry)
+    return if expected?(entry)
+
+    routes = Array(server.inventory("network")&.data&.dig("routes"))
+    interface = routes.find { |route| route["destination"] == "default" && route["family"] == "ipv4" }&.dig("interface")
+    return unless interface.to_s.match?(/\A[\w.@-]+\z/)
+
+    [ I18n.t("inventory.port_analysis.docker_drop", interface: interface),
+      "# sudo iptables -I DOCKER-USER -i #{interface} -p #{entry.proto} -m conntrack --ctorigdstport #{entry.port} --ctdir ORIGINAL -j DROP" ]
+  end
 
   def listening = collected? ? Array(@snapshot.data["listening"]) : []
 
@@ -178,14 +215,22 @@ class Inventory::PortAnalysis
   end
 
   # SSH first: open to everyone, or only from the SSH sources of the server
-  # (with a reminder that Elio's own address must be among them).
+  # (Elio's own address is added when they leave it out, or a reminder when
+  # it is not known).
   def ssh_rules(ssh_port)
     sources = server.ssh_sources
     return [ allow_rule(ssh_port, "tcp", "ssh (Elio)") ] if sources.empty?
 
     [ I18n.t("inventory.port_analysis.ssh_sources", names: sources.map(&:name).join(", ")),
-      I18n.t("inventory.port_analysis.ssh_sources_elio"),
+      *elio_rule(ssh_port),
       *sources.map { |source| "sudo ufw allow from #{source.cidr} to any port #{ssh_port} proto tcp comment 'ssh (#{source.comment_name})'" } ]
+  end
+
+  def elio_rule(ssh_port)
+    return I18n.t("inventory.port_analysis.ssh_sources_elio") if elio_address.nil?
+    return unless elio_locked_out?
+
+    [ I18n.t("inventory.port_analysis.elio_added", address: elio_address), "sudo ufw allow from #{elio_address} to any port #{ssh_port} proto tcp comment 'ssh (Elio)'" ]
   end
 
   def allow_rule(port, proto, comment)

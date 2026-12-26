@@ -9,7 +9,7 @@
 module ImageRegistry::UpdateCheck
   MAX = 300
 
-  def self.call(client: ImageRegistry::Client.new(credentials: credentials))
+  def self.call(client: ImageRegistry::Client.new(credentials: ImageRegistry::Credentials.all))
     images = docker_images
     references = images.keys.filter_map { |text| ImageRegistry::Reference.parse(text)&.then { |reference| [ text, reference ] } }.to_h
     updates = ImageUpdate.where(reference: references.keys).index_by(&:reference)
@@ -50,14 +50,6 @@ module ImageRegistry::UpdateCheck
   end
 
   def self.servers_with_docker = Server.where(id: Inventory::Snapshot.where(category: "docker").select(:server_id)).includes(:inventory_snapshots)
-
-  # "ghcr.io alice ghp_…" lines of the settings → { "ghcr.io" => ["alice", "ghp_…"] }.
-  def self.credentials(text = AppSetting.current.docker_registry_credentials)
-    text.to_s.lines.filter_map do |line|
-      registry, user, token = line.split
-      [ registry == "index.docker.io" ? "docker.io" : registry, [ user, token ] ] if token
-    end.to_h
-  end
 
   def self.log_update(update, uses)
     return unless AppSetting.current.docker_alert_updates

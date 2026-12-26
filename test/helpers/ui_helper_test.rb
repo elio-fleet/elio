@@ -67,11 +67,12 @@ class UiHelperTest < ActionView::TestCase
   test "sidebar_link marks the active page" do
     render html: sidebar_link("Serveurs", "/servers", icon: :server_stack, active: true, count: 12) +
                  sidebar_link("Clés SSH", "/ssh-keys", icon: :key, active: false) +
-                 sidebar_link("Vulnérabilités", "/vulnerabilities", icon: :shield_exclamation, active: false, count: SidebarCounts::Count.new(19, :crit))
+                 sidebar_link("Vulnérabilités", "/vulnerabilities", icon: :shield_exclamation, active: false, count: SidebarCounts::Count.new(19, :crit, "19 CVE"))
 
     assert_select "a[href='/servers'][aria-current=page].bg-accent-soft", text: /Serveurs\s*12/
     assert_select "a[href='/servers'] .sidebar-count.text-ink-3", "12"
     assert_select "a[href='/ssh-keys']:not([aria-current])", text: "Clés SSH"
+    assert_select "a[href='/vulnerabilities'][title='19 CVE']"
     assert_select "a[href='/vulnerabilities'] .sidebar-count.text-crit-ink[data-tone=crit]", "19"
   end
 

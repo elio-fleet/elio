@@ -525,4 +525,17 @@ class ServersControllerTest < ActionDispatch::IntegrationTest
     assert_select "form input[type=submit] ~ button.test-connection[formaction=?][formnovalidate]", test_connection_servers_path
     assert_select "#server-connection-test"
   end
+
+  test "the Overview tab lists the last reboots and system upgrades" do
+    sign_in users(:one)
+    servers(:web).inventory_snapshots.create!(category: "os", status: "ok", data: { "name" => "Debian 12", "booted_at" => 1.day.ago.iso8601 }, collected_at: Time.current, checked_at: Time.current)
+    get server_path(servers(:web), tab: "overview")
+    assert_select ".system-restarts", 0
+
+    Activity.record!(:server_rebooted, server: servers(:web), user: nil, booted_at: 1.day.ago.iso8601, was_required: true)
+    Activity.record!(:server_unreachable, server: servers(:web), user: nil)
+    get server_path(servers(:web), tab: "overview")
+    assert_select ".system-restarts .system-restart", 1
+    assert_select ".system-restart", /il était requis/
+  end
 end

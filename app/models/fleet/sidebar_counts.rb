@@ -2,36 +2,54 @@
 # something to handle (the rule of the design system); cheap queries only,
 # since the sidebar is on every page.
 class SidebarCounts
-  Count = Data.define(:value, :tone)
+  # `hint`: what is counted, the tooltip of the entry.
+  Count = Data.define(:value, :tone, :hint)
 
   def initialize(settings: AppSetting.current)
     @settings = settings
   end
 
-  def servers = Count.new(Server.count, nil)
+  # The unreachable servers in red, else the total.
+  def servers
+    total = Server.count
+    unreachable = Server.where(reachable: false).count
+    return count(unreachable, :crit, :unreachable, total: total) if unreachable.positive?
+
+    count(total, nil, :servers)
+  end
+
+  # The temporary accesses under way.
+  def temporary_accesses
+    active = TemporaryAccess.active.count
+    count(active, nil, :temporary_accesses) if active.positive?
+  end
 
   # Fixable CVEs of the servers' own packages that alert (what makes a server critical).
   def vulnerabilities
-    count = VulnerabilityCount.fixable_now(@settings.vulnerability_alert_severity)
-    Count.new(count, :crit) if count.positive?
+    cves = VulnerabilityCount.fixable_now(@settings.vulnerability_alert_severity)
+    count(cves, :crit, :vulnerabilities) if cves.positive?
   end
 
   def docker
     critical = Server.where(docker_status: "crit").count
-    return Count.new(critical, :crit) if critical.positive?
+    return count(critical, :crit, :docker_critical) if critical.positive?
 
     warning = Server.where(docker_status: "warn").count
-    Count.new(warning, :warn) if warning.positive?
+    count(warning, :warn, :docker_warning) if warning.positive?
   end
 
   # Servers with a scheduled task (timer) failed or late.
   def scheduled_tasks
-    count = Server.where("EXISTS (SELECT 1 FROM jsonb_array_elements(servers.health_reasons) reason WHERE reason->>'key' LIKE 'health.timer%')").count
-    Count.new(count, :warn) if count.positive?
+    servers = Server.where("EXISTS (SELECT 1 FROM jsonb_array_elements(servers.health_reasons) reason WHERE reason->>'key' LIKE 'health.timer%')").count
+    count(servers, :warn, :scheduled_tasks) if servers.positive?
   end
 
   def running_tasks
-    count = BackgroundTask.unfinished.count
-    Count.new(count, nil) if count.positive?
+    running = BackgroundTask.unfinished.count
+    count(running, nil, :running_tasks) if running.positive?
   end
+
+  private
+
+  def count(value, tone, hint, **options) = Count.new(value, tone, I18n.t("sidebar_counts.#{hint}", count: value, **options))
 end

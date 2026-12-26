@@ -56,4 +56,25 @@ class Dns::AlertsTest < ActiveSupport::TestCase
     end
     assert_equal "app.example.test diffère entre OVHcloud, Technitium", Activity.of_kind(:dns_record_conflict).sole.summary
   end
+
+  test "a known address outside the fleet, alone or in a range, is not reported" do
+    AppSetting.current.update!(dns_alert_outside: true, dns_known_addresses: %w[198.51.100.0/24 2001:db8::7])
+    Dns::Store.replace("ovh", [ row("a.example.test", "192.0.2.1") ])
+    Dns::Store.replace("ovh", [ row("cdn.example.test", "198.51.100.9"), row("six.example.test", "2001:db8:0::7").merge(record_type: "AAAA"), row("new.example.test", "192.0.2.9") ])
+    assert_equal [ "new.example.test" ], Activity.of_kind(:dns_record_outside_fleet).map { |activity| activity.data["record"] }
+    assert_equal [ "new.example.test" ], DnsRecord.outside_fleet.pluck(:name)
+  end
+
+  test "a CNAME to a missing name of a zone that is read: reported once, when the alert is on" do
+    cname = ->(name, target) { row(name, target).merge(record_type: "CNAME") }
+    fine = [ row("app.example.test", "198.51.100.9"), row("*.apps.example.test", "198.51.100.9"), cname.("a.example.test", "app.example.test"),
+             cname.("b.example.test", "one.apps.example.test"), cname.("c.example.test", "elsewhere.other.test"), cname.("d.example.test", "gone1.example.test") ]
+    Dns::Store.replace("ovh", fine)
+    assert_equal [ "d.example.test" ], DnsRecord.dangling.pluck(:name)
+
+    AppSetting.current.update!(dns_alert_dangling: true)
+    2.times { Dns::Store.replace("ovh", fine + [ cname.("e.example.test", "gone2.example.test") ]) }
+    assert_equal [ "e.example.test pointe vers gone2.example.test, qui n'existe pas" ], Activity.of_kind(:dns_cname_dangling).map(&:summary)
+    assert_equal({ outside: 2, without_name: 3, conflict: 0, dangling: 2 }, Dns.alert_counts)
+  end
 end

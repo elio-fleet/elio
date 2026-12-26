@@ -56,6 +56,12 @@ class DnsRecordsControllerTest < ActionDispatch::IntegrationTest
 
     get dns_records_path(filter: "outside")
     assert_select "tr.dns-record", 4
+    get dns_records_path(filter: "dangling")
+    assert_response :success
+    AppSetting.current.update!(dns_known_addresses: [ DnsRecord.outside_fleet.find_by!(name: "old.example.test").value ])
+    get dns_records_path
+    assert_select "tr.dns-record[data-name='old.example.test'] .dns-known", "adresse connue"
+    AppSetting.current.update!(dns_known_addresses: [])
     get dns_records_path(zone: "internal.test", q: "vpn")
     assert_select "tr.dns-record", 1
 

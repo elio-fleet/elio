@@ -94,6 +94,7 @@ test "summaries" do
       [ :server_back_online, {} ] => "« Web » répond à nouveau",
       [ :os_upgraded, { from: "Debian 11", to: "Debian 12" } ] => "« Web » est passé de Debian 11 à Debian 12",
       [ :server_rebooted, {} ] => "« Web » a redémarré",
+      [ :server_rebooted, { from_kernel: "6.1.0-25-amd64", to_kernel: "6.1.0-28-amd64", was_required: true } ] => "« Web » a redémarré (nouveau noyau, 6.1.0-25-amd64 → 6.1.0-28-amd64)",
       [ :health_warning, { reasons: [ "Redémarrage requis", "Mémoire à 92 %" ] } ] => "« Web » est à surveiller : Redémarrage requis, Mémoire à 92 %",
       [ :health_recovered, {} ] => "« Web » est de nouveau sain",
       [ :docker_warning, { reasons: [ "Conteneur web arrêté" ], new_reasons: true } ] => "Nouveau problème avec Docker de « Web », toujours à surveiller : Conteneur web arrêté",

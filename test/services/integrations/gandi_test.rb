@@ -85,6 +85,15 @@ class Integrations::GandiTest < ActiveSupport::TestCase
     end
   end
 
+  test "the automatic renewal turned off: logged once, not on the first sync" do
+    @integration.update!(settings: @integration.settings.merge("alert_autorenew_off" => true))
+    sync
+    assert_equal 0, Activity.of_kind(:gandi_autorenew_off).count
+    @integration.reload.update_columns(state: @integration.state.merge("autorenew_off" => [ "example.net" ]))
+    2.times { sync }
+    assert_equal [ "Domaine Gandi example.com : le renouvellement automatique est désactivé" ], Activity.of_kind(:gandi_autorenew_off).map(&:summary)
+  end
+
   test "test the connection, readable errors" do
     assert_equal "Connecté à Gandi : 3 domaines lisibles, 2 sur LiveDNS. Elio ne fait que lire : ne donnez au jeton que des droits de lecture.", Integrations::Gandi.test_connection(@integration)
 
