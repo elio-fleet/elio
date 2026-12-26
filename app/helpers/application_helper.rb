@@ -33,10 +33,19 @@ module ApplicationHelper
   def relative_time_tag(time, prefix: "", expired: nil, **options)
     text = expired && time <= Time.current ? expired : "#{prefix}#{relative_time_in_words(time)}"
 
-    tag.time text, datetime: time.iso8601, title: l(time, format: :long),
+    tag.time text, datetime: time.iso8601, title: options.delete(:title) || l(time, format: :long),
                    data: { controller: "relative-time", relative_time_datetime_value: time.iso8601,
                            relative_time_prefix_value: prefix, relative_time_expired_value: expired }.compact,
                    **options
+  end
+
+  # Data read longer ago than this is shown as old: the inventories are planned every day at most.
+  OLD_DATA = 2.days
+
+  # When the data of a card was read; in orange, with the reason, once it is old.
+  def data_age(time)
+    old = time < OLD_DATA.ago
+    relative_time_tag(time, class: [ "data-age", ("font-medium text-warn-ink" if old) ].compact.join(" "), **(old ? { title: t("ui.old_data", date: l(time, format: :long)) } : {}))
   end
 
   # Why a field was refused, right below it.

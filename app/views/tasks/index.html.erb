@@ -13,6 +13,7 @@
   <%= render "activities/journal_tabs", current: "runs" %>
 
   <%= render "tasks/workers_warning", workers_running: @workers_running %>
+  <%= render "tasks/now", now: @now if @now.any? %>
 
   <%= filter_bar do %>
   <nav class="task-filters flex flex-wrap gap-2" aria-label="<%= t(".status") %>">

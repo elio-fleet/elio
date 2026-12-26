@@ -160,6 +160,7 @@ en:
   throttled:
     too_many: 'Too many attempts: try again in a few minutes.'
   ui:
+    old_data: "Read on %{date}: old data, check that the inventory of this server still runs."
     since_prefix: "started "
     extension_settings: Extension settings
     trend: Trend

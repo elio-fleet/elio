@@ -160,6 +160,7 @@ fr:
   throttled:
     too_many: 'Trop de tentatives : réessayez dans quelques minutes.'
   ui:
+    old_data: "Lu le %{date} : donnée ancienne, vérifiez que l'inventaire de ce serveur tourne encore."
     since_prefix: "apparu "
     extension_settings: Réglages de l'extension
     trend: Tendance

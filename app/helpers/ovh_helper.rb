@@ -21,5 +21,13 @@ module OvhHelper
     status_badge(FIREWALL_VERDICTS.fetch(verdict), t("ovh_helper.verdicts.#{verdict}"), class: "ovh-firewall-verdict")
   end
 
+  # To the page of the resource in the OVHcloud control panel (admins and
+  # operators: who can act on it).
+  def ovh_manager_link(resource, label = t("ovh_helper.manager"))
+    return unless can?(:operate)
+
+    link_to label, Integrations::Ovh::Manager.url(Integration.find_enabled(:ovh), resource), target: "_blank", rel: "noopener", class: "ovh-manager text-xs font-medium text-accent hover:underline"
+  end
+
   def ovh_match_label(resource) = resource.matched_by.presence && t("ovh_resource.matches.#{resource.matched_by}", default: "")
 end

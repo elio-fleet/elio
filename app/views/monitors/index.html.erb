@@ -63,4 +63,5 @@
 <% else %>
   <p class="card px-4 py-6 text-sm text-ink-3"><%= @integration.last_synced_at ? t(".monitor_matches") : t(".not_synchronized_uptime_kuma") %></p>
 <% end %>
+<%= render "integrations/uptime_kuma/suggested", domains: Integrations::Coolify::UnwatchedDomains.call, base_url: base_url, show_server: true if @filter == "without" || (@filter.nil? && @q.blank?) %>
 <% end %>
