@@ -2,7 +2,12 @@
 <section id="onboarding" class="mb-5 rounded-xl border border-accent/40 bg-accent-soft/50 p-6">
   <div class="flex items-center justify-between gap-4">
     <h2 class="text-lg font-semibold"><%= t(".getting_started_elio") %></h2>
-    <span class="text-sm font-medium text-accent"><%= checklist.done_count %>/<%= checklist.steps.size %></span>
+    <div class="flex items-center gap-3">
+      <% if checklist.hideable? && can?(:administer) %>
+        <%= button_to t(".hide"), settings_onboarding_path, method: :delete, class: "btn btn-ghost btn-sm" %>
+      <% end %>
+      <span class="text-sm font-medium text-accent"><%= checklist.done_count %>/<%= checklist.steps.size %></span>
+    </div>
   </div>
   <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-accent-soft">
     <div class="h-full rounded-full bg-accent" style="width: <%= (100 * checklist.done_count / checklist.steps.size) %>%"></div>
@@ -32,6 +37,10 @@
                       class: "btn btn-primary mt-3" %>
               <% when :public_key %>
                 <%= link_to t(".add_key"), new_public_key_path, class: "btn btn-primary" %>
+              <% when :automations %>
+                <%= link_to t(".automations"), settings_automations_path, class: "btn btn-primary" if can?(:administer) %>
+              <% when :notifications %>
+                <%= link_to t(".notifications"), new_settings_notification_channel_path, class: "btn btn-primary" if can?(:administer) %>
               <% when :inventory %>
                 <% if can?(:operate) && (server = Server.where(ssh_ok: true).order(:name).first) %>
                   <%= button_to t(".inventory", server_name: server.name), server_inventory_path(server), class: "btn btn-primary" %>

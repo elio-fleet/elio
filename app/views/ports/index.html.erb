@@ -15,7 +15,7 @@
 <%= search_results_frame do %>
 <% if @rows.any? %>
   <div class="card overflow-x-auto">
-    <table id="public-ports" class="table-dense">
+    <table id="public-ports" data-controller="table-cards" class="table-dense table-cards">
       <thead><tr><th class="pl-4"><%= t(".port") %></th><th><%= t(".server") %></th><th><%= t("words.process") %></th><th><%= t(".service_container") %></th><th class="pr-4"><%= t("words.firewall") %></th></tr></thead>
       <tbody>
         <% @rows.each do |server, port| %>

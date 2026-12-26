@@ -75,7 +75,9 @@ class Inventory::Collection
       snapshot.update!(status: outcome.status, message: outcome.message, data: kept, privileged: privileged, collected_at: now, checked_at: now)
       log_changes(collector, previous, kept) if previous
       attributes = collector.server_attributes(data)
+      addresses = @server.ip_addresses
       @server.update_columns(attributes) if attributes.any?
+      Integrations::ReattachJob.schedule if addresses.sort != @server.ip_addresses.sort
       # What follows (the next categories' records, the health) reads the new
       # snapshot, not the copy loaded before the collection.
       @server.inventory_snapshots.reset

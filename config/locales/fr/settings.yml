@@ -2,6 +2,8 @@ fr:
   settings_controller:
     saved: Paramètres enregistrés.
   settings:
+    onboardings_controller:
+      hidden: "Étapes de démarrage masquées."
     language:
       title: Langue
       label: Langue par défaut

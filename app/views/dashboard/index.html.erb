@@ -18,7 +18,8 @@
     <% end %>
   <% end %>
 
-  <% if can?(:operate) && !@checklist.complete? %>
+  <%# The optional steps are for an administrator. %>
+  <% if can?(@checklist.hideable? ? :administer : :operate) && @checklist.shown? %>
     <%= render "dashboard/checklist", checklist: @checklist %>
   <% end %>
 

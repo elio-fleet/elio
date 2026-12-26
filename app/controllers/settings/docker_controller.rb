@@ -16,7 +16,7 @@ module Settings
 
     def update
       AppSetting.current.update!(params.expect(app_setting: ALERTS))
-      Server.where(id: Inventory::Snapshot.where(category: "docker").select(:server_id)).find_each(&:refresh_health!)
+      Server.refresh_health_together!(Server.where(id: Inventory::Snapshot.where(category: "docker").select(:server_id)))
       redirect_to settings_docker_path, notice: t("docker_controller.saved")
     end
 

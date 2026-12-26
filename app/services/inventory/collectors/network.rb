@@ -8,7 +8,8 @@ require "json"
 # host) connects from, as the server sees it: the one its firewall must let in.
 # Loopback and link-local addresses, and the interfaces of containers
 # (Docker bridges, the host side of veth pairs) are left out: they say
-# nothing about how to reach the server. Inside a container (an LXC on
+# nothing about how to reach the server; so are the tunnels that are off
+# without an address (tunl0, sit0, gre0… created by their kernel module). Inside a container (an LXC on
 # Proxmox), eth0 is itself a veth: it is the server's network card, kept as
 # ethernet. The addresses feed the matching of external resources
 # (Uptime Kuma probes, OVH IPs) with the servers.
@@ -45,8 +46,11 @@ class Inventory::Collectors::Network < Inventory::Collector
         { "address" => info["local"], "family" => info["family"] == "inet" ? "ipv4" : "ipv6", "prefix" => info["prefixlen"],
           "scope" => Inventory::IpScope.of(info["local"]), "temporary" => (true if info["temporary"]) }.compact
       end
+      up = Array(entry["flags"]).include?("UP")
+      next if kind == "tunnel" && !up && addresses.empty?
+
       { "name" => name, "kind" => kind, "state" => entry["operstate"], "mac" => mac(entry["address"]),
-        "up" => Array(entry["flags"]).include?("UP"), "addresses" => addresses }.compact
+        "up" => up, "addresses" => addresses }.compact
     end
     { "interfaces" => interfaces, "addresses" => interfaces.flat_map { |interface| interface["addresses"].map { |address| address.merge("interface" => interface["name"], "kind" => interface["kind"]) } },
       "routes" => parse_routes(sections["route"], "ipv4") + parse_routes(sections["route6"], "ipv6"), "dns" => parse_dns(sections["dns"]), "elio_address" => parse_client(sections["client"]) }.compact

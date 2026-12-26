@@ -112,6 +112,7 @@ fr:
       label: Rechercher (⌘K)
       text: Rechercher…
     confirm_dialog:
+      type_name: "Pour confirmer, tapez"
       title: Êtes-vous sûr ?
       cancel: Annuler
       confirm: Confirmer
@@ -159,6 +160,7 @@ fr:
   throttled:
     too_many: 'Trop de tentatives : réessayez dans quelques minutes.'
   ui:
+    old_data: "Lu le %{date} : donnée ancienne, vérifiez que l'inventaire de ce serveur tourne encore."
     since_prefix: "apparu "
     extension_settings: Réglages de l'extension
     trend: Tendance
@@ -186,6 +188,18 @@ fr:
         start: il y a 1 an
         middle: 6 mois
     now_axis: maintenant
+    average_and_maximum: "moyenne %{average} · maximum %{maximum}"
+    chart_maxima: "maximum de chaque jour"
+    chart_events:
+      reboot:
+        one: "%{count} redémarrage ou mise à niveau du système"
+        other: "%{count} redémarrages ou mises à niveau du système"
+      deployment:
+        one: "%{count} déploiement"
+        other: "%{count} déploiements"
+      deploy_failed:
+        one: "%{count} déploiement échoué"
+        other: "%{count} déploiements échoués"
     breadcrumb: Fil d'Ariane
     more_actions: Plus d'actions
     more: Plus
@@ -442,4 +456,4 @@ fr:
       disabled: 'SMTP_ADDRESS n''est pas défini : pas d''emails (liens d''invitation à copier à la main, pas de mot de passe oublié, pas de notifications par email)'
       disabled_fix: définir SMTP_ADDRESS, SMTP_PORT, ELIO_MAIL_FROM, et SMTP_USERNAME / SMTP_PASSWORD si le serveur les demande
       failed: '%{server} : %{error}'
-      failed_fix: vérifier SMTP_ADDRESS, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD, et que cette machine peut joindre le serveur
+      failed_fix: vérifier SMTP_ADDRESS, SMTP_PORT, SMTP_TLS (true pour SMTPS), SMTP_USERNAME, SMTP_PASSWORD, et que cette machine peut joindre le serveur

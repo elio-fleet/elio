@@ -112,6 +112,7 @@ en:
       label: Search (⌘K)
       text: Search…
     confirm_dialog:
+      type_name: "To confirm, type"
       title: Are you sure?
       cancel: Cancel
       confirm: Confirm
@@ -159,6 +160,7 @@ en:
   throttled:
     too_many: 'Too many attempts: try again in a few minutes.'
   ui:
+    old_data: "Read on %{date}: old data, check that the inventory of this server still runs."
     since_prefix: "started "
     extension_settings: Extension settings
     trend: Trend
@@ -186,6 +188,18 @@ en:
         start: 1 year ago
         middle: 6 months
     now_axis: now
+    average_and_maximum: "average %{average} · maximum %{maximum}"
+    chart_maxima: "maximum of each day"
+    chart_events:
+      reboot:
+        one: "%{count} reboot or system upgrade"
+        other: "%{count} reboots or system upgrades"
+      deployment:
+        one: "%{count} deployment"
+        other: "%{count} deployments"
+      deploy_failed:
+        one: "%{count} failed deployment"
+        other: "%{count} failed deployments"
     breadcrumb: Breadcrumb
     more_actions: More actions
     more: More
@@ -442,4 +456,4 @@ en:
       disabled: 'SMTP_ADDRESS is not set: no emails (invitation links to copy by hand, no password reset, no email notifications)'
       disabled_fix: set SMTP_ADDRESS, SMTP_PORT, ELIO_MAIL_FROM, and SMTP_USERNAME / SMTP_PASSWORD if the server asks for them
       failed: '%{server}: %{error}'
-      failed_fix: check SMTP_ADDRESS, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD, and that this machine may reach the server
+      failed_fix: check SMTP_ADDRESS, SMTP_PORT, SMTP_TLS (true for SMTPS), SMTP_USERNAME, SMTP_PASSWORD, and that this machine may reach the server

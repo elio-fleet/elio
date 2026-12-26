@@ -52,7 +52,7 @@
 <%= search_results_frame do %>
   <% if @pager.records.any? %>
     <div class="card overflow-x-auto">
-      <table id="coolify-resources" class="table-dense">
+      <table id="coolify-resources" data-controller="table-cards" class="table-dense table-cards">
         <thead><tr><th class="pl-4"><%= t("integrations.coolify.server_tab.resource") %></th><th><%= t(".server") %></th><th><%= t(".team_project") %></th><th class="col-secondary"><%= t("integrations.coolify.server_tab.domains") %></th><th class="pr-4"><%= t("integrations.coolify.server_tab.state") %></th></tr></thead>
         <tbody>
           <% @pager.records.each do |resource| %>

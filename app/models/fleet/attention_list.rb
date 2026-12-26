@@ -225,7 +225,8 @@ class AttentionList
 
   # Reasons raised by the extensions, by the start of their key.
   EXTENSION_ACTIONS = { "integrations.uptime_kuma." => [ :probes, "monitors" ], "dns." => [ :dns, "dns" ],
-                        "integrations.ovh.health.expiring" => [ :hosting, "ovh" ], "integrations.ovh." => [ :ports, "firewall" ],
+                        "integrations.ovh.health.expiring" => [ :hosting, "ovh" ], "integrations.ovh.health.no_reverse" => [ :hosting, "ovh" ],
+                        "integrations.ovh.health.reverse" => [ :hosting, "ovh" ], "integrations.ovh." => [ :ports, "firewall" ],
                         "integrations.coolify.health.dns" => [ :dns, "dns" ],
                         "integrations.coolify.health.stale_key" => [ :keys, "keys" ], "integrations.coolify." => [ :coolify, "coolify" ] }.freeze
 

@@ -9,6 +9,11 @@ class SidebarCounts
     @settings = settings
   end
 
+  ENTRIES = %i[servers vulnerabilities docker scheduled_tasks temporary_accesses running_tasks].freeze
+
+  # { entry => its Count, nil when there is nothing to show }, read once.
+  def to_h = @to_h ||= ENTRIES.index_with { |entry| public_send(entry) }
+
   # The unreachable servers in red, else the total.
   def servers
     total = Server.count

@@ -5,7 +5,7 @@ module Elio
   # version's section of CHANGELOG.md, so that pull requests never edit the
   # same lines. See changelog.d/README.md.
   class Changelog
-    HEADINGS = %w[Upgrading Added Changed Fixed Security Removed].freeze
+    HEADINGS = %w[Upgrading Added Changed Deprecated Fixed Security Removed].freeze
     REPOSITORY = "https://github.com/elio-fleet/elio".freeze
 
     class Error < StandardError; end

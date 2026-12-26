@@ -7,7 +7,7 @@
     <div class="flex items-center gap-2 text-xs text-ink-3">
       <%= inventory_status_badge(snapshot) %>
       <% if snapshot&.collected_at %>
-        <%= t(".read_html", collected_at: (relative_time_tag snapshot.collected_at)) %>
+        <%= t(".read_html", collected_at: (data_age snapshot.collected_at)) %>
       <% end %>
     </div>
   </div>

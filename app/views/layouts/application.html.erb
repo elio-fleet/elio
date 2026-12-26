@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <%# The system tests: no request started by a mouse hover, that could end after the test (and set the session again). %>
     <% if Rails.env.test? %><meta name="turbo-prefetch" content="false"><% end %>
+    <%# Back to the same page after an action (a form that redirects to it): the scroll stays where it was. %>
+    <%= turbo_refresh_method_tag :replace %>
+    <%= turbo_refresh_scroll_tag :preserve %>
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
     <%= csrf_meta_tags %>
@@ -26,6 +29,7 @@
     <%= render "shared/flash_container" %>
     <%= render "shared/confirm_dialog" %>
     <% if user_signed_in? %>
+      <div id="live" hidden data-turbo-permanent data-controller="live" data-live-url-value="<%= live_path %>" data-live-at-value="<%= Time.current.to_f %>" data-live-off-value="<%= !Rails.configuration.x.live_updates %>"></div>
       <%= render "shared/command_palette" %>
       <%= render "layouts/sidebar" %>
       <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-surface px-4 py-2.5 lg:hidden">

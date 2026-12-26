@@ -10,9 +10,8 @@ class OvhLinksController < ApplicationController
   def create
     resource = OvhResource.find(params[:ovh_resource_id])
     server = Server.find(params[:server_id]) if params[:server_id].present?
-    @integration.links.find_or_initialize_by(external_id: resource.link_key).update!(server: server, user: current_user)
     previous = resource.server
-    resource.update!(server: server, matched_by: server ? "manual" : nil, matched_address: nil)
+    resource.attach_by_hand!(server, user: current_user, integration: @integration)
     [ previous, server ].compact.uniq.each(&:refresh_health!)
 
     redirect_back_or_to ovh_path, notice: server ? t("ovh_links_controller.attached", resource_name: resource.name, server_name: server.name) : t("ovh_links_controller.detached", resource_name: resource.name)

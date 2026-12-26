@@ -117,6 +117,7 @@ en:
         other: Temporary accesses (%{count} in progress) and their history
     row:
       select_server: Tick “%{server_name}”
+      coolify_projects: "Coolify projects: %{names}"
       load_over_24_h: Load over 24 h (in % of the processors)
       refresh_status: Refresh the status
       refresh_status_2: Refresh the status of %{server_name}
@@ -284,6 +285,9 @@ en:
       temporary_access: Temporary access
       ongoing_html: "%{count} ongoing"
     checklist:
+      automations: "See the automations"
+      notifications: "Add a channel"
+      hide: "Hide these steps"
       generate_key: Generate the key
       add_server: Add a server
       open_test: Open %{order} to test
@@ -319,6 +323,14 @@ en:
       vulnerability_alert_severity_hint: From which severity a fixable vulnerability makes its servers critical and is notified. A server in several groups follows the strictest one.
       ssh_sources: Sources allowed to reach SSH
       ssh_sources_hint: 'The suggested firewall rules of its servers open SSH only to these sources. None checked: no restriction from this group.'
+      ufw_ipv6: "IPv6 in the firewall rules"
+      ufw_ipv6_open: "Open: its servers need IPv6"
+      ufw_ipv6_blocked: "Blocked, except these ports:"
+      ufw_ipv6_default_open: "As in the settings (open)"
+      ufw_ipv6_default_blocked: "As in the settings (blocked)"
+      ufw_ipv6_ports: "Ports open in IPv6"
+      ufw_ipv6_ports_placeholder: "80, 443/tcp"
+      ufw_ipv6_hint: "In the suggested ufw rules. A server in several groups keeps IPv6 open if one of them needs it."
       servers: Servers
       check_uncheck_all: Check / uncheck all
       server_yet_you_can: 'No server yet: you can add some to the group later.'
@@ -415,6 +427,10 @@ en:
     inventory_text: Elio reads the system, health, packages, services and ports of the server.
     add_key: Add a key to the keyring
     add_key_text: The public key of a team member or of a server.
+    automations: "Turn on the automations"
+    automations_text: "Elio then reads the servers on its own, at the interval you choose for each task."
+    notifications: "Set up the notifications"
+    notifications_text: "Slack, Discord, email or a webhook: be told about a problem without opening Elio."
   attention_list:
     actions:
       probes: See the probes
@@ -467,6 +483,8 @@ en:
       ask_administrator_generate: Ask an administrator to generate it.
       elio_s_key_install: Elio's key install command
       other_accounts: Another account (sudo, dedicated account) or a restriction to Elio's address
+      sudoers: "To let this account read everything (Docker, firewall, keys of the other accounts), then give it sudo without a password, with the same account:"
+      sudoers_command: "Command giving sudo to the account"
       install_html: 'The server does not know Elio''s key yet. Log in to it as %{login} and run this command, then try again:'
   server_group:
     colors:
@@ -564,6 +582,7 @@ en:
       variant: "Variant: %{variant}"
       any_system: Any system
       shell: Sent as a script (sh -c)
+      low_priority: "Low priority (nice, ionice)"
       sudo: Prefixed with sudo -n
       timeout:
         one: Stopped after 1 second

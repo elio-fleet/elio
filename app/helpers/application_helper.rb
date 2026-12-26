@@ -33,10 +33,31 @@ module ApplicationHelper
   def relative_time_tag(time, prefix: "", expired: nil, **options)
     text = expired && time <= Time.current ? expired : "#{prefix}#{relative_time_in_words(time)}"
 
-    tag.time text, datetime: time.iso8601, title: l(time, format: :long),
+    tag.time text, datetime: time.iso8601, title: options.delete(:title) || l(time, format: :long),
                    data: { controller: "relative-time", relative_time_datetime_value: time.iso8601,
                            relative_time_prefix_value: prefix, relative_time_expired_value: expired }.compact,
                    **options
+  end
+
+  # Data read longer ago than this is shown as old: the inventories are planned every day at most.
+  OLD_DATA = 2.days
+
+  # When the data of a card was read; in orange, with the reason, once it is old.
+  def data_age(time)
+    old = time < OLD_DATA.ago
+    relative_time_tag(time, class: [ "data-age", ("font-medium text-warn-ink" if old) ].compact.join(" "), **(old ? { title: t("ui.old_data", date: l(time, format: :long)) } : {}))
+  end
+
+  # Why a field was refused, right below it.
+  def field_error(message, id: nil)
+    tag.p(message.to_s.upcase_first, id: id, class: "field-error mt-1 text-xs font-medium text-crit-ink")
+  end
+
+  # The error of a field that is not an attribute of its record (a setting
+  # kept in a JSON column): errors.add(:base, message, field: key).
+  def setting_error(record, key)
+    error = record.errors.find { |candidate| candidate.options[:field].to_s == key.to_s }
+    field_error(error.message, id: "#{key}-error") if error
   end
 
   # "0 ligne", "1 ligne", "2 lignes": in French, 0 and 1 are singular
@@ -44,10 +65,6 @@ module ApplicationHelper
   def pluralize_fr(count, singular, plural)
     "#{count} #{count.to_i.abs < 2 ? singular : plural}"
   end
-
-  # Shell command adding the app's public key to ~/.ssh/authorized_keys of
-  # the account that runs it (KeyInstallGuide has the other accounts).
-  def ssh_key_install_command(ssh_key) = KeyInstallGuide.new(ssh_key).command
 
   # Docker tab of a server page: the number of containers, or the number of
   # Docker problems coloured by the Docker state (Inventory::DockerStatus).
