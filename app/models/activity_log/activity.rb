@@ -90,6 +90,7 @@ class Activity < ApplicationRecord
     Kind.new(:monitor_cert_expiring, :security, :warning),
     Kind.new(:server_without_monitor, :servers, :warning),
     Kind.new(:ovh_service_expiring, :servers, :warning),
+    Kind.new(:ovh_mitigation, :security, :warning),
     Kind.new(:gandi_domain_expiring, :servers, :warning),
     Kind.new(:dns_record_outside_fleet, :security, :warning),
     Kind.new(:dns_record_conflict, :configuration, :info),
@@ -114,6 +115,8 @@ class Activity < ApplicationRecord
   belongs_to :user, optional: true
   belongs_to :server, optional: true
   belongs_to :public_key, optional: true
+  # Written to explain it (nullified by the database when the event is deleted).
+  has_many :notes, class_name: "ServerNote"
 
   validates :kind, inclusion: { in: KINDS.keys.map(&:to_s) }
 
@@ -143,6 +146,7 @@ class Activity < ApplicationRecord
   def self.record!(kind, server: nil, public_key: nil, unix_user: nil, user: Current.user, **data)
     data[:server_name] ||= server&.name
     data[:public_key_name] ||= public_key&.name
+    data[:together] = true if Current.events_together
     create!(kind: kind.to_s, server: server, public_key: public_key, unix_user: unix_user, user: user, data: data.compact)
   end
 
@@ -153,6 +157,12 @@ class Activity < ApplicationRecord
   def self.category_label(category) = I18n.t("activity.categories.#{category}")
 
   def author_name = user&.email || I18n.t("activity.system")
+
+  # One of the events of a single change made to many servers: notified with them.
+  def together? = data["together"] == true
+
+  # A note may say why it happened: it stays with its server. Not on a note.
+  def annotatable? = server_id.present? && kind != "server_note_added"
 
   def server_name = server&.name || data["server_name"]
 

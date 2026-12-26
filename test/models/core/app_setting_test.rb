@@ -30,4 +30,23 @@ class AppSettingTest < ActiveSupport::TestCase
     assert setting.errors.key?(:health_sustained_minutes)
     assert AppSetting.new(health_swap_warn: 80).valid?, "a warning alone"
   end
+
+  test "the expected time zone: compared by its clock, not by name" do
+    setting = AppSetting.current
+    assert_not setting.unexpected_time_zone?("Asia/Tokyo"), "nothing expected"
+
+    setting.update!(expected_time_zone: "Etc/UTC")
+    assert_not setting.unexpected_time_zone?("UTC")
+    assert_not setting.unexpected_time_zone?(nil)
+    assert setting.unexpected_time_zone?("Europe/Paris")
+    assert setting.unexpected_time_zone?("Nowhere/Land"), "a name Elio does not know"
+
+    setting.update!(expected_time_zone: "Europe/Paris")
+    assert_not setting.unexpected_time_zone?("Europe/Madrid"), "the same hour all year"
+    assert setting.unexpected_time_zone?("Africa/Tunis"), "the same hour in winter only"
+
+    assert_not AppSetting.new(expected_time_zone: "Mars/Base").valid?
+    setting.update!(expected_time_zone: "")
+    assert_nil setting.expected_time_zone
+  end
 end

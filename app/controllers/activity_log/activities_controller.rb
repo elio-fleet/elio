@@ -7,7 +7,7 @@ class ActivitiesController < ApplicationController
 
   def index
     read_filters
-    scope = Activity.recent.includes(:user, :server, :public_key)
+    scope = Activity.recent.includes(:user, :server, :public_key, :notes)
     scope = scope.in_category(@category) if @category
     scope = scope.at_least(@severity) if @severity
     scope = scope.where(server: @server) if @server
@@ -26,6 +26,7 @@ class ActivitiesController < ApplicationController
 
   def show
     @activity = Activity.includes(:user, :server, :public_key).find(params[:id])
+    @notes = @activity.notes.recent.includes(:user, :activity)
   end
 
   private

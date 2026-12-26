@@ -13,6 +13,21 @@ class TasksControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_user_session_path
   end
 
+  test "the top of the page shows the servers being handled and those that wait" do
+    sign_in users(:viewer)
+    get tasks_path
+    assert_select "#running-now", 0
+
+    task = enqueue
+    task.items.find { |item| item.server == servers(:web) }.start!
+    get tasks_path
+    assert_select "#running-now", text: /1 en cours · 1 en attente/ do
+      assert_select ".running-item a[href=?]", server_path(servers(:web)), text: "Web"
+      assert_select ".running-item a[href=?]", task_path(task)
+      assert_select ".waiting-items", text: /Ensuite :\s+#{servers(:db).name}/
+    end
+  end
+
   test "lists the tasks, most recent first, for every role" do
     old = enqueue("Ancien").tap { |task| task.items.each { |item| item.finish!(:succeeded) } }
     current = enqueue("Récent")

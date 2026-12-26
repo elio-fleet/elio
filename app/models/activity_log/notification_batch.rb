@@ -11,6 +11,9 @@ class NotificationBatch < ApplicationRecord
   # Servers named at the top of a grouped message; the rest are counted.
   MAX_SERVERS_NAMED = 5
 
+  # Time for a change made to many servers to reach them all.
+  TOGETHER_MINUTES = 1
+
   belongs_to :channel, class_name: "NotificationChannel", foreign_key: :notification_channel_id
 
   scope :open, -> { where(closed_at: nil) }
@@ -20,14 +23,19 @@ class NotificationBatch < ApplicationRecord
   # NotificationChannel#group_by_server) on this channel, opening one (and
   # scheduling its delivery) if needed. A failing channel keeps everything
   # here until its next attempt (NotificationChannel#retry_at).
+  # The events of one change made to many servers at once (Activity#together?)
+  # share a batch whatever the channel says, critical ones included.
   def self.add!(channel, activity)
     opened = false
-    key = { channel: channel, kind: activity.kind, server_id: (activity.server_id if channel.group_by_server?) }
+    together = activity.together?
+    minutes = together ? TOGETHER_MINUTES : 0
+    minutes = [ minutes, channel.group_minutes ].max unless together && activity.severity == :critical
+    key = { channel: channel, kind: activity.kind, server_id: (activity.server_id if channel.group_by_server? && !together) }
     batch = channel.with_lock do
       # FOR UPDATE: if the delivery job is closing this batch, PostgreSQL waits for it and then
       # sees it closed (closed_at is checked again): the activity opens a new batch, it is not lost.
       open.lock.find_by(key)&.tap { |found| found.update!(activity_ids: found.activity_ids | [ activity.id ]) } ||
-        create!(**key, activity_ids: [ activity.id ], send_at: [ channel.group_minutes.minutes.from_now, channel.retry_at ].compact.max).tap { opened = true }
+        create!(**key, activity_ids: [ activity.id ], send_at: [ minutes.minutes.from_now, channel.retry_at ].compact.max).tap { opened = true }
     end
     DeliverNotificationBatchJob.set(wait_until: batch.send_at).perform_later(batch) if opened
     batch
@@ -55,6 +63,12 @@ class NotificationBatch < ApplicationRecord
     list = activities
     # All deleted (purge) or the channel unsubscribed meanwhile: nothing to send.
     return update!(delivered_at: Time.current) if list.empty? || !channel.subscribed_to?(kind)
+
+    # Problems over while they waited: nothing to tell anymore.
+    outdated = Outdated.new(channel).among(list)
+    self.dropped_activity_ids = outdated.map(&:id)
+    list -= outdated
+    return update!(delivered_at: Time.current) if list.empty?
 
     channel.in_language do
       list.one? ? channel.notifier.deliver(channel, list.first) : channel.notifier.deliver_batch(channel, Group.new(kind, list))

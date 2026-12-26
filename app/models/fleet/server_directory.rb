@@ -36,6 +36,9 @@ class ServerDirectory
     @hosts[host] || @hosts[short(host)] || (names ? @servers.find { |server| server.name.casecmp?(host) || server.name.casecmp?(short(host)) } : nil)
   end
 
+  # The server an address opens, written as an IP or a host name (the host of a URL).
+  def at(host) = by_address(host)&.server || by_host(host)
+
   # The server whose name (or short host name) appears as a whole word in
   # `text` ("[SRV] FR-UTILS-1"), the longest name first ("Web-2" before "Web").
   def named_in(text)

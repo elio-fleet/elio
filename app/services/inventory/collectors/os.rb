@@ -22,7 +22,9 @@ class Inventory::Collectors::Os < Inventory::Collector
     sections = sections(output)
     release = parse_os_release(sections["os-release"])
     kernel, arch = parse_uname(sections["uname"])
-    uptime = sections["uptime"].to_s.split.first&.to_f&.round
+    virtualization = parse_virt(sections["virt"])
+    init_age = parse_init_age(sections["init_age"]) if container?(virtualization)
+    uptime = init_age || sections["uptime"].to_s.split.first&.to_f&.round
     cpuinfo = key_values(sections["cpuinfo"])
     hypervisor, hypervisor_version = sections["hypervisor"].to_s.split(" ", 2).map(&:strip)
 
@@ -36,8 +38,9 @@ class Inventory::Collectors::Os < Inventory::Collector
       "kernel_latest" => parse_kernel_latest(sections["kernel_latest"], kernel),
       "arch" => arch,
       "hostname" => sections["hostname"].to_s.strip.presence,
-      "virtualization" => parse_virt(sections["virt"]),
+      "virtualization" => virtualization,
       "booted_at" => (uptime && (now - uptime).utc.iso8601),
+      "boot_of" => ("container" if init_age),
       "cpus" => sections["cpus"].to_s[/\d+/]&.to_i,
       "cpu_model" => cpuinfo["model"]&.squish.presence,
       "cpu_cores" => positive(cpuinfo["cores"]),
@@ -55,7 +58,8 @@ class Inventory::Collectors::Os < Inventory::Collector
     if previous["version_id"].present? && data["version_id"].present? && previous["version_id"] != data["version_id"]
       changes << { kind: :os_upgraded, data: { from: previous["name"], to: data["name"] } }
     end
-    if previous["booted_at"] && data["booted_at"] && Time.iso8601(data["booted_at"]) - Time.iso8601(previous["booted_at"]) > REBOOT_TOLERANCE
+    # Not when the boot of the host was read before and the container's now.
+    if previous["boot_of"] == data["boot_of"] && previous["booted_at"] && data["booted_at"] && Time.iso8601(data["booted_at"]) - Time.iso8601(previous["booted_at"]) > REBOOT_TOLERANCE
       kernel = { from_kernel: previous["kernel"], to_kernel: data["kernel"] } if previous["kernel"] && data["kernel"] && previous["kernel"] != data["kernel"]
       changes << { kind: :server_rebooted, data: { booted_at: data["booted_at"], previous_boot_at: previous["booted_at"], **kernel.to_h } }
     end
@@ -121,6 +125,15 @@ class Inventory::Collectors::Os < Inventory::Collector
     "#{vendor} #{product}"
   end
   private_class_method :parse_hardware
+
+  # Seconds since process 1 started: its start time and the one of the
+  # process that reads it (clock ticks since the host's boot), then the ticks
+  # per second. nil when one is missing (/proc hidden from the account).
+  def self.parse_init_age(text)
+    started, now, ticks = text.to_s.split.map { |value| Integer(value, exception: false) }
+    ((now - started) / ticks.to_f).round if ticks&.positive? && now >= started
+  end
+  private_class_method :parse_init_age
 
   # "kvm", "lxc", "docker"…, or "none" on a physical machine.
   def self.parse_virt(text) = text.to_s.strip.presence

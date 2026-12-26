@@ -34,6 +34,16 @@
       <%= link_to t("server_authorized_keys.index.try_again"), server_authorized_keys_path(@server),
             class: "btn btn-secondary retry-authorized-keys mt-3" %>
     <% else %>
+      <% review = Ssh::LoginReview.new(@result.sshd) %>
+      <% if review.known? %>
+        <section class="ssh-login-review rounded-md border border-line bg-subtle px-4 py-3 text-sm">
+          <p class="flex flex-wrap items-center gap-2">
+            <span class="font-medium"><%= t(".sshd_title") %></span>
+            <% review.points.each do |point| %><%= status_badge(point.tone, t(".sshd_points.#{point.key}"), class: "ssh-login-point") %><% end %>
+          </p>
+          <p class="mt-1 text-xs text-ink-3"><%= t(review.warnings? ? ".sshd_warning" : ".sshd_fine") %></p>
+        </section>
+      <% end %>
       <% @result.accounts.each do |entry| %>
         <%= render "server_authorized_keys/account", entry: entry, show_header: @result.privileged %>
       <% end %>

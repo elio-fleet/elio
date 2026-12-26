@@ -68,12 +68,10 @@ class Inventory::DockerStatus
     Inventory::Collectors::Docker.starting_up?(booted_at, @docker.collected_at)
   end
 
-  # Fixable CVEs of the images from the alert severity of the server, or
+  # Fixable CVEs of the images from their alert severity (or the server's), or
   # exploited (VulnerabilityAlert): fixed by updating the image, not the server.
   def vulnerability_reasons
-    return [] unless @settings.docker_alert_vulnerabilities
-
-    serious = @server.server_vulnerabilities.images.alerting(VulnerabilityAlert.severity_for(@server, @settings))
+    serious = @server.server_vulnerabilities.images.alerting(VulnerabilityAlert.image_severity_for(@server, @settings))
     count = serious.distinct.count(:cve)
     count.positive? ? [ reason("warn", :image_vulnerabilities, count: count, images: serious.distinct.count(:image)) ] : []
   end

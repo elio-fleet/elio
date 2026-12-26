@@ -89,6 +89,10 @@ en:
       all_kinds: All kinds
       kind: Kind
     activity:
+      add_note: "Add a note"
+      notes:
+        one: "%{count} note"
+        other: "%{count} notes"
       repeated:
         one: Happened once
         other: Happened %{count} times in a row
@@ -96,6 +100,8 @@ en:
         one: 1 earlier time
         other: "%{count} earlier times"
     show:
+      notes: "Notes on this event"
+      notes_hint: "Why it happened, what was done… Kept with the notes of %{server}."
       same_kind: Same events
       details: Details
       kind: Kind
@@ -107,6 +113,18 @@ en:
       key: Key
       open_in_coolify: Open in Coolify
   tasks:
+    now:
+      title: "Right now"
+      counts: "%{running} running · %{waiting} waiting"
+      next: "Then:"
+      more:
+        one: "and %{count} other"
+        other: "and %{count} others"
+    finished_toast:
+      succeeded: "“%{label}” is done."
+      partial: "“%{label}” is done, with failures on some servers."
+      failed: "“%{label}” failed."
+      see: "See the run"
     progress:
       progress: Progress
     workers_warning:
@@ -191,6 +209,12 @@ en:
         except_groups: 'Except the servers of:'
         except_group: Except %{group}
         group_checked_whole_fleet: 'No group checked: the whole fleet.'
+        queues: "Job queues"
+        queues_hint: "What Elio does in the background. The first queue always passes before the others."
+        queue: "Queue"
+        queue_running: "Running"
+        queue_waiting: "Waiting"
+        queue_since: "since "
         intro_html: Collections and checks run automatically, on the whole fleet or on some groups. What they find appears in %{activity} and can be notified; each run is followed in %{tasks} (except the quiet checks every 15 minutes).
   automations_controller:
     saved_all: Automations saved.
@@ -228,3 +252,16 @@ en:
     rerun_label: "%{label} (run again)"
     rerun_failed_label: "%{label} (failures run again, %{servers})"
     orphaned: 'Interrupted: the job no longer exists'
+  job_queues:
+    notifications:
+      label: "Notifications"
+      description: "Emails, webhooks and messages to the channels."
+    default:
+      label: "Current"
+      description: "Short work: expired accesses, health checks, first inventory of a server."
+    inventory:
+      label: "Servers"
+      description: "Inventories and key scans."
+    feeds:
+      label: "Downloads"
+      description: "Vulnerability feeds, CVE scores, Docker registries, synchronization of the extensions."

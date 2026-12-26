@@ -72,6 +72,7 @@ class AutomationTest < ActiveSupport::TestCase
     result = stub_method(Servers::Ping, :check_all!, ->(servers, **) { servers.to_a.index_with { |server| server.name != "Database" } }) { automation.run! }
 
     assert_equal "2/3 serveurs joignables", result
+    assert_equal({ "Backup" => 1, "Database" => 0, "Web" => 1 }, ReachabilityHour.joins(:server).pluck("servers.name", :reached).to_h)
   end
 
   def snapshot(server, unix_user, *public_keys)

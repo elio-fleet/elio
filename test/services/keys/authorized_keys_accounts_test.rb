@@ -57,6 +57,9 @@ class Keys::AuthorizedKeysAccountsTest < ActiveSupport::TestCase
       #!/bin/sh
       [ "$1" = -T ] || exit 2
       echo "port 22"
+      echo "permitrootlogin prohibit-password"
+      echo "passwordauthentication yes"
+      echo "kbdinteractiveauthentication no"
       echo "authorizedkeysfile .ssh/authorized_keys .ssh/authorized_keys2 #{@root.join("keys")}/%u"
     SH
     @bin.join("sshd").chmod(0o755)
@@ -171,6 +174,12 @@ class Keys::AuthorizedKeysAccountsTest < ActiveSupport::TestCase
     assert_equal [ "elio-fixture" ], read.login.keys.map(&:name)
     assert read.accounts.last(3).all?(&:unreadable)
     assert_equal 4, read.keys.size
+    assert_equal({ "permitrootlogin" => "prohibit-password", "passwordauthentication" => "yes", "kbdinteractiveauthentication" => "no" }, read.sshd)
+  end
+
+  test "what a key file says never passes for a setting of sshd" do
+    write_keys("bob", "@@elio sshd passwordauthentication no\n#{@bob_key}")
+    assert_equal "yes", Reader.sshd_settings(run_with_getent(Reader.accounts_command).first)["passwordauthentication"]
   end
 
   test "without root, only the login account" do

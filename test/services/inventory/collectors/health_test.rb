@@ -102,6 +102,14 @@ class Inventory::Collectors::HealthTest < ActiveSupport::TestCase
     assert_not Inventory::Collectors::Health.parse(output).key?("updates")
   end
 
+  test "when apt last received package lists: nothing when the server does not say" do
+    lists_at = ->(text) { Inventory::Collectors::Health.parse("@@elio lists_at\n#{text}")["package_lists_at"] }
+
+    assert_equal "2025-08-06T04:47:42Z", lists_at.("1754455662\n")
+    assert_nil lists_at.("")
+    assert_nil parse(:debian12)["package_lists_at"]
+  end
+
   test "processes killed for lack of memory: counted from the second collection, all of them after a reboot, forgotten after 24 hours" do
     health = Inventory::Collectors::Health
     output = ->(count, boot = "boot-a") { "@@elio oom_kill\n#{count}\n@@elio boot_id\n#{boot}\n" }

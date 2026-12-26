@@ -11,6 +11,9 @@ class Servers::Ping
 
   NETWORK_ERRORS = [ SocketError, SystemCallError, IOError, Timeout::Error ].freeze
 
+  # The setting of the instance, for a slow link; else a short delay.
+  def self.default_timeout = AppSetting.current.connect_timeout || DEFAULT_TIMEOUT
+
   def self.reachable?(host, port, timeout: DEFAULT_TIMEOUT)
     # Ruby 3.4's Happy Eyeballs `Socket.tcp` can yield a socket whose
     # connection was in fact refused (seen on macOS): asking for the peer
@@ -25,14 +28,14 @@ class Servers::Ping
   end
 
   # Pings one server and persists the result. Returns true when reachable.
-  def self.check!(server, timeout: DEFAULT_TIMEOUT)
+  def self.check!(server, timeout: default_timeout)
     record(server, reachable?(server.host, server.port, timeout: timeout))
   end
 
   # Pings servers concurrently (up to PARALLEL_LIMIT at a time) so the total
   # time stays close to the slowest check. Database writes stay on the
   # calling thread.
-  def self.check_all!(servers, timeout: DEFAULT_TIMEOUT)
+  def self.check_all!(servers, timeout: default_timeout)
     servers = servers.to_a
     results = BoundedParallel.map(servers, limit: PARALLEL_LIMIT) { |server| reachable?(server.host, server.port, timeout: timeout) }
 

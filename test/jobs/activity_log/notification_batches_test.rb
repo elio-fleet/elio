@@ -211,4 +211,73 @@ class NotificationBatchesTest < ActiveJob::TestCase
   ensure
     config.default_url_options = previous
   end
+
+  def texts_of(*batches)
+    texts = []
+    stub_method(Notifications::Slack, :post, ->(_url, payload) { texts << payload[:text] }) { batches.each { |batch| DeliverNotificationBatchJob.perform_now(batch) } }
+    texts
+  end
+
+  test "a problem over before its message leaves is not told, nor is its end" do
+    @channel.update!(activity_kinds: %w[service_failed service_recovered])
+    nginx = notify(:service_failed, service: "nginx.service")
+    notify(:service_failed, service: "redis.service")
+    notify(:service_failed, service: "nginx.service", server: servers(:db))
+    recovered = notify(:service_recovered, service: "nginx.service")
+    failures, ends = NotificationBatch.order(:id).to_a
+
+    texts = texts_of(ends, failures)
+    assert_equal 1, texts.size, "the end alone would mean nothing"
+    assert_match "redis.service", texts.first
+    assert_no_match(/nginx\.service.*« Web »/, texts.first)
+    assert_match(/nginx\.service.*« #{servers(:db).name} »/, texts.first)
+    assert_equal [ [ nginx.id ], [ recovered.id ] ], [ failures, ends ].map { |batch| batch.reload.dropped_activity_ids }
+    assert failures.delivered_at && ends.delivered_at
+  end
+
+  test "the end of a problem already told is told; a problem that came back is too" do
+    @channel.update!(activity_kinds: %w[server_unreachable server_back_online])
+    notify(:server_unreachable)
+    assert_equal 1, texts_of(NotificationBatch.last).size
+    notify(:server_back_online)
+    assert_equal 1, texts_of(NotificationBatch.last).size
+
+    notify(:server_unreachable)
+    notify(:server_back_online)
+    again = notify(:server_unreachable)
+    down, up = NotificationBatch.open.order(:id).to_a
+    assert_equal 1, texts_of(down, up).size
+    assert_not_includes down.reload.dropped_activity_ids, again.id
+  end
+
+  test "the probes of a server: dropped once all of them are back" do
+    @channel.update!(activity_kinds: %w[monitor_down], group_minutes: 10)
+    down = NotificationBatch.add!(@channel, Activity.record!(:monitor_down, server: servers(:web), user: nil, monitors: %w[site api]))
+    Activity.record!(:monitor_up, server: servers(:web), user: nil, monitor: "site")
+    assert_empty NotificationBatch::Outdated.new(@channel).among(down.activities)
+    Activity.record!(:monitor_up, server: servers(:web), user: nil, monitor: "api")
+    assert_equal down.activities, NotificationBatch::Outdated.new(@channel).among(down.activities)
+  end
+
+  test "a change of threshold that moves many servers sends one message, even critical or on a channel that does not group" do
+    @channel.update!(activity_kinds: %w[health_critical], group_minutes: 0, group_by_server: true)
+    servers = [ servers(:web), servers(:db) ]
+    servers.each do |server|
+      server.update_columns(health_status: "ok", health_reasons: [])
+      server.inventory_snapshots.create!(category: "health", status: "ok", collected_at: Time.current, checked_at: Time.current,
+                                         data: { "disks" => [ { "mount" => "/", "used_percent" => 85, "size_kb" => 100, "used_kb" => 85 } ] })
+    end
+    AppSetting.current.update!(health_disk_warn: 50, health_disk_crit: 60)
+
+    perform_enqueued_jobs(only: NotifyActivityJob) { Server.refresh_health_together!(Server.where(id: servers)) }
+
+    assert_equal %w[crit crit], servers.map { |server| server.reload.health_status }
+    batch = NotificationBatch.sole
+    assert_equal 2, batch.activity_ids.size
+    assert_equal servers.map(&:id).sort, batch.activities.map(&:server_id).sort, "each server keeps its event"
+    assert_operator batch.send_at, :<=, 1.minute.from_now
+    assert_enqueued_jobs 0, only: DeliverNotificationJob
+    assert_equal 1, texts_of(batch).size
+    assert_nil Current.events_together
+  end
 end

@@ -92,10 +92,23 @@ class ServerPromptTest < ActiveSupport::TestCase
     I18n.with_locale(:en) { assert_includes ServerPrompt.new(@server).updates, "## Updates that fix vulnerabilities, most serious first" }
   end
 
+  test "the SSH prompt: Elio's account, the accounts and the types of their keys, never the keys" do
+    key = Ssh::KeyGenerator.generate
+    AccountSnapshot.create!(server: @server, unix_user: "deploy", content: "#{key.public_key.split.first(2).join(" ")} secret-comment", read_at: Time.current)
+
+    text = ServerPrompt.new(@server).ssh
+
+    assert_includes text, "- Elio se connecte avec le compte #{@server.username}"
+    assert_includes text, "- Compte deploy : 1 ssh-ed25519"
+    assert_match(/sshd -T.*port #{@server.port}/m, text)
+    assert_not_includes text, key.public_key.split[1]
+    assert_not_includes text, "secret-comment"
+  end
+
   test "never anything secret" do
     Integration.create!(kind: "ovh", enabled: true, settings: { "application_key" => "AK-public-looking" }, secrets: { "application_secret" => "SECRET-AS", "consumer_key" => "SECRET-CK" })
     @server.notes.create!(body: "password: hunter2", user: users(:one))
-    [ ServerPrompt.new(@server).monitors, ServerPrompt.new(@server).firewall, ServerPrompt.new(@server).updates ].each do |text|
+    [ ServerPrompt.new(@server).monitors, ServerPrompt.new(@server).firewall, ServerPrompt.new(@server).updates, ServerPrompt.new(@server).ssh ].each do |text|
       [ "SECRET-AS", "SECRET-CK", "AK-public-looking", "hunter2", ssh_keys(:main).public_key.split[1], "PRIVATE KEY" ].each do |secret|
         assert_not_includes text, secret
       end

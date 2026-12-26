@@ -102,6 +102,20 @@ class Inventory::Collectors::OsTest < ActiveSupport::TestCase
                  Inventory::Collectors::Os.server_attributes(parse(:debian12)))
   end
 
+  test "a container that shows its host's uptime: the start of its process 1, and its restarts are seen" do
+    now = Time.utc(2026, 11, 15, 12)
+    read = ->(init, virt: "lxc") { Inventory::Collectors::Os.parse("@@elio virt\n#{virt}\n@@elio uptime\n900000.10 1.0\n@@elio init_age\n#{init}", now: now) }
+    data = read.("89640000\n90000000\n100\n")
+
+    assert_equal [ "2026-11-15T11:00:00Z", "container" ], data.values_at("booted_at", "boot_of")
+    [ read.("90000000\n100\n"), read.(""), read.("89640000\n90000000\n100\n", virt: "kvm") ].each do |host|
+      assert_equal [ (now - 900_000).iso8601, nil ], host.values_at("booted_at", "boot_of")
+    end
+
+    assert_empty Inventory::Collectors::Os.changes(read.(""), data), "the first reading of the container's own start is not a reboot"
+    assert_equal [ :server_rebooted ], Inventory::Collectors::Os.changes(data.merge("booted_at" => "2026-11-10T08:00:00Z"), data).map { |change| change[:kind] }
+  end
+
   private
 
   def run_collector(response)

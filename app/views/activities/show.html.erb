@@ -21,3 +21,17 @@
         [ "Coolify", (link_to(t(".open_in_coolify"), coolify_link, class: "coolify-link text-accent hover:underline", target: "_blank", rel: "noopener") if Integration.http_url?(coolify_link)) ]
       ] %>
 <% end %>
+
+<% if @activity.annotatable? %>
+  <%= panel t(".notes"), id: "event-notes", class: "mt-4" do %>
+    <% if @notes.any? %>
+      <ul class="server-notes divide-y divide-line border-b border-line">
+        <% @notes.each do |note| %><li><%= render "server_notes/note", server: @activity.server, note: note, on_event: true %></li><% end %>
+      </ul>
+    <% end %>
+    <div class="px-4 py-4">
+      <p class="mb-3 text-xs text-ink-3"><%= t(".notes_hint", server: @activity.server_name) %></p>
+      <%= render "server_notes/form", server: @activity.server, note: @activity.server.notes.new(activity: @activity) %>
+    </div>
+  <% end %>
+<% end %>

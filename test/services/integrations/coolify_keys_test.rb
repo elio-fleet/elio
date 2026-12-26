@@ -43,6 +43,11 @@ class Integrations::CoolifyKeysTest < ActiveSupport::TestCase
     servers(:db).update!(host: "coolify.example.com")
     assert_not reasons.call.any? { |candidate| candidate.key.end_with?("stale_key") }, "the Coolify host"
 
+    servers(:db).update!(host: "192.0.2.35")
+    assert reasons.call.any? { |candidate| candidate.key.end_with?("stale_key") }
+    @integration.connections.first.then { |connection| connection.update!(settings: connection.settings.merge("url" => "http://192.0.2.35:8000")) }
+    assert_not reasons.call.any? { |candidate| candidate.key.end_with?("stale_key") }, "the Coolify host, opened by its IP address"
+
     servers(:db).update!(host: "db.example.com")
     @integration.update!(settings: { "alert_stale_key" => false })
     assert_empty reasons.call
