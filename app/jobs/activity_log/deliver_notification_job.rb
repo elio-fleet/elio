@@ -2,8 +2,7 @@
 # fails now), the activity waits in the channel's batch of its kind until the
 # next attempt: a broken webhook is not hit once per notification.
 class DeliverNotificationJob < ApplicationJob
-  queue_as :notifications
-  queue_with_priority NOTIFICATIONS_PRIORITY
+  runs_in :notifications
 
   discard_on ActiveJob::DeserializationError
 

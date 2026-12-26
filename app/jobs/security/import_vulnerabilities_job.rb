@@ -1,7 +1,7 @@
 # Imports a vulnerability feed uploaded from the settings (closed networks),
 # followed by its BackgroundTask. The uploaded copy is removed afterwards.
 class ImportVulnerabilitiesJob < ApplicationJob
-  queue_as :default
+  runs_in :feeds
 
   def perform(source, path, task = nil)
     task&.start!

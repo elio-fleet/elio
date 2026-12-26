@@ -12,7 +12,7 @@ module TracksTaskItem
     item&.start!
     yield
   rescue StandardError => e
-    item&.finish!(:failed, "Erreur interne (#{e.class})") unless item&.reload&.finished?
+    item&.finish!(:failed, I18n.t("run_automation_job.internal_error", class: e.class)) unless item&.reload&.finished?
     raise
   end
 end
