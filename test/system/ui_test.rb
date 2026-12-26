@@ -229,6 +229,7 @@ class UiTest < ApplicationSystemTestCase
 
     stub_method(Keys::AuthorizedKeysReader, :call_all, keys_read(reader)) do
       visit server_path(servers(:web), tab: "keys")
+      wait_for_ssh_check
 
       within("#server-authorized-keys") do
         assert_selector ".orphan-warning", text: "1 clé n'est pas dans le trousseau"

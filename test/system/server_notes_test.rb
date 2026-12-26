@@ -8,11 +8,14 @@ class ServerNotesTest < ApplicationSystemTestCase
   test "pin a note at the top of the server's page, then unpin it" do
     servers(:web).notes.create!(body: "Never reboot **before 6 pm**", user: users(:viewer))
     visit server_path(servers(:web), tab: "journal")
+    wait_for_ssh_check
     assert_no_selector "#pinned-notes"
 
     within("article.server-note") { click_on "Épingler" }
     assert_selector "#flash .toast", text: "Note épinglée en haut de la page du serveur."
     within("nav.server-tabs") { click_on "Mises à jour" }
+    assert_selector "nav.server-tabs a[aria-current=page]", text: "Mises à jour"
+    wait_for_ssh_check
     within("#pinned-notes") do
       assert_selector ".note-body strong", text: "before 6 pm"
       click_on "Désépingler"
@@ -23,6 +26,7 @@ class ServerNotesTest < ApplicationSystemTestCase
 
   test "write a note with a preview, edit it in place, delete it" do
     visit server_path(servers(:web), tab: "journal")
+    wait_for_ssh_check
     assert_no_selector "article.server-note"
 
     fill_in "Note", with: "Front **nginx**\n\n- reload: `systemctl reload nginx`"
@@ -57,6 +61,7 @@ class ServerNotesTest < ApplicationSystemTestCase
     server.notes.create!(body: "Disk **replaced**", user: users(:one))
     Activity.record!(:key_added, server: server, public_key: public_keys(:alice), unix_user: "deploy")
     visit server_path(server, tab: "journal", show: "access")
+    wait_for_ssh_check
     assert_selector "#server-activity li.activity", count: 1
 
     find("#server-journal .journal-search input[name=q]").fill_in(with: "nothing like this")

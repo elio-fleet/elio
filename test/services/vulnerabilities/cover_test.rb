@@ -25,6 +25,7 @@ class Vulnerabilities::CoverTest < ActiveSupport::TestCase
 
     assert_enqueued_with(job: RunAutomationJob) { assert_difference("BackgroundTask.count") { cover } }
     assert_equal @update, BackgroundTask.last.automation
+    assert_equal "#{@update.label} (Web utilise Debian trixie)", BackgroundTask.last.label
     assert_no_enqueued_jobs(only: RunAutomationJob) { cover } # already waiting: not twice
   end
 

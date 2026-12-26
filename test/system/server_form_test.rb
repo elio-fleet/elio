@@ -25,6 +25,7 @@ class ServerFormTest < ApplicationSystemTestCase
 
   test "duplicating a server opens the form with its port and user" do
     visit server_path(servers(:db))
+    wait_for_ssh_check
     find("#server-actions summary").click
     click_on "Dupliquer"
 

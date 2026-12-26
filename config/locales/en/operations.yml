@@ -1,5 +1,9 @@
 en:
   automation:
+    triggered_label: "%{label} (%{reason})"
+    reasons:
+      new_cves: CVEs without a score
+      new_release: "%{server} runs %{releases}"
     kinds:
       health_check:
         label: Health check
