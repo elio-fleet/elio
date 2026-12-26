@@ -274,6 +274,12 @@ en:
       server_note_added:
         label: Note added
         description: Someone left a note on a server (Notes tab).
+      gandi_autorenew_off:
+        label: "Gandi: automatic renewal off"
+        description: "A domain registered at Gandi is no longer renewed automatically."
+      dns_cname_dangling:
+        label: "CNAME to a missing name"
+        description: "A CNAME points to a name that does not exist in a zone Elio reads."
       dns_record_conflict:
         label: DNS name that differs by source
         description: A DNS name has different records in two sources (OVHcloud, Technitium…).
@@ -438,6 +444,8 @@ en:
       integration_connection_removed: '%{integration}: connection “%{connection}” removed'
       automation_run: "%{automation}: %{result}"
       server_note_added: 'Note on “%{server}” by %{author}: %{excerpt}'
+      gandi_autorenew_off: "Gandi domain %{domain}: automatic renewal is off"
+      dns_cname_dangling: "%{record} points to %{target}, which does not exist"
       dns_record_conflict: "%{record} differs between %{sources}"
       dns_manual_updated: "DNS source “%{source}”: %{count} records (+%{added} / −%{removed})"
     target_account: "“%{server_name}” (%{account} account)"

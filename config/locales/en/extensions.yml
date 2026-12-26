@@ -352,6 +352,7 @@ en:
       domains: Domains to read
       domains_hint: "Separated by commas. Empty: every domain the token can see."
       alert_expiring: Alert when a domain expires soon
+      alert_autorenew_off: "Alert when the automatic renewal of a domain is turned off"
       expiring_days: Expiry threshold (days)
       expiring_ignore_auto_renew: Ignore the domains renewed automatically
       connected:
@@ -824,6 +825,8 @@ en:
       no_record_yet: 'No DNS record yet: the sources have not been synchronized.'
       synchronized_html: synchronized %{time}
       last_sync_failed: "· last sync failed: %{error}"
+      dangling: "CNAME to a missing name"
+      known_address: "known address"
       conflicts: Differs by source
       ip_names:
         zero: "No name leads to %{ip}."

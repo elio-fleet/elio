@@ -352,6 +352,7 @@ fr:
       domains: Domaines à lire
       domains_hint: "Séparés par des virgules. Vide : tous les domaines que le jeton voit."
       alert_expiring: Alerter quand un domaine expire bientôt
+      alert_autorenew_off: "Alerter quand le renouvellement automatique d'un domaine est désactivé"
       expiring_days: Seuil d'expiration (jours)
       expiring_ignore_auto_renew: Ignorer les domaines renouvelés automatiquement
       connected:
@@ -824,6 +825,8 @@ fr:
       no_record_yet: 'Aucun enregistrement DNS pour l''instant : les sources n''ont pas encore été synchronisées.'
       synchronized_html: synchronisé %{time}
       last_sync_failed: "· dernière synchronisation en échec : %{error}"
+      dangling: "CNAME vers un nom inexistant"
+      known_address: "adresse connue"
       conflicts: Diffère selon la source
       ip_names:
         zero: "Aucun nom ne mène à %{ip}."
