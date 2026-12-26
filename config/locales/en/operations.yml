@@ -107,6 +107,11 @@ en:
       key: Key
       open_in_coolify: Open in Coolify
   tasks:
+    finished_toast:
+      succeeded: "“%{label}” is done."
+      partial: "“%{label}” is done, with failures on some servers."
+      failed: "“%{label}” failed."
+      see: "See the run"
     progress:
       progress: Progress
     workers_warning:

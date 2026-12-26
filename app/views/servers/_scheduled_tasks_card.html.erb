@@ -6,7 +6,7 @@
     <h2 class="flex items-center gap-2 font-semibold"><%= icon :calendar, class: "h-4 w-4 text-ink-3" %> <%= t(".scheduled_tasks") %></h2>
     <div class="flex items-center gap-3 text-xs text-ink-3">
       <%= inventory_status_badge(snapshot) %>
-      <% if snapshot&.collected_at %><span><%= t(".read_html", collected_at: (relative_time_tag snapshot.collected_at)) %></span><% end %>
+      <% if snapshot&.collected_at %><span><%= t(".read_html", collected_at: (data_age snapshot.collected_at)) %></span><% end %>
       <%= link_to t(".search_whole_fleet"), scheduled_tasks_path, class: "font-medium text-accent hover:underline" %>
     </div>
   </div>
