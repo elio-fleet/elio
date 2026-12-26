@@ -294,6 +294,11 @@ fr:
     show:
       port: Port %{port}
       check_port_again: Revérifier le port
+      availability_day: "%{percent} % sur 24 h"
+      availability_month: "%{percent} % sur 30 j"
+      availability_detail:
+        one: "%{reached} vérification planifiée réussie sur %{count}"
+        other: "%{reached} vérifications planifiées réussies sur %{count}"
       checked_html: vérifié %{last_checked_at}
   server_groups:
     note_of: "Note du groupe %{name}"

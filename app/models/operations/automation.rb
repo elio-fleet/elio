@@ -315,6 +315,7 @@ class Automation < ApplicationRecord
 
   def run_servers_ping
     results = Servers::Ping.check_all!(servers)
+    ReachabilityHour.record!(results)
     LocalizedText.dump("automation.results.reachable", done: results.values.count(true), count: results.size)
   end
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_310000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -441,6 +441,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
     t.index ["user_id"], name: "index_public_keys_on_user_id"
   end
 
+  create_table "reachability_hours", force: :cascade do |t|
+    t.bigint "server_id", null: false
+    t.datetime "hour", null: false
+    t.integer "checks", default: 0, null: false
+    t.integer "reached", default: 0, null: false
+    t.index ["hour"], name: "index_reachability_hours_on_hour"
+    t.index ["server_id", "hour"], name: "index_reachability_hours_on_server_id_and_hour", unique: true
+  end
+
   create_table "score_providers", force: :cascade do |t|
     t.string "key", null: false
     t.string "name", null: false
@@ -720,6 +729,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
   add_foreign_key "notification_batches", "notification_channels", on_delete: :cascade
   add_foreign_key "ovh_resources", "servers", on_delete: :nullify
   add_foreign_key "public_keys", "users", on_delete: :nullify
+  add_foreign_key "reachability_hours", "servers", on_delete: :cascade
   add_foreign_key "server_group_memberships", "server_groups", on_delete: :cascade
   add_foreign_key "server_group_memberships", "servers", on_delete: :cascade
   add_foreign_key "server_notes", "servers", on_delete: :cascade
