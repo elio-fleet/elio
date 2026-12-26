@@ -19,6 +19,7 @@ class Inventory::Collection
   def call
     outcomes = {}
     privilege = nil
+    packages_before = package_database
 
     Ssh::Connection.open(@server, **@connection_options) do |ssh|
       privilege = ssh.privilege
@@ -27,6 +28,7 @@ class Inventory::Collection
 
     record(outcomes, privilege)
     @server.refresh_health!
+    refresh_packages(packages_before)
     Vulnerabilities.cover(@server) if outcomes.values_at("os", "docker").compact.any? { |outcome| outcome.status.in?(%w[ok partial]) }
     outcomes
   rescue Ssh::Connection::Error => e
@@ -79,6 +81,21 @@ class Inventory::Collection
       @server.inventory_snapshots.reset
       collector.record(@server, data, now)
     end
+  end
+
+  # When dpkg last changed something on the server, read with its health
+  # (the first part of the "stamp" of the pending updates).
+  def package_database = @server.inventory("health")&.data&.dig("updates_stamp").to_s.split(".").first
+
+  # Packages were installed or upgraded since the last health check: their
+  # inventory (and so the vulnerabilities) now, rather than at its next run
+  # in a few hours.
+  def refresh_packages(before)
+    after = package_database
+    return if before.nil? || after.nil? || before == after || @categories.include?("packages")
+    return unless @server.inventory("packages")&.collected?
+
+    Inventory::CollectJob.perform_later(@server, %w[packages])
   end
 
   def log_changes(collector, previous, data)

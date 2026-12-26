@@ -1,5 +1,9 @@
 fr:
   automation:
+    triggered_label: "%{label} (%{reason})"
+    reasons:
+      new_cves: des CVE sans note
+      new_release: "%{server} utilise %{releases}"
     kinds:
       health_check:
         label: Suivi de la santé

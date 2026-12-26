@@ -8,6 +8,7 @@ class MutedProblemsSystemTest < ApplicationSystemTestCase
     servers(:web).refresh_health!
     sign_in users(:operator)
     visit server_path(servers(:web))
+    assert_selector "turbo-frame[complete]:not([busy])", text: "Diagnostiquer" # the failed SSH check moves the page down
 
     within("#server-attention .attention-item", text: "nginx") do
       find(".actions-menu summary").click
@@ -15,6 +16,7 @@ class MutedProblemsSystemTest < ApplicationSystemTestCase
     end
     assert_selector "#flash .toast", text: "Problème marqué comme vu pour 7 jours."
     assert_no_selector "#server-attention .attention-item", text: "nginx"
+    assert_selector "turbo-frame[complete]:not([busy])", text: "Diagnostiquer" # the failed SSH check moves the page down
 
     within("#server-attention .attention-item", text: "Horloge") do
       find(".actions-menu summary").click
