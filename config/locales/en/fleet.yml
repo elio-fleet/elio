@@ -513,6 +513,7 @@ en:
       note: Why?
       note_placeholder: Expected on this server…
       help: The note is shown to the team. A warning that turns critical comes back at once.
+      help_exploited: "The note is shown to the team. The alert comes back if CISA lists the vulnerability as exploited, unless it already is."
       submit: Ignore
     menu:
       label: Set this problem aside
@@ -523,6 +524,7 @@ en:
     muted_problem:
       ignored: "Ignored: %{note}"
       seen: Seen, until %{date}
+      badge: Set aside
       take_back: Take back
   muted_problems_controller:
     seen:

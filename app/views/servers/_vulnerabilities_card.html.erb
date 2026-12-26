@@ -84,6 +84,7 @@
                 <td class="font-mono text-xs whitespace-nowrap">
                   <%= link_to vulnerability.cve, vulnerability_path(vulnerability.cve, server_id: server.id), class: "vulnerability-link after:absolute after:inset-0 hover:text-accent",
                         data: { turbo_frame: "vulnerability-detail", action: "modal#open" } %>
+                  <% if @muted_subjects.include?(MutedProblem.item_subject("cve", vulnerability.cve)) %><%= status_badge :neutral, t("muted_problems.muted_problem.badge"), class: "muted-badge ml-1 font-sans" %><% end %>
                 </td>
                 <td class="font-mono text-xs" title="<%= [ vulnerability.packages.join(", "), ("image #{vulnerability.image}" if vulnerability.image) ].compact.join(" · ") %>"><%= vulnerability.source_package %></td>
                 <td class="pr-4 font-mono text-xs whitespace-nowrap"><%= vulnerability.installed_version %> →

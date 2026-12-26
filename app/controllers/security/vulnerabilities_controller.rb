@@ -28,6 +28,7 @@ class VulnerabilitiesController < ApplicationController
 
     @server = Server.find_by(id: params[:server_id])
     @server_rows = @server ? @rows.select { |row| row.server_id == @server.id } : []
+    @muted = MutedProblem.active.where(subject: MutedProblem.item_subject("cve", @cve)).includes(:user, :server).index_by(&:server_id)
     @rating = CveRating.find_by(cve: @cve)
     providers = ScoreProvider.all_providers
     @providers = providers.index_by(&:key)
