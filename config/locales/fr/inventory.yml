@@ -20,6 +20,9 @@ fr:
       one: "%{first_names} et %{count} autre en échec"
       other: "%{first_names} et %{count} autres en échec"
     clock: Horloge non synchronisée
+    package_lists_old:
+      one: "Listes de paquets pas actualisées depuis %{count} jour : des mises à jour peuvent manquer"
+      other: "Listes de paquets pas actualisées depuis %{count} jours : des mises à jour peuvent manquer"
     oom_kills:
       one: "%{count} processus tué faute de mémoire en 24 h"
       other: "%{count} processus tués faute de mémoire en 24 h"

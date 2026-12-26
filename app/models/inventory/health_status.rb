@@ -176,8 +176,21 @@ class Inventory::HealthStatus
     reasons << self.class.reason("warn", :oom_kills, count: oom_kills) if oom_kills.positive?
     if @os&.collected? && Inventory::EndOfLife.status(@os.data["id"], @os.data["version_id"]).ended?
       reasons << self.class.reason("warn", :unsupported, name: @os.data["name"])
+    elsif package_lists_age && package_lists_age >= PACKAGE_LISTS_MAX_AGE
+      reasons << self.class.reason("warn", :package_lists_old, count: package_lists_age)
     end
     reasons
+  end
+
+  # Days without new package lists from which the pending updates cannot be
+  # trusted: the security repositories change almost every day. Not said of a
+  # system no longer supported, whose lists do not change any more.
+  PACKAGE_LISTS_MAX_AGE = 30
+
+  def package_lists_age
+    at = Time.zone.parse(data["package_lists_at"].to_s) or return
+
+    ((Time.current - at) / 1.day).floor
   end
 
   # Processes the kernel killed for lack of memory in the last

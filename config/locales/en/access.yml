@@ -538,7 +538,7 @@ en:
       ssh_key_has_been: No SSH key has been generated yet.
       health_thresholds: Health thresholds
       beyond_them_server_watch: beyond them, a server is “to watch” or “critical”
-      also_watch_reboot_required: 'Also “to watch”: reboot required, failed service, clock not synchronized, system no longer supported.'
+      also_watch_reboot_required: 'Also “to watch”: reboot required, failed service, clock not synchronized, package lists not refreshed for 30 days, system no longer supported.'
       rotation_confirm:
         one: A new Elio key will replace the current one on the %{count} server, without interruption. Unreachable servers can be retried afterwards.
         other: A new Elio key will replace the current one on the %{count} servers, without interruption. Unreachable servers can be retried afterwards.
