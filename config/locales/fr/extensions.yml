@@ -90,7 +90,6 @@ fr:
       alert_maintenance: Sonde en maintenance depuis longtemps
       maintenance_days: Seuil de maintenance (jours)
       http_warning: ". ⚠ Adresse en http : la clé API circule en clair sur le réseau, préférez https"
-      monitors: Sondes
       not_metrics: La réponse ne ressemble pas à la page /metrics d'Uptime Kuma
       found:
         one: "%{count} sonde trouvée"
@@ -113,7 +112,6 @@ fr:
         all_monitors: Toutes les sondes
         uptime_kuma_not_synchronized: " (Uptime Kuma n'a pas encore été synchronisé)"
         attach_existing_monitor: Rattacher une sonde existante
-        uptime_kuma_monitors: Sondes Uptime Kuma
         synchronized_html: synchronisées %{last_synced_at}
         state: État
         response: Réponse
@@ -177,29 +175,13 @@ fr:
         attach: Rattacher
         back_automatic_attachment: Revenir au rattachement automatique
       server_tab:
-        not_synchronized_yet: " (pas encore synchronisé)"
-        see_resources_not_attached: Voir les ressources non rattachées
         region: Région
         datacenter: Datacenter
         text: activé
         'off': désactivé
-        ovhcloud_resource_attached_server: Aucune ressource OVHcloud n'est rattachée à ce serveur
-        attached_html: rattaché %{ovh_match_label}
-        state: État
-        ovh_service: Service OVH
-        ovh_ips_reverse: IP OVH et reverse
         reverse: Reverse de
         ovh_network_firewall_not: Firewall réseau OVH non configuré.
-        firewalls:
-          one: "Firewall réseau : %{count} IP, %{enabled} actif."
-          other: "Firewall réseau : %{count} IP, %{enabled} actifs."
-        see_firewall_tab: Onglet Firewall →
         anti_ddos: Anti-DDoS de
-        dns_records_server: Enregistrements DNS vers ce serveur
-        dns_record_zones_read: Aucun enregistrement DNS des zones lues ne pointe vers ce serveur.
-        dns_names:
-          one: "%{count} nom DNS → onglet DNS"
-          other: "%{count} noms DNS → onglet DNS"
         mitigation_permanent: permanente
         mitigation_automatic: automatique
       client:
@@ -299,7 +281,6 @@ fr:
         count:
           one: "%{count} base"
           other: "%{count} bases"
-        schedule: "%{frequency}%{s3}"
         to_s3: " · vers S3"
         last_success_html: dernière réussie %{at}
         never: aucune réussie
@@ -335,6 +316,7 @@ fr:
         deploy_failed: échec
         deployments: Déploiements récents
         open_in_coolify: ouvrir dans Coolify
+        deployment_logs: Logs
         deploy_kinds:
           webhook: webhook git
           restart: redémarrage
@@ -413,6 +395,9 @@ fr:
         other: 'Connecté à Technitium DNS Server %{version} : %{count} zones lisibles'
       writable: ". Attention : ce jeton peut aussi modifier ou supprimer des zones ; Elio n'a besoin que de les voir."
       http_warning: ". L'adresse est en HTTP : le jeton circule en clair."
+      not_visible:
+        one: ". Choisie dans les réglages mais invisible pour ce jeton : %{zones} (faute de frappe, ou pas de droit View dessus)."
+        other: ". Choisies dans les réglages mais invisibles pour ce jeton : %{zones} (faute de frappe, ou pas de droit View dessus)."
       invalid_token: 'Jeton invalide ou expiré : créez-en un nouveau dans Technitium.'
       api_error: 'Technitium a refusé la requête : %{message}'
       not_json: 'Réponse inattendue : est-ce bien l''adresse d''un Technitium DNS Server ?'
@@ -427,6 +412,14 @@ fr:
         unattached:
           one: "%{count} rattaché à aucun serveur"
           other: "%{count} rattachés à aucun serveur"
+        unreadable:
+          one: ". %{count} zone non lue : %{zones}"
+          other: ". %{count} zones non lues : %{zones}"
+      unreadable:
+        title: Zones non lues à la dernière synchro
+        reasons:
+          not_visible: Choisie dans les réglages, mais le jeton ne la voit pas (faute de frappe, zone supprimée, ou pas de droit View dessus).
+          refused: 'Ses enregistrements n''ont pas pu être lus (%{message}) ; ses enregistrements précédents sont gardés.'
       help:
         title: Créer un jeton d'API en lecture seule dans Technitium
         step1_html: "<strong>Administration → Groups</strong> : ajoutez un groupe (par exemple <code>Elio read-only</code>), puis dans <strong>Administration → Permissions</strong> donnez-lui seulement <strong>View</strong> sur <strong>Zones</strong>."
@@ -475,6 +468,12 @@ fr:
         one: "Coolify gère ce serveur (conteneur coolify-proxy), mais aucune connexion ne le rattache : son équipe ou son instance n'est pas connectée, ou son adresse dans Coolify n'est pas celle connue d'Elio."
         other: "Coolify gère ces serveurs (conteneur coolify-proxy), mais aucune connexion ne les rattache : leur équipe ou leur instance n'est pas connectée, ou leur adresse dans Coolify n'est pas celle connue d'Elio."
       add_connection: Ajouter une connexion
+      project: Projet
+      all_projects: Tous les projets
+      environment: Environnement
+      all_environments: Tous les environnements
+      state: État
+      all_states: Tous les états
   coolify_helper:
     states:
       healthy: En cours · sain
@@ -500,6 +499,7 @@ fr:
       clickhouse: ClickHouse
     dns_elsewhere: "Le DNS pointe vers %{targets}, pas vers ce serveur"
     dns_missing: Aucun enregistrement DNS pour ce domaine
+    monitored: "Sonde Uptime Kuma %{name} : %{state}"
     no_domain: aucun
   coolify_resource:
     kinds:
@@ -572,16 +572,12 @@ fr:
       not_attached: Non rattachés
       services_outside_fleet: services hors du parc
       expiring_soon: Expirent bientôt
-      dns_outside_fleet: DNS hors du parc
       ip_addresses: Adresses IP
-      dns: DNS
       name_ip_target: Nom, IP, cible…
       search: Rechercher
-      outside_fleet_only: Hors du parc seulement
       not_attached_only: Non rattachés seulement
       text: activé
       'off': désactivé
-      outside_fleet: hors du parc
       not_attached_2: non rattaché
       resource_matches: Aucune ressource ne correspond.
       not_synchronized_ovhcloud_yet: Pas encore synchronisé avec OVHcloud.
