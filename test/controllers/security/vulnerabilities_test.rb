@@ -304,4 +304,18 @@ class VulnerabilitiesTest < ActionDispatch::IntegrationTest
     assert_select ".detail-match li.match-source[data-source=trivy]", { text: /Trivy · 1 image Docker/ }, "a Debian image read by Trivy: Trivy matched it"
     assert_select ".detail-match li.match-source[data-source=unknown]", text: /Scanner d'images · 1 image Docker/
   end
+
+  test "a temporary Debian identifier is explained, without links to the CVE databases" do
+    servers(:db).server_vulnerabilities.create!(origin: "image", source: "debian", image: "nginx:1.27", cve: "TEMP-0841856-B18BAF", source_package: "bash",
+                                                packages: [ "bash" ], installed_version: "5.2.15-2", severity: "low")
+    sign_in users(:viewer)
+
+    get vulnerability_path("TEMP-0841856-B18BAF")
+    assert_select ".detail-temporary", text: /n'a pas encore de numéro CVE/
+    assert_select "footer a[href='https://security-tracker.debian.org/tracker/TEMP-0841856-B18BAF']"
+    assert_select "footer a[href*='nvd.nist.gov']", 0
+
+    get vulnerability_path("CVE-2024-6387")
+    assert_select ".detail-temporary", 0
+  end
 end

@@ -119,11 +119,11 @@ en:
         label: Public port closed
         description: A public port no longer listens on a server.
       ip_address_added:
-        label: New public IP address
-        description: A public IP address appears on an interface of a server.
+        label: New IP address
+        description: 'An IP address appears on an interface of a server: public, or private (local network, VPN).'
       ip_address_removed:
-        label: Public IP address removed
-        description: A public IP address is no longer configured on a server.
+        label: IP address removed
+        description: An IP address, public or private, is no longer configured on a server.
       security_updates_available:
         label: Security updates
         description: Security updates are available on a server that had none.
@@ -349,6 +349,8 @@ en:
       port_closed: Port %{port} closed on “%{server}”
       ip_address_added: New public address %{address} on “%{server}”
       ip_address_removed: Public address %{address} removed from “%{server}”
+      private_ip_address_added: New private address %{address} on “%{server}”
+      private_ip_address_removed: Private address %{address} removed from “%{server}”
       security_updates_available:
         one: "%{count} security update available on “%{server}”"
         other: "%{count} security updates available on “%{server}”"

@@ -1,8 +1,10 @@
 require "json"
 
 # Network of a server: every interface with its addresses (IPv4 / IPv6,
-# prefix, public / private / local) and its kind (ethernet, WireGuard,
-# bridge, VLAN, tunnel…), from `ip -j` (iproute2), read-only, without root.
+# prefix, public / private / local), its kind (ethernet, WireGuard, bridge,
+# VLAN, tunnel…), MAC address and state, from `ip -j` (iproute2); its routes
+# (the default ones give the gateways) and the DNS servers it asks
+# (resolv.conf), read-only, without root.
 # Loopback and link-local addresses, and the interfaces of containers
 # (Docker bridges, the host side of veth pairs) are left out: they say
 # nothing about how to reach the server. Inside a container (an LXC on
@@ -42,11 +44,37 @@ class Inventory::Collectors::Network < Inventory::Collector
         { "address" => info["local"], "family" => info["family"] == "inet" ? "ipv4" : "ipv6", "prefix" => info["prefixlen"],
           "scope" => Inventory::IpScope.of(info["local"]), "temporary" => (true if info["temporary"]) }.compact
       end
-      { "name" => name, "kind" => kind, "state" => entry["operstate"], "mac" => entry["address"].presence,
+      { "name" => name, "kind" => kind, "state" => entry["operstate"], "mac" => mac(entry["address"]),
         "up" => Array(entry["flags"]).include?("UP"), "addresses" => addresses }.compact
     end
-    { "interfaces" => interfaces, "addresses" => interfaces.flat_map { |interface| interface["addresses"].map { |address| address.merge("interface" => interface["name"], "kind" => interface["kind"]) } } }
+    { "interfaces" => interfaces, "addresses" => interfaces.flat_map { |interface| interface["addresses"].map { |address| address.merge("interface" => interface["name"], "kind" => interface["kind"]) } },
+      "routes" => parse_routes(sections["route"], "ipv4") + parse_routes(sections["route6"], "ipv6"), "dns" => parse_dns(sections["dns"]) }
   end
+
+  # Routes of the main table, from `ip -j route`: destination ("default" for
+  # the gateways), gateway, interface, metric. Link-local IPv6 routes, the
+  # routes of container interfaces and the special ones (unreachable,
+  # blackhole…) are left out. A multipath route keeps its first hop.
+  def self.parse_routes(text, family)
+    JSON.parse(text.to_s.presence || "[]").filter_map do |entry|
+      hop = Array(entry["nexthops"]).first || entry
+      interface = hop["dev"].to_s
+      next if entry["type"].present? || entry["dst"].to_s.start_with?("fe80:") || interface.match?(CONTAINER_INTERFACE)
+
+      { "destination" => entry["dst"], "gateway" => hop["gateway"], "interface" => interface.presence, "family" => family, "metric" => entry["metric"] }.compact
+    end
+  rescue JSON::ParserError
+    []
+  end
+
+  # DNS servers: the `nameserver` lines of resolv.conf (the one systemd-resolved
+  # writes when it runs, which names the real servers rather than its stub).
+  def self.parse_dns(text)
+    text.to_s.lines.filter_map { |line| line[/\Anameserver\s+(\S+)/, 1] }.uniq
+  end
+
+  # nil for a tunnel, whose link-layer address is an IP or zeros.
+  def self.mac(address) = (address if address.to_s.match?(/\A\h{2}(:\h{2}){5}\z/) && address != "00:00:00:00:00:00")
 
   # ifname => kind, from `ip -d -j link` (linkinfo.info_kind).
   def self.parse_links(text)
@@ -79,13 +107,14 @@ class Inventory::Collectors::Network < Inventory::Collector
     { ip_addresses: addresses.map { |address| address["address"] }.uniq }
   end
 
-  # Public addresses that appeared or disappeared (temporary IPv6 privacy addresses aside).
+  # Addresses that appeared or disappeared, public and private (temporary
+  # IPv6 privacy addresses aside), with their scope for the summary.
   def self.changes(previous, data)
-    public_addresses = ->(entries) { Array(entries).select { |address| address["scope"] == "public" && !address["temporary"] }.map { |address| address["address"] }.to_set }
-    before = public_addresses.(previous["addresses"])
-    after = public_addresses.(data["addresses"])
+    stable = ->(entries) { Array(entries).reject { |address| address["temporary"] }.to_h { |address| [ address["address"], address["scope"] ] } }
+    before = stable.(previous["addresses"])
+    after = stable.(data["addresses"])
 
-    (after - before).sort.map { |address| { kind: :ip_address_added, data: { address: address } } } +
-      (before - after).sort.map { |address| { kind: :ip_address_removed, data: { address: address } } }
+    (after.keys - before.keys).sort.map { |address| { kind: :ip_address_added, data: { address: address, scope: after[address] } } } +
+      (before.keys - after.keys).sort.map { |address| { kind: :ip_address_removed, data: { address: address, scope: before[address] } } }
   end
 end

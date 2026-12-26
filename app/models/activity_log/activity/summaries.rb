@@ -85,8 +85,9 @@ module Activity::Summaries
     image_update_available: proc { Activity::Summaries.t(:image_update_available, image: data["image"], server: server_name) },
     port_opened: proc { Activity::Summaries.t(:port_opened, port: data["port"], server: server_name) + (data["process"] ? " (#{data["process"]})" : "") },
     port_closed: proc { Activity::Summaries.t(:port_closed, port: data["port"], server: server_name) },
-    ip_address_added: proc { Activity::Summaries.t(:ip_address_added, address: data["address"], server: server_name) },
-    ip_address_removed: proc { Activity::Summaries.t(:ip_address_removed, address: data["address"], server: server_name) },
+    # Older activities name only public addresses, without a scope.
+    ip_address_added: proc { Activity::Summaries.t(data["scope"].in?([ nil, "public" ]) ? :ip_address_added : :private_ip_address_added, address: data["address"], server: server_name) },
+    ip_address_removed: proc { Activity::Summaries.t(data["scope"].in?([ nil, "public" ]) ? :ip_address_removed : :private_ip_address_removed, address: data["address"], server: server_name) },
     security_updates_available: proc { Activity::Summaries.t(:security_updates_available, count: data["count"].to_i, server: server_name) },
     server_created: proc { Activity::Summaries.t(:server_created, server: server_name) },
     server_note_added: proc { Activity::Summaries.t(:server_note_added, server: server_name, author: author_name, excerpt: data["excerpt"]) },

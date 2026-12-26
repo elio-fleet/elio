@@ -130,6 +130,26 @@ en:
       scope: Scope
       added_hand: 'Added by hand:'
       vpn_hint: 'VPN interface (%{kind}). VPNs recognized: WireGuard, OpenVPN and other tun / tap interfaces (Tailscale…), IP tunnels.'
+      dns_names:
+        one: "%{name} and %{count} other"
+        other: "%{name} and %{count} others"
+      also_on: Also on
+      also_on_hint: "Another server has this address: a conflict if both are on the same network, normal for a shared (virtual) address or for two separate private networks."
+      no_link: no link
+      no_link_hint: 'The interface is enabled but has no link (cable unplugged, switch port down, VPN not connected).'
+      mac: MAC address
+      gateway:
+        one: Gateway
+        other: Gateways
+      dns:
+        one: DNS server
+        other: DNS servers
+      routes:
+        one: "%{count} route"
+        other: "%{count} routes"
+      destination: Destination
+      via: Via
+      default_route: default
     services_card:
       containers_in_docker_tab:
         one: "%{count} container:"

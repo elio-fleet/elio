@@ -69,12 +69,35 @@ class Inventory::Collectors::NetworkTest < ActiveSupport::TestCase
     assert_match "illisible", error.message
   end
 
-  test "changes: public addresses added or removed, temporary IPv6 ignored" do
+  test "routes and DNS servers: gateways, container and link-local routes left out" do
+    data = Inventory::Collectors::Network.parse(sections)
+
+    assert_equal [ [ "default", "10.0.0.1", "ens18", "ipv4" ], [ "10.0.0.0/24", nil, "ens18", "ipv4" ], [ "10.8.0.0/24", nil, "wg0", "ipv4" ],
+                   [ "2001:db8:868:4c00::/64", nil, "ens18", "ipv6" ], [ "fd00:1:2:3::/64", nil, "ens18", "ipv6" ], [ "default", "fe80::1", "ens18", "ipv6" ] ],
+                 data["routes"].map { |route| route.values_at("destination", "gateway", "interface", "family") }
+    assert_equal %w[10.0.0.1 2001:db8:868:4c00::1], data["dns"]
+  end
+
+  test "routes: first hop of a multipath one, special ones left out, none when unreadable" do
+    routes = [ { "dst" => "default", "nexthops" => [ { "gateway" => "10.0.0.1", "dev" => "eth0" }, { "gateway" => "10.0.1.1", "dev" => "eth1" } ] },
+               { "type" => "blackhole", "dst" => "10.9.0.0/16" } ]
+    assert_equal [ { "destination" => "default", "gateway" => "10.0.0.1", "interface" => "eth0", "family" => "ipv4" } ], Inventory::Collectors::Network.parse_routes(routes.to_json, "ipv4")
+    assert_equal [], Inventory::Collectors::Network.parse_routes("Object \"-j\" is unknown", "ipv4")
+    assert_equal [], Inventory::Collectors::Network.parse_routes(nil, "ipv6")
+  end
+
+  test "the link-layer address of a tunnel (an IP, zeros) is not a MAC address" do
+    assert_equal "02:00:00:00:00:01", Inventory::Collectors::Network.mac("02:00:00:00:00:01")
+    [ "203.0.113.4", "0.0.0.0", "::", "00:00:00:00:00:00", nil ].each { |address| assert_nil Inventory::Collectors::Network.mac(address) }
+  end
+
+  test "changes: public and private addresses added or removed, temporary IPv6 ignored" do
     previous = { "addresses" => [ { "address" => "203.0.113.4", "scope" => "public" }, { "address" => "10.8.0.4", "scope" => "private" },
                                   { "address" => "2001:db8::aaaa", "scope" => "public", "temporary" => true } ] }
-    data = { "addresses" => [ { "address" => "203.0.113.5", "scope" => "public" }, { "address" => "2001:db8::bbbb", "scope" => "public", "temporary" => true } ] }
+    data = { "addresses" => [ { "address" => "203.0.113.4", "scope" => "public" }, { "address" => "10.77.0.5", "scope" => "private" },
+                              { "address" => "2001:db8::bbbb", "scope" => "public", "temporary" => true } ] }
 
-    assert_equal [ { kind: :ip_address_added, data: { address: "203.0.113.5" } }, { kind: :ip_address_removed, data: { address: "203.0.113.4" } } ],
+    assert_equal [ { kind: :ip_address_added, data: { address: "10.77.0.5", scope: "private" } }, { kind: :ip_address_removed, data: { address: "10.8.0.4", scope: "private" } } ],
                  Inventory::Collectors::Network.changes(previous, data)
   end
 
