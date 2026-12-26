@@ -8,6 +8,10 @@ class PublicKey < ApplicationRecord
   # date (or as soon as a past date is set), once per date.
   EXPIRY_REMINDER_LEAD = 14.days
 
+  # The expiry date proposed for a new key of one's own ("My SSH keys"): a
+  # yearly rotation, reminded by RemindExpiringPublicKeysJob.
+  RECOMMENDED_LIFETIME = 1.year
+
   # Its owner ("my key", see AccountKeysController): a person's key, one
   # owner at most.
   belongs_to :user, optional: true
@@ -38,6 +42,8 @@ class PublicKey < ApplicationRecord
   def self.kind_label(kind) = I18n.t("public_key.kinds.#{kind}")
 
   def server? = kind == "server"
+
+  def self.recommended_expiry = RECOMMENDED_LIFETIME.from_now.to_date
 
   # The parsed key, or nil when content is not exactly one valid public key.
   def authorized_key
