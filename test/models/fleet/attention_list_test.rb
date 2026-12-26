@@ -101,7 +101,6 @@ class AttentionListTest < ActiveSupport::TestCase
     item = list.items.sole
     assert_equal [ "crit", "1 serveur", "1 vulnérabilité exploitée par des attaquants (CISA KEV), corrigeable" ], [ item.tone, item.subject, item.text ]
     assert_equal "/vulnerabilities?exploited=1&fixable=1&origin=host&view=cves", item.path
-    AppSetting.current.update!(docker_alert_vulnerabilities: true)
     assert_match "dans des images Docker", list.docker_items.sole.text
     group = ServerGroup.create!(name: "Lab", vulnerability_alert_severity: "none", server_ids: [ servers(:web).id ])
     assert_empty list.items, "the alerts of its group are off"
@@ -155,5 +154,15 @@ class AttentionListTest < ActiveSupport::TestCase
   test "nothing to report" do
     Server.update_all(reachable: true, ssh_ok: true, inventoried_at: Time.current)
     assert_not list.any?
+  end
+
+  test "Elio's own key past a year: a reminder for the administrators only" do
+    reminder = ->(**options) { AttentionList.new([], insights: KeyInsights.new, summary: FleetSummary.new([]), **options).items.select { |item| item.subject == "Clé SSH d'Elio" } }
+    assert_empty reminder.call(administrator: true)
+
+    SshKey.current.update_columns(created_at: 14.months.ago)
+    assert_empty reminder.call
+    item = reminder.call(administrator: true).sole
+    assert_equal [ "info", "utilisée depuis 14 mois : à remplacer", "/settings#key-rotation" ], [ item.tone, item.text, item.path ]
   end
 end

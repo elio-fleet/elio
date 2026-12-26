@@ -1,0 +1,18 @@
+<%# How to create the OVHcloud API key, step by step: in the help while no key is saved, then in its dialog. Locals: integration. %>
+<div class="ovh-key-steps space-y-4 text-sm">
+  <p class="text-ink-2"><%= t("integrations.ovh.help.rights_html") %></p>
+  <% rights = Integrations::Ovh.rights(integration) %>
+  <div class="space-y-2" data-controller="clipboard">
+    <div class="flex justify-end"><%= render "settings/copy_button" %></div>
+    <pre class="ovh-rights-list overflow-x-auto rounded-lg bg-neutral-950 px-4 py-3 font-mono text-xs text-neutral-100" data-clipboard-target="source"><%= rights.map { |path| "GET #{path}" }.join("\n") %></pre>
+  </div>
+  <ol class="list-decimal space-y-1.5 pl-5 text-ink-2">
+    <li>
+      <%= t("integrations.ovh.help.open_ovhcloud_key_creation") %>
+      <%= link_to t("integrations.ovh.help.create_key", value: (integration.value(:endpoint))), Integrations::Ovh.token_url(integration), target: "_blank", rel: "noopener", class: "ovh-token-link font-medium text-accent hover:underline" %>.
+    </li>
+    <li><%= t("integrations.ovh.help.sign_choose_validity_unlimited") %></li>
+    <li><%= t("integrations.ovh.help.copy_html") %></li>
+  </ol>
+  <p class="text-xs text-ink-3"><%= t("integrations.ovh.help.never_give_post_put") %></p>
+</div>

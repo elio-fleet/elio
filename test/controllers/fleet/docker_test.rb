@@ -196,7 +196,7 @@ class DockerTest < ActionDispatch::IntegrationTest
     assert_equal "warn", servers(:web).docker_status, "images only: never critical"
     assert_equal [ "1 vulnérabilité grave corrigeable dans les images Docker", "1 image Docker à mettre à jour" ], servers(:web).docker_reason_texts
 
-    AppSetting.current.update!(docker_alert_vulnerabilities: false, docker_alert_updates: false)
+    AppSetting.current.update!(image_vulnerability_alert_severity: "none", docker_alert_updates: false)
     servers(:web).refresh_health!
     assert_equal [ "ok", [] ], [ servers(:web).docker_status, servers(:web).docker_reasons ]
   end
@@ -206,12 +206,12 @@ class DockerTest < ActionDispatch::IntegrationTest
     get settings_docker_path
     assert_select "nav.settings-nav a[aria-current=page]", "Docker"
     assert_select "input[type=checkbox][name='app_setting[docker_alert_unhealthy]'][checked]"
-    assert_select "input[type=checkbox][name='app_setting[docker_alert_vulnerabilities]'][checked]"
+    assert_select "select[name='app_setting[image_vulnerability_alert_severity]'] option[value='']", "Comme les serveurs (Haute ou critique)"
     assert_select "tr.image-check", 2
 
-    patch settings_docker_path, params: { app_setting: { docker_alert_updates: "1", docker_alert_vulnerabilities: "0" } }
+    patch settings_docker_path, params: { app_setting: { docker_alert_updates: "1", image_vulnerability_alert_severity: "critical" } }
     assert_redirected_to settings_docker_path
-    assert_equal [ true, false ], AppSetting.current.reload.then { |setting| [ setting.docker_alert_updates, setting.docker_alert_vulnerabilities ] }
+    assert_equal [ true, "critical" ], AppSetting.current.reload.then { |setting| [ setting.docker_alert_updates, setting.image_vulnerability_alert_severity ] }
 
     post check_settings_docker_path
     task = BackgroundTask.sole

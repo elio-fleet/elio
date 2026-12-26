@@ -13,7 +13,7 @@ class DashboardController < ApplicationController
     @servers = Server.order(:name).includes(:inventory_snapshots, :server_groups).to_a
     @summary = FleetSummary.new(@servers)
     @insights = KeyInsights.new
-    @attention = AttentionList.new(@servers, insights: @insights, summary: @summary)
+    @attention = AttentionList.new(@servers, insights: @insights, summary: @summary, administrator: can?(:administer))
     @attention_all = params[:attention] == "all"
     @temporary_accesses = TemporaryAccess.active.includes(:server, :public_key).order(:expires_at)
     @vulnerabilities = SidebarCounts.new.vulnerabilities

@@ -1,5 +1,5 @@
 # Outgoing emails (password reset, invitations), configured by environment
-# variables (see Elio::Mail): SMTP_ADDRESS (enables sending), SMTP_PORT (587),
+# variables (see Elio::Mail): SMTP_ADDRESS (enables sending), SMTP_PORT (587), SMTP_TLS,
 # SMTP_USERNAME, SMTP_PASSWORD, SMTP_AUTHENTICATION (plain, only with a user
 # name), ELIO_HOST (host of the links in the emails) and ELIO_MAIL_FROM
 # (sender). Without SMTP_ADDRESS, nothing is sent and the "forgot password"

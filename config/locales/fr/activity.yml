@@ -229,6 +229,9 @@ fr:
       ovh_service_expiring:
         label: Service OVH bientôt expiré
         description: Un service OVHcloud (dédié, VPS) arrive à expiration.
+      ovh_mitigation:
+        label: "Attaque filtrée par OVH"
+        description: "OVHcloud filtre une attaque (DDoS) sur une adresse IP du compte."
       gandi_domain_expiring:
         label: Domaine Gandi bientôt expiré
         description: Un domaine enregistré chez Gandi va expirer.
@@ -439,6 +442,8 @@ fr:
       ovh_service_expiring:
         one: 'Service OVH « %{service} » : expire dans %{count} jour'
         other: 'Service OVH « %{service} » : expire dans %{count} jours'
+      ovh_mitigation: "Attaque sur %{ip} (%{server}), filtrée par l'anti-DDoS d'OVH"
+      ovh_mitigation_unattached: "Attaque sur %{ip}, filtrée par l'anti-DDoS d'OVH"
       gandi_domain_expiring:
         one: "Domaine Gandi %{domain} : expire dans %{count} jour"
         other: "Domaine Gandi %{domain} : expire dans %{count} jours"

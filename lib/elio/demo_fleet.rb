@@ -188,8 +188,12 @@ module Elio
       end
       [ [ "1", "[SRV] db-prod", "198.51.100.20", db, 1 ], [ "2", "[SRV] web-prod-1", "198.51.100.10", web, 1 ], [ "4", "[SRV] staging", "198.51.100.77", nil, 0 ],
         [ "6", "Old VPN gateway", "192.0.2.44", nil, 0 ] ].each do |id, name, host, server, status|
-        UptimeKumaMonitor.create!(monitor_id: id, name: name, monitor_type: "ping", hostname: host, status: status, server: server, matched_by: (server && "ip"),
-                                  uptime: { "1d" => (status == 1 ? 0.9995 : 0.91), "30d" => (status == 1 ? 0.9991 : 0.95) })
+        monitor = UptimeKumaMonitor.create!(monitor_id: id, name: name, monitor_type: "ping", hostname: host, status: status, server: server, matched_by: (server && "ip"),
+                                  uptime: { "1d" => (status == 1 ? 0.9995 : 0.91), "30d" => (status == 1 ? 0.9991 : 0.95) }, cert_days_remaining: { "2" => 41, "4" => 6 }[id],
+                                  response_time_ms: (status == 1 ? 21.4 : nil))
+        next unless status == 1
+
+        96.times { |i| monitor.samples.create!(recorded_at: (i * 15).minutes.ago, response_time_ms: 22 + 6 * Math.sin(i / 5.0) + (i == 40 ? 60 : 0)) }
       end
       OvhResource.create!(kind: "ip", external_id: "198.51.100.20/32", name: "198.51.100.20/32", server: db,
                           data: { "firewall" => { "198.51.100.20" => { "enabled" => true, "rules" => [
@@ -231,7 +235,8 @@ module Elio
         CoolifyResource.create!(connection: tools, kind: kind, uuid: "res#{index}", name: name, status: status, coolify_server_uuid: "srvweb1", server: web, matched_by: "address",
                                 data: data.merge("project" => (index < 2 || index == 4 ? "Billing" : "Tools"), "environment" => "production"))
       end
-      [ [ :coolify_deploy_failed, "back-office", "1c9e0d2", "feat: CSV export of the invoices", 5 ], [ :coolify_deployed, "api-billing", "623a4be", "chore: 0.5.15", 46 ] ].each do |kind, application, commit, message, hours|
+      [ [ :coolify_deploy_failed, "back-office", "1c9e0d2", "feat: CSV export of the invoices", 5 ], [ :coolify_deployed, "api-billing", "623a4be", "chore: 0.5.15", 46 ],
+        [ :coolify_deployed, "shop", "77b0c1e", "fix: rounding of the totals", 14 ] ].each do |kind, application, commit, message, hours|
         Activity.record!(kind, server: web, user: nil, application: application, commit: commit, message: message).update_columns(created_at: hours.hours.ago)
       end
       CoolifyResource.create!(connection: tools, kind: "server", uuid: "srvdb", name: "db-prod", coolify_server_uuid: "srvdb", server: db, matched_by: "address",

@@ -37,9 +37,11 @@ class ServerJournal
 
   # The entries of page `number` and whether older ones follow.
   def page(number, per_page:)
-    limit = number * per_page
-    entries = (notes.limit(limit + 1).to_a + events.limit(limit + 1).to_a).sort_by(&:created_at).reverse
-    [ entries.drop(limit - per_page).first(per_page), entries.size > limit ]
+    offset = (number - 1) * per_page
+    rows = timeline(offset, per_page + 1)
+    ids = rows.first(per_page).group_by(&:first).transform_values { |entries| entries.map(&:last) }
+    records = { "note" => notes, "event" => events }.to_h { |type, scope| [ type, ids[type] ? scope.where(id: ids[type]).index_by(&:id) : {} ] }
+    [ rows.first(per_page).filter_map { |type, id| records[type][id] }, rows.size > per_page ]
   end
 
   # The "deployments" filter only for a server that had one.
@@ -49,4 +51,14 @@ class ServerJournal
 
   # The query parameters to keep in a link (pagination, export).
   def to_params = { show: filter, **search.to_params }.compact
+
+  private
+
+  # [["note" or "event", id], …], newest first: the ids and dates are enough
+  # to find the page, only its entries are then loaded.
+  def timeline(offset, count)
+    { "note" => notes, "event" => events }.flat_map do |type, scope|
+      scope.except(:includes).limit(offset + count).pluck(:id, :created_at).map { |id, at| [ type, id, at ] }
+    end.sort_by { |_, id, at| [ at, id ] }.reverse.drop(offset).first(count).map { |type, id, _| [ type, id ] }
+  end
 end

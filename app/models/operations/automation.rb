@@ -17,6 +17,8 @@ class Automation < ApplicationRecord
     def label = I18n.t("automation.kinds.#{key}.label")
     def description = I18n.t("automation.kinds.#{key}.description")
     def inventory? = categories.present?
+    # The quiet ones are short and frequent: they do not wait behind the others.
+    def queue = quiet ? "default" : (inventory? || key == :keys_scan ? "inventory" : "feeds")
     def available? = integration.nil? || Integration.enabled?(integration)
   end
 
@@ -315,6 +317,7 @@ class Automation < ApplicationRecord
 
   def run_servers_ping
     results = Servers::Ping.check_all!(servers)
+    ReachabilityHour.record!(results)
     LocalizedText.dump("automation.results.reachable", done: results.values.count(true), count: results.size)
   end
 end

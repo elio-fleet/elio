@@ -66,6 +66,9 @@ FROM base
 COPY --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --from=build /rails /rails
 
+# Kamal only deploys an image that names its service (config/deploy.yml).
+LABEL service="elio"
+
 # Run as a non-root user, that owns only the runtime files (db log storage tmp)
 RUN groupadd --system --gid 1000 rails && \
     useradd rails --uid 1000 --gid 1000 --create-home --shell /bin/bash

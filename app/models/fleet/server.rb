@@ -14,6 +14,7 @@ class Server < ApplicationRecord
   has_many :server_groups, -> { order(:name) }, through: :server_group_memberships
   has_many :inventory_snapshots, class_name: "Inventory::Snapshot", dependent: :delete_all
   has_many :health_samples, class_name: "Inventory::HealthSample", dependent: :delete_all
+  has_many :reachability_hours, dependent: :delete_all
   has_many :packages, class_name: "Inventory::Package", dependent: :delete_all
   has_many :server_vulnerabilities, dependent: :delete_all
   has_many :notes, class_name: "ServerNote", dependent: :delete_all
@@ -145,6 +146,19 @@ class Server < ApplicationRecord
     chosen.any? ? SshSource.where(id: chosen).ordered.to_a : SshSource.ordered.to_a
   end
 
+  # What the suggested firewall rules do with the incoming IPv6: whether they
+  # block it, and the ports they keep open in it. A group that needs IPv6
+  # passes before one that blocks it; without a choice, the settings.
+  Ipv6Policy = Data.define(:blocked, :ports)
+
+  def ufw_ipv6_policy
+    choices = server_groups.group_by(&:ufw_ipv6)
+    return Ipv6Policy.new(blocked: false, ports: []) if choices.key?("open")
+    return Ipv6Policy.new(blocked: true, ports: choices["blocked"].map(&:ufw_ipv6_port_list)) if choices.key?("blocked")
+
+    Ipv6Policy.new(blocked: AppSetting.current.ufw_block_ipv6, ports: [ AppSetting.current.ufw_ipv6_port_list ])
+  end
+
   # The groups whose choice restricts its SSH sources (for the explanation).
   def ssh_source_groups = server_groups.select { |group| group.ssh_source_ids.any? }
 
@@ -225,6 +239,13 @@ class Server < ApplicationRecord
 
     record_state_change(previous[:health], (previous[:health_reasons] if new_reasons), health, HEALTH_KINDS)
     record_state_change(previous[:docker], (previous[:docker_reasons] if new_reasons), docker, DOCKER_KINDS)
+  end
+
+  # The same after a change of the rules (a threshold, an alert) that may move
+  # many servers at once: each keeps its events, notified together, one
+  # message per kind, instead of one per server.
+  def self.refresh_health_together!(servers = all, **options)
+    Current.set(events_together: true) { servers.find_each { |server| server.refresh_health!(**options) } }
   end
 
   # Translation keys of the reasons raised by the extensions (Integration.health_reasons).

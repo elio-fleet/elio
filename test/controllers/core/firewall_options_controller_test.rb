@@ -20,14 +20,14 @@ class FirewallOptionsControllerTest < ActionDispatch::IntegrationTest
 
   test "saves the options; the health is computed again when the IPv6 reason changes" do
     refreshed = []
-    stub_method(Server, :find_each, ->(&block) { refreshed << :all }) do
+    stub_method(Server, :refresh_health_together!, -> { refreshed << :all }) do
       patch settings_firewall_options_path, params: { app_setting: { ufw_block_ipv6: "1", ovh_ipv6_health: "0" } }
     end
     assert_redirected_to settings_firewall_path
     assert AppSetting.current.ufw_block_ipv6
     assert_empty refreshed
 
-    stub_method(Server, :find_each, ->(&block) { refreshed << :all }) do
+    stub_method(Server, :refresh_health_together!, -> { refreshed << :all }) do
       patch settings_firewall_options_path, params: { app_setting: { ufw_block_ipv6: "1", ovh_ipv6_health: "1" } }
     end
     assert AppSetting.current.ovh_ipv6_health

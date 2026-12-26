@@ -8,8 +8,8 @@ class Inventory::HealthHistory
     Period.new(key: "24h", span: 24.hours, bucket: 5.minutes),
     Period.new(key: "7d", span: 7.days, bucket: 1.hour),
     Period.new(key: "30d", span: 30.days, bucket: 6.hours),
-    Period.new(key: "90d", span: 90.days, bucket: 12.hours),
-    Period.new(key: "1y", span: 365.days, bucket: 2.days)
+    Period.new(key: "90d", span: 90.days, bucket: 1.day),
+    Period.new(key: "1y", span: 365.days, bucket: 1.day)
   ].index_by(&:key).freeze
   DEFAULT = "24h"
 
@@ -31,14 +31,25 @@ class Inventory::HealthHistory
 
   def from = to - period.span
 
-  # [[time, load %, memory %, disk %], …], oldest first: one point per
+  # Each point sums up a day: its maximum is worth showing too.
+  def daily? = period.bucket >= 1.day
+
+  # The points of one chart, [[time, average, maximum], …]; the maximum only
+  # for the periods whose points are days.
+  def series(measure)
+    column = %i[load memory disk].index(measure) + 1
+    points.map { |point| [ point.first, point[column], (point[column + 3] if daily?) ] }
+  end
+
+  # [[time, load %, memory %, disk %, then their maxima], …], oldest first: one point per
   # bucket, at its last measure (the newest point is the latest measure).
   def points
     @points ||= begin
       seconds = period.bucket.to_i
       bucket = Arel.sql("floor(extract(epoch from collected_at) / #{seconds})")
       @server.health_samples.where(collected_at: from..to).group(bucket).order(bucket)
-             .pluck(Arel.sql("max(collected_at)"), Arel.sql("avg(load_percent)"), Arel.sql("avg(memory_percent)"), Arel.sql("avg(disk_percent)"))
+             .pluck(Arel.sql("max(collected_at)"), Arel.sql("avg(load_percent)"), Arel.sql("avg(memory_percent)"), Arel.sql("avg(disk_percent)"),
+                    *%w[load memory disk].map { |name| Arel.sql("max(coalesce(#{name}_max, #{name}_percent))") })
              .map { |time, *values| [ time, *values.map { |value| value&.to_f } ] }
     end
   end

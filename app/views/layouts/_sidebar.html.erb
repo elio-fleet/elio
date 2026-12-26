@@ -13,25 +13,25 @@
 
   <%= render "shared/command_palette_button" %>
 
-  <% counts = SidebarCounts.new %>
+  <% counts = SidebarCounts.new.to_h %>
   <nav class="main-nav mt-4" aria-label="<%= t(".main_navigation") %>">
     <div class="space-y-0.5">
       <%= sidebar_link t("nav.overview"), root_path, icon: :squares_2x2, active: controller_name == "dashboard" %>
-      <%= sidebar_link t("nav.fleet"), servers_path, icon: :server_stack, count: counts.servers,
+      <%= sidebar_link t("nav.fleet"), servers_path, icon: :server_stack, count: counts[:servers], entry: :servers,
                        active: controller_name.start_with?("server") %>
     </div>
     <%= sidebar_section t(".fleet_wide") %>
     <div class="space-y-0.5">
-      <%= sidebar_link t("nav.vulnerabilities"), vulnerabilities_path, icon: :shield_exclamation, count: counts.vulnerabilities,
+      <%= sidebar_link t("nav.vulnerabilities"), vulnerabilities_path, icon: :shield_exclamation, count: counts[:vulnerabilities], entry: :vulnerabilities,
                        active: controller_name == "vulnerabilities" && !controller_path.start_with?("settings") %>
       <%= sidebar_link t("nav.packages"), packages_path, icon: :arrow_up_circle, active: controller_name == "packages" %>
-      <%= sidebar_link t("nav.docker"), docker_path, icon: :docker, count: counts.docker, active: controller_path == "docker" %>
+      <%= sidebar_link t("nav.docker"), docker_path, icon: :docker, count: counts[:docker], entry: :docker, active: controller_path == "docker" %>
       <%= sidebar_link t("nav.ports"), ports_path, icon: :arrows_right_left, active: controller_name == "ports" %>
-      <%= sidebar_link t("nav.scheduled_tasks"), scheduled_tasks_path, icon: :calendar, count: counts.scheduled_tasks, active: controller_name == "scheduled_tasks" %>
+      <%= sidebar_link t("nav.scheduled_tasks"), scheduled_tasks_path, icon: :calendar, count: counts[:scheduled_tasks], entry: :scheduled_tasks, active: controller_name == "scheduled_tasks" %>
     </div>
     <%= sidebar_section t(".access") %>
     <div class="space-y-0.5">
-      <%= sidebar_link t("nav.keyring"), public_keys_path, icon: :key, count: counts.temporary_accesses, active: controller_name == "public_keys" %>
+      <%= sidebar_link t("nav.keyring"), public_keys_path, icon: :key, count: counts[:temporary_accesses], entry: :temporary_accesses, active: controller_name == "public_keys" %>
     </div>
     <% if (links = Integration.sidebar_links).any? %>
       <%= sidebar_section t(".extensions") %>
@@ -42,8 +42,8 @@
       </div>
     <% end %>
     <div class="mt-4 space-y-0.5 border-t border-line pt-3">
-      <%= sidebar_link t("nav.journal"), activities_path, icon: :document_text, count: counts.running_tasks,
-                       active: controller_name.in?(%w[activities tasks]), id: "sidebar-tasks", title: counts.running_tasks&.hint || t("nav.tasks_title") %>
+      <%= sidebar_link t("nav.journal"), activities_path, icon: :document_text, count: counts[:running_tasks], entry: :running_tasks,
+                       active: controller_name.in?(%w[activities tasks]), id: "sidebar-tasks", title: counts[:running_tasks]&.hint || t("nav.tasks_title") %>
       <% if can?(:administer) %>
         <%= sidebar_link t("nav.settings"), settings_path, icon: :cog, active: settings_active, title: t("nav.settings") %>
       <% end %>

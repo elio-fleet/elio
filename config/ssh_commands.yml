@@ -13,6 +13,7 @@
 #                             # and still run (with partial results) without root
 #       timeout: 60           # seconds (default 60)
 #       shell: true           # multi-line script, sent as `sh -c '<script>'`
+#       low_priority: true    # heavy: gives way to the services of the server (Ssh::Commands::LOW_PRIORITY)
 #       default: |            # the command, for any system
 #       debian: |             # variant for this distribution family: matched against ID, then
 #                             # ID_LIKE of /etc/os-release (connection.os_release): "debian"
@@ -40,7 +41,7 @@ connection:
 
 inventory:
   os:
-    description: "System: distribution, kernel (and the newest one installed in /boot, to see a kernel waiting for a reboot), host name, virtualization, uptime, processors (model, physical cores and sockets from /proc/cpuinfo), memory, time zone, machine maker and model (DMI fields any account can read; the host's in a container), Proxmox VE host (/etc/pve and the pve-manager version)."
+    description: "System: distribution, kernel (and the newest one installed in /boot, to see a kernel waiting for a reboot), host name, virtualization, uptime (and the age of process 1, for a container that shows its host's uptime), processors (model, physical cores and sockets from /proc/cpuinfo), memory, time zone, machine maker and model (DMI fields any account can read; the host's in a container), Proxmox VE host (/etc/pve and the pve-manager version)."
     shell: true
     default: |
       echo "@@elio os-release"; cat /etc/os-release 2>/dev/null || cat /usr/lib/os-release 2>/dev/null
@@ -49,6 +50,8 @@ inventory:
       echo "@@elio hostname"; hostname -f 2>/dev/null || hostname
       echo "@@elio virt"; systemd-detect-virt 2>/dev/null || true
       echo "@@elio uptime"; cat /proc/uptime
+      # In a container /proc/uptime may be its host's: the age of process 1, compared with a process that has just started.
+      echo "@@elio init_age"; awk '{ sub(/^.*\) /, ""); print $20 }' /proc/1/stat /proc/self/stat 2>/dev/null; getconf CLK_TCK 2>/dev/null
       echo "@@elio cpus"; nproc 2>/dev/null || getconf _NPROCESSORS_ONLN
       echo "@@elio cpuinfo"; awk -F': *' '/^model name/ && model == "" { model = $2 } /^physical id/ { socket = $2; sockets[socket] = 1 } /^core id/ { cores[socket " " $2] = 1 } END { for (key in cores) core_count++; for (key in sockets) socket_count++; print "model=" model; print "cores=" core_count; print "sockets=" socket_count }' /proc/cpuinfo 2>/dev/null
       echo "@@elio meminfo"; grep -E '^MemTotal:' /proc/meminfo
@@ -81,7 +84,7 @@ inventory:
       echo "@@elio failed"; systemctl --failed --no-legend --plain 2>/dev/null || true
       echo "@@elio failed_details"; units=$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{ print $1 }'); [ -z "$units" ] || systemctl show --timestamp=unix -p Id -p Description -p Result -p StateChangeTimestamp $units 2>/dev/null || systemctl show -p Id -p Description -p Result -p StateChangeTimestamp $units 2>/dev/null || true
       echo "@@elio updates_stamp"; stamp=$(stat -c %Y /var/lib/dpkg/status /var/lib/apt/lists 2>/dev/null | tr '\n' '.'); echo "$stamp"
-      echo "@@elio updates"; if [ -n "$stamp" ] && [ "$stamp" = @{updates_stamp} ]; then echo unchanged; else apt-get -s -o Debug::NoLocking=true dist-upgrade 2>/dev/null | grep '^Inst ' || true; fi
+      echo "@@elio updates"; if [ -n "$stamp" ] && [ "$stamp" = @{updates_stamp} ]; then echo unchanged; else nice -n 10 apt-get -s -o Debug::NoLocking=true dist-upgrade 2>/dev/null | grep '^Inst ' || true; fi
       echo "@@elio ntp"; timedatectl show -p NTPSynchronized --value 2>/dev/null || true
       echo "@@elio oom_kill"; awk '$1 == "oom_kill" { print $2 }' /proc/vmstat 2>/dev/null
       echo "@@elio boot_id"; cat /proc/sys/kernel/random/boot_id 2>/dev/null
@@ -104,6 +107,7 @@ inventory:
 
   packages:
     description: "Packages: dpkg packages (with their source package, for the CVE feeds) and the available updates (security ones flagged), the repository each installed version comes from (apt-cache policy of the installed packages, reduced by awk to one short line per package: numbered sources, then `package<TAB>source numbers`; a package no repository provides gets an empty list; an installed version no longer in the lists gets the repository of the package's other versions), the origin of those repositories (Release fields), the last 50 installs / upgrades / removals of dpkg.log, snaps, Docker presence."
+    low_priority: true
     shell: true
     debian: |
       echo "@@elio dpkg"; dpkg-query -W -f='${db:Status-Abbrev}\t${Package}\t${Version}\t${Architecture}\t${source:Package}\t${source:Version}\t${Built-Using}\n' 2>/dev/null
@@ -177,6 +181,7 @@ inventory:
 
   docker_image_packages:
     description: "System and Debian / Ubuntu packages of an image, copied out of one of its containers (docker cp, read-only), for Elio to match with the vulnerability feeds when neither Trivy nor Grype is installed."
+    low_priority: true
     run_as: root
     shell: true
     default: |
@@ -185,6 +190,7 @@ inventory:
 
   trivy_scan:
     description: "Vulnerabilities of a Docker image with Trivy, when it is installed (Trivy only writes its own cache). A template prints one line per CVE with the fields Elio keeps: the JSON report of an image weighs tens of megabytes."
+    low_priority: true
     run_as: root
     timeout: 300
     default: |-
@@ -192,6 +198,7 @@ inventory:
 
   grype_scan:
     description: "Vulnerabilities of a Docker image with Grype, when it is installed and Trivy is not (Grype only writes its own cache)."
+    low_priority: true
     run_as: root
     timeout: 300
     default: "grype --quiet -o json @{image}"
@@ -341,14 +348,17 @@ keys:
       echo removed
 
   read_accounts:
-    description: "Reads ~/.ssh/authorized_keys of every account that has a login shell and a home (root included), one section per account with a file, and names the accounts without one (@@elio no_file). Also reads the other files sshd takes keys from (AuthorizedKeysFile in sshd -T, e.g. ~/.ssh/authorized_keys2; @@elio extra). Needs root to list the accounts; each file is read as its account (runuser). Refuses a link or a ~/.ssh/authorized_keys the account does not own."
+    description: "Reads ~/.ssh/authorized_keys of every account that has a login shell and a home (root included), one section per account with a file, and names the accounts without one (@@elio no_file). Also reads the other files sshd takes keys from (AuthorizedKeysFile in sshd -T, e.g. ~/.ssh/authorized_keys2; @@elio extra), and says whether sshd lets root and passwords in (@@elio sshd). Needs root to list the accounts; each file is read as its account (runuser). Refuses a link or a ~/.ssh/authorized_keys the account does not own."
     run_as: root
     shell: true
     default: |
       set -f
       sshd=$(command -v sshd || echo /usr/sbin/sshd)
       # The files sshd reads keys from; OpenSSH's default when sshd -T cannot tell.
-      files=$("$sshd" -T 2>/dev/null | awk '$1 == "authorizedkeysfile" { $1 = ""; print; exit }')
+      settings=$("$sshd" -T 2>/dev/null)
+      files=$(printf '%s\n' "$settings" | awk '$1 == "authorizedkeysfile" { $1 = ""; print; exit }')
+      # Who may log in without a key (outside of the Match blocks).
+      printf '%s\n' "$settings" | awk '$1 == "permitrootlogin" || $1 == "passwordauthentication" || $1 == "kbdinteractiveauthentication" { print "@@elio sshd " $1 " " $2 }'
       [ -n "$files" ] || files=".ssh/authorized_keys .ssh/authorized_keys2"
       getent passwd | while IFS=: read -r user _ _ _ _ home shell; do
         case "$shell" in */nologin|*/false|*/sync|"") continue ;; esac
