@@ -162,7 +162,7 @@ Rails.application.routes.draw do
     resource :link, only: %i[create destroy], controller: "ovh_links"
   end
   scope "settings" do
-    resource :ssh_key, only: :create
+    resource :ssh_key, only: %i[new create]
   end
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 

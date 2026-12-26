@@ -388,6 +388,25 @@ en:
     absent: The key “%{name}” was no longer present on %{target}.
     failed: 'Cannot delete the key “%{name}” from %{target}: %{error_title} — %{error_details}'
     target_account: "“%{server_name}” (%{account} account)"
+  ssh_keys:
+    new:
+      back: "← Application SSH key"
+      title: "Regenerate Elio's key"
+      rotation: "Rotate the key: no interruption"
+      rotation_text: "Elio installs a new key on each server with the old one, checks it, then removes the old one. The right choice to renew the key, or when a leak is only a doubt."
+      rotate: "Rotate the key"
+      follow_rotation: "Follow the rotation in progress"
+      regeneration: "Regenerate it: every access cut"
+      regeneration_text: "The old key is deleted at once and for good. You add the new public key by hand to each server. Only when the key is compromised and Elio must stop using it right away. The old key also stays in the authorized_keys files: remove it there."
+      wrong_code: "Wrong or already used code: nothing was changed."
+      wrong_password: "Wrong password: nothing was changed."
+      code: "Current code of your authenticator app"
+      password: "Your password"
+      submit: "Delete the old key and generate a new one"
+      cancel: "Cancel"
+      servers_cut:
+        one: "%{count} server is cut off until it is repaired."
+        other: "%{count} servers are cut off until they are repaired."
   ssh_keys_controller:
     regenerated: New SSH key generated. Replace the old public key on your servers.
     generated: SSH key generated. Add the public key on your servers.
@@ -440,7 +459,6 @@ en:
       rotation_reminder: 'This key was generated %{age} ago: rotating it once a year limits the damage of a leak nobody noticed.'
       start_rotation: Start the rotation
       regenerate_key: Regenerate the key
-      old_key_will_deleted: The old key will be deleted for good and Elio will not be able to log in to the servers until the new public key has been added to them.
       generate_ssh_key: Generate an SSH key
       disk_warning: 'Disk: warning (%)'
       disk_critical: 'Disk: critical (%)'
@@ -544,6 +562,10 @@ en:
         root_html: Then add the server with the <code class="font-mono">root</code> account (root login by key allowed by sshd).
         sudo_html: "Then add the server with this account. The sudoers line gives it every root right without a password: without it, Elio only reads what an unprivileged account can read."
         dedicated_html: "Then add the server with the %{username} account. Without sudo, Elio only reads what an unprivileged account can read: port processes, firewall, Docker and the other accounts' keys stay partial."
+    key_reinstallation:
+      title: "Servers where the new key works: %{done} of %{count}"
+      hint: "The key was regenerated: add the public key above to each of these servers, then check them. Until then, Elio tries them less and less often."
+      check: "Check these servers"
     key_presence:
       title: Where the key is installed
       source: From the last scan of the keys of Elio's account on each server and the last SSH check.
@@ -590,6 +612,17 @@ en:
       root: root
       sudo: Existing account with sudo
       dedicated: Dedicated account, without sudo
+  key_reinstallation:
+    states:
+      refused:
+        one: "Key refused by %{count} server"
+        other: "Key refused by %{count} servers"
+      unreachable:
+        one: "%{count} unreachable server"
+        other: "%{count} unreachable servers"
+      unchecked:
+        one: "%{count} server not checked since"
+        other: "%{count} servers not checked since"
   key_presence:
     states:
       failing:

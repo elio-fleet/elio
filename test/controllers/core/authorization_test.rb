@@ -146,6 +146,7 @@ class AuthorizationTest < ActionDispatch::IntegrationTest
       "save the general settings" => -> { patch settings_path, params: { app_setting: { default_locale: "fr" } } },
       "save the automations" => -> { patch settings_automations_update_path, params: { automations: {} } },
       "generate the Elio key" => -> { post ssh_key_path },
+      "open the regeneration of the Elio key" => -> { get new_ssh_key_path },
       "trust a new host key" => -> { post server_host_key_path(servers(:web)), params: { fingerprint: "SHA256:new" } },
       "changed host keys" => -> { get host_key_batch_path },
       "trust several new host keys" => -> { post host_key_batch_path },

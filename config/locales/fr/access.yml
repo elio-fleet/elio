@@ -388,6 +388,25 @@ fr:
     absent: La clé « %{name} » n'était plus présente sur %{target}.
     failed: 'Impossible de supprimer la clé « %{name} » de %{target} : %{error_title} — %{error_details}'
     target_account: "« %{server_name} » (compte %{account})"
+  ssh_keys:
+    new:
+      back: "← Clé SSH de l'application"
+      title: "Régénérer la clé d'Elio"
+      rotation: "Faire tourner la clé : aucune coupure"
+      rotation_text: "Elio installe une nouvelle clé sur chaque serveur avec l'ancienne, la vérifie, puis retire l'ancienne. Le bon choix pour renouveler la clé, ou quand une fuite n'est qu'un doute."
+      rotate: "Faire tourner la clé"
+      follow_rotation: "Suivre la rotation en cours"
+      regeneration: "La régénérer : tous les accès coupés"
+      regeneration_text: "L'ancienne clé est supprimée tout de suite et définitivement. Vous ajoutez la nouvelle clé publique à la main sur chaque serveur. Seulement si la clé est compromise et qu'Elio doit cesser de s'en servir immédiatement. L'ancienne clé reste aussi dans les fichiers authorized_keys : retirez-la."
+      wrong_code: "Code incorrect ou déjà utilisé : rien n'a été modifié."
+      wrong_password: "Mot de passe incorrect : rien n'a été modifié."
+      code: "Code actuel de votre application d'authentification"
+      password: "Votre mot de passe"
+      submit: "Supprimer l'ancienne clé et en générer une nouvelle"
+      cancel: "Annuler"
+      servers_cut:
+        one: "%{count} serveur est coupé jusqu'à sa réparation."
+        other: "%{count} serveurs sont coupés jusqu'à leur réparation."
   ssh_keys_controller:
     regenerated: Nouvelle clé SSH générée. Remplacez l'ancienne clé publique sur vos serveurs.
     generated: Clé SSH générée. Ajoutez la clé publique sur vos serveurs.
@@ -440,7 +459,6 @@ fr:
       rotation_reminder: 'Cette clé a été générée il y a %{age} : la faire tourner une fois par an limite les dégâts d''une fuite passée inaperçue.'
       start_rotation: Lancer la rotation
       regenerate_key: Régénérer la clé
-      old_key_will_deleted: L'ancienne clé sera définitivement supprimée et Elio ne pourra plus se connecter aux serveurs tant que la nouvelle clé publique n'y aura pas été ajoutée.
       generate_ssh_key: Générer une clé SSH
       disk_warning: 'Disque : attention (%)'
       disk_critical: 'Disque : critique (%)'
@@ -544,6 +562,10 @@ fr:
         root_html: Ajoutez ensuite le serveur avec le compte <code class="font-mono">root</code> (connexion root par clé autorisée par sshd).
         sudo_html: "Ajoutez ensuite le serveur avec ce compte. La ligne sudoers lui donne tous les droits root sans mot de passe : sans elle, Elio ne lit que ce qu'un compte sans privilège peut lire."
         dedicated_html: "Ajoutez ensuite le serveur avec le compte %{username}. Sans sudo, Elio ne lit que ce qu'un compte sans privilège peut lire : processus des ports, firewall, Docker et clés des autres comptes restent partiels."
+    key_reinstallation:
+      title: "Serveurs où la nouvelle clé fonctionne : %{done} sur %{count}"
+      hint: "La clé a été régénérée : ajoutez la clé publique ci-dessus sur chacun de ces serveurs, puis vérifiez-les. D'ici là, Elio les réessaie de moins en moins souvent."
+      check: "Vérifier ces serveurs"
     key_presence:
       title: Présence de la clé sur les serveurs
       source: D'après le dernier scan des clés du compte d'Elio sur chaque serveur et le dernier test SSH.
@@ -590,6 +612,17 @@ fr:
       root: root
       sudo: Compte existant avec sudo
       dedicated: Compte dédié, sans sudo
+  key_reinstallation:
+    states:
+      refused:
+        one: "Clé refusée par %{count} serveur"
+        other: "Clé refusée par %{count} serveurs"
+      unreachable:
+        one: "%{count} serveur injoignable"
+        other: "%{count} serveurs injoignables"
+      unchecked:
+        one: "%{count} serveur pas vérifié depuis"
+        other: "%{count} serveurs pas vérifiés depuis"
   key_presence:
     states:
       failing:

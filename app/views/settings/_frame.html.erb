@@ -2,7 +2,7 @@
 <%= page_header t("settings.nav.title"), subtitle: t("settings.nav.subtitle") %>
 <div class="grid items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
   <nav class="settings-nav scrollbar-none flex gap-1 overflow-x-auto lg:sticky lg:top-6 lg:flex-col lg:overflow-visible" aria-label="<%= t("settings.nav.title") %>">
-    <% [ [ t("settings.nav.general"), settings_path, controller_path == "settings" || controller_path == "settings/key_rotations", :cog ],
+    <% [ [ t("settings.nav.general"), settings_path, controller_path.in?(%w[settings settings/key_rotations ssh_keys]), :cog ],
          [ t("settings.nav.users"), settings_users_path, controller_path.in?(%w[settings/users settings/invitations]), :user ],
          [ t("settings.nav.notifications"), settings_notifications_path, controller_path.start_with?("settings/notification"), :pulse ],
          [ t("settings.nav.automations"), settings_automations_path, controller_path == "settings/automations", :bolt ],

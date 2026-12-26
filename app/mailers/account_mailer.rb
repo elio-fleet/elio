@@ -51,6 +51,16 @@ class AccountMailer < ApplicationMailer
     mail_to_owner(user, "account_mailer.password_changed.subject")
   end
 
+  # Elio's own SSH key was regenerated: told to every admin (SshKeysController).
+  def elio_key_regenerated(user, by:, ip:, at:)
+    @by = by
+    @ip = ip
+    @at = at
+    @servers = Server.count
+    @url = settings_url
+    mail_to_owner(user, "account_mailer.elio_key_regenerated.subject")
+  end
+
   private
 
   def mail_to_owner(user, subject_key)
