@@ -25,7 +25,7 @@ class DockerTest < ActionDispatch::IntegrationTest
     docker(servers(:web))
     cve(servers(:web), "nginx:1.27", "CVE-2024-9143", "3.0.15-1~deb12u1")
     cve(servers(:web), "nginx:1.27", "CVE-2024-6119", nil)
-    ImageUpdate.create!(reference: "nginx:1.27", registry: "docker.io", repository: "library/nginx", tag: "1.27", remote_digest: "sha256:#{"9" * 64}", checked_at: NOW)
+    ImageUpdate.create!(reference: "nginx:1.27", registry: "docker.io", repository: "library/nginx", tag: "1.27", remote_digest: "sha256:#{"9" * 64}", checked_at: NOW, details_for: "sha256:#{"9" * 64}", published_at: NOW - 3.days)
     ImageUpdate.create!(reference: "postgres:16", registry: "docker.io", repository: "library/postgres", tag: "16", remote_digest: "sha256:#{"3" * 64}", checked_at: NOW)
   end
 
@@ -99,7 +99,7 @@ class DockerTest < ActionDispatch::IntegrationTest
       assert_select "#stat-updates .stat-value", "1"
       assert_select "#troubled-containers li.troubled-container", 3
       assert_select "#troubled-containers li.troubled-container", text: /redémarre en boucle\s+Web\s+worker.*12 redémarrages/m
-      assert_select "tr.docker-repository-version:first-child[data-repository=nginx]", text: /nginx\s+1.27\s+Web\s+il y a 52 jours\s+183 Mo\s+nouvelle version\s+Faible\s+2\s+dont 1 corrigeable/
+      assert_select "tr.docker-repository-version:first-child[data-repository=nginx]", text: /nginx\s+1.27\s+Web\s+il y a 52 jours\s+183 Mo\s+nouvelle version\s*construite il y a 3 jours · Ce qui change\s+Faible\s+2\s+dont 1 corrigeable/
       assert_select "tr.docker-repository-version[data-repository=nginx] .docker-version-cves .severity[data-severity=low]"
       assert_select "tr.docker-repository-version[data-repository=redis]", text: /aucun conteneur\s+sur Web/
       assert_select "#stat-image-cves .stat-value", "2"

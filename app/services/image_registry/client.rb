@@ -6,13 +6,18 @@ require "base64"
 # the registry asks for one (WWW-Authenticate: Bearer realm=…, anonymous or
 # with the credentials of the settings), or Basic auth; and the tags of a
 # repository (GET /v2/<repository>/tags/list, pages followed by their Link
-# header, at most TAG_PAGES). HTTPS only, read-only.
+# header, at most TAG_PAGES). HTTPS only, read-only. #details also reads the
+# configuration of an image (a few kB): when it was built, where its sources are.
 class ImageRegistry::Client
   ACCEPT = %w[application/vnd.oci.image.index.v1+json application/vnd.docker.distribution.manifest.list.v2+json
               application/vnd.docker.distribution.manifest.v2+json application/vnd.oci.image.manifest.v1+json].join(", ")
   TIMEOUT = 10
   TAG_PAGES = 10
   TAGS_PER_PAGE = 1000
+  REDIRECTS = 3
+  SOURCE = "org.opencontainers.image.source"
+  # Reproducible builds date their images from 1970 or so: not a date.
+  FIRST_IMAGE = Time.utc(2013)
 
   class RateLimited < ImageRegistry::Error; end
 
@@ -63,6 +68,23 @@ class ImageRegistry::Client
     raise ImageRegistry::Error, I18n.t("image_registry.client.unexpected", code: "JSON")
   end
 
+  # { published_at:, source_url: } of the image of a tag (nil when it does
+  # not say): its manifest (the amd64 one of a multi-platform image), then
+  # its configuration. Docker Hub counts the manifests read as pulls: asked
+  # only once per new version (ImageRegistry::UpdateCheck).
+  def details(reference)
+    index = manifest(reference, reference.tag)
+    platforms = Array(index["manifests"]).reject { |entry| entry.dig("platform", "os") == "unknown" }
+    chosen = platforms.find { |entry| entry.dig("platform", "architecture") == "amd64" } || platforms.first
+    image = chosen ? manifest(reference, chosen["digest"]) : index
+    digest = image.dig("config", "digest")
+    config = digest ? get_json(reference, "blobs/#{digest}") : {}
+    source = [ config.dig("config", "Labels", SOURCE), image.dig("annotations", SOURCE), chosen&.dig("annotations", SOURCE), index.dig("annotations", SOURCE) ].find(&:present?)
+    { published_at: build_time(config["created"]), source_url: source&.to_s&.first(500) }
+  rescue TypeError, NoMethodError
+    raise ImageRegistry::Error, I18n.t("image_registry.client.unexpected", code: "JSON")
+  end
+
   # Whether the registry accepts its saved account, without reading any image:
   # :accepted, or :not_asked when it lets anyone in (nothing to tell).
   # Raises the refusal of the registry.
@@ -80,6 +102,36 @@ class ImageRegistry::Client
 
   private
 
+  def manifest(reference, name) = get_json(reference, "manifests/#{name}", accept: ACCEPT)
+
+  def get_json(reference, path, accept: "application/json")
+    uri = URI("https://#{reference.host}/v2/#{reference.repository}/#{path}")
+    response = get(uri, authorization(reference), accept: accept)
+    if response.is_a?(Net::HTTPUnauthorized) && (challenge = response["www-authenticate"])
+      response = get(uri, authenticate(reference, challenge), accept: accept)
+    end
+    # The blobs are often served by a storage of their own, with a signed
+    # address: never with the credentials of the registry.
+    REDIRECTS.times do
+      break unless response.is_a?(Net::HTTPRedirection) && response["location"]
+
+      uri = URI.join(uri, response["location"])
+      raise ImageRegistry::Error, I18n.t("image_registry.client.auth_https_only") unless uri.is_a?(URI::HTTPS)
+
+      response = get(uri, nil, accept: accept)
+    end
+    JSON.parse(check!(response).body)
+  rescue JSON::ParserError, URI::InvalidURIError
+    raise ImageRegistry::Error, I18n.t("image_registry.client.unexpected", code: "JSON")
+  end
+
+  def build_time(text)
+    time = Time.iso8601(text.to_s)
+    time if time > FIRST_IMAGE
+  rescue ArgumentError
+    nil
+  end
+
   def check!(response)
     case response
     when Net::HTTPSuccess then response
@@ -90,8 +142,8 @@ class ImageRegistry::Client
     end
   end
 
-  def get(uri, authorization)
-    request = Net::HTTP::Get.new(uri, "Accept" => "application/json", "User-Agent" => "Elio")
+  def get(uri, authorization, accept: "application/json")
+    request = Net::HTTP::Get.new(uri, "Accept" => accept, "User-Agent" => "Elio")
     request["Authorization"] = authorization if authorization
     http(uri) { |connection| connection.request(request) }
   end

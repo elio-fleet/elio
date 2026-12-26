@@ -82,6 +82,34 @@ class ImageRegistry::ClientTest < ActiveSupport::TestCase
     assert_match "injoignable", assert_raises(ImageRegistry::Error) { ImageRegistry::Client.new.digest(reference("127.0.0.1:#{closed_port}")) }.message
   end
 
+  test "reads when an image was built and its sources, from the amd64 image; the storage never gets the token" do
+    seen = []
+    config = { created: "2026-12-20T10:00:00.123Z", config: { Labels: { "org.opencontainers.image.source" => "https://github.com/acme/app" } } }
+    handler = lambda do |_method, path, headers|
+      seen << [ path, headers["authorization"] ]
+      if path.start_with?("/token") then http_response("200 OK", { token: "pull-token" }.to_json)
+      elsif path == "/storage/config" then http_response("200 OK", config.to_json)
+      elsif headers["authorization"] != "Bearer pull-token" then http_response("401 Unauthorized", "", "Www-Authenticate" => %(Bearer realm="https://#{headers["host"]}/token"))
+      elsif path.end_with?("/manifests/2")
+        http_response("200 OK", { manifests: [ { digest: "sha256:att", platform: { os: "unknown", architecture: "unknown" } }, { digest: "sha256:arm", platform: { os: "linux", architecture: "arm64" } },
+                                               { digest: "sha256:amd", platform: { os: "linux", architecture: "amd64" } } ] }.to_json)
+      elsif path.end_with?("/manifests/sha256:amd") then http_response("200 OK", { config: { digest: "sha256:conf" } }.to_json)
+      elsif path.end_with?("/blobs/sha256:conf") then http_response("307 Temporary Redirect", "", "Location" => "/storage/config")
+      elsif path.end_with?("/manifests/odd") then http_response("200 OK", [ 1 ].to_json)
+      else http_response("404 Not Found")
+      end
+    end
+    with_https_server(ImageRegistry::Client, handler: handler) do |host|
+      client = ImageRegistry::Client.new
+      details = client.details(reference(host, "acme/app", "2"))
+      assert_equal [ Time.utc(2026, 12, 20, 10), "https://github.com/acme/app" ], [ details[:published_at].change(usec: 0), details[:source_url] ]
+      assert_includes seen, [ "/storage/config", nil ]
+      config[:created] = "1970-01-01T00:00:00Z"
+      assert_nil client.details(reference(host, "acme/app", "2"))[:published_at], "a reproducible build has no date"
+      assert_raises(ImageRegistry::Error) { client.details(reference(host, "acme/app", "odd")) }
+    end
+  end
+
 test "reads the tags of a repository, page after page, after the token dance" do
   handler = lambda do |_method, path, headers|
     if path.start_with?("/token") then http_response("200 OK", { token: "pull-token" }.to_json)
