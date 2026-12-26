@@ -185,11 +185,12 @@ module Vulnerabilities::Matcher
   end
 
   # Logs vulnerability_found for these CVEs of a server (the fixable ones at
-  # its alert severity, or exploited, that were not there before).
+  # its alert severity, or exploited, that were not there before), without
+  # those set aside (MutedProblem).
   def self.log_serious(server, cves, origin: nil, image: nil)
     return if cves.empty?
 
-    rows = server.server_vulnerabilities.where(cve: cves.to_a)
+    rows = server.server_vulnerabilities.unmuted.where(cve: cves.to_a)
     rows = rows.where(origin: origin) if origin
     rows = rows.where(image: image) if image
     # One activity for the server's own packages, one per image: they are not

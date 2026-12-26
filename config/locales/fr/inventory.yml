@@ -9,6 +9,8 @@ fr:
       one: Charge %{load} pour %{count} processeur
       other: Charge %{load} pour %{count} processeurs
     reboot_required: Redémarrage requis
+    cve: "%{name} sur ses paquets ou ses images"
+    image: "Image %{name} : mises à jour et vulnérabilités"
     service_failed: "%{name} en échec"
     services_failed:
       one: "%{count} service en échec"

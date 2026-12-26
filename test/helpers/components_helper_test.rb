@@ -136,4 +136,8 @@ class ComponentsHelperTest < ActionView::TestCase
     assert_select "section.form-section p", "Au-delà…"
     assert_select "section.form-section input[name=x]"
   end
+
+  test "menu_item keeps its look when it is given a class" do
+    assert_match(/class="dropdown-item [^"]* export-csv"/, menu_item("Export", "/x", class: "export-csv"))
+  end
 end

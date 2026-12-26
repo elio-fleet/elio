@@ -11,6 +11,7 @@ class ServerCommandsTest < ApplicationSystemTestCase
 
   test "the commands Elio runs are reachable from the server's menu" do
     visit server_path(servers(:web))
+    wait_for_ssh_check
     find("#server-actions summary").click
     click_on "Commandes lancées par Elio"
 

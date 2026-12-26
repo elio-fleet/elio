@@ -32,6 +32,7 @@ class MenusAndTabsTest < ApplicationSystemTestCase
   test "tabs that do not fit go into a More menu, the current one stays visible" do
     page.driver.browser.manage.window.resize_to(820, 1000)
     visit server_path(servers(:web), tab: "journal")
+    wait_for_ssh_check
     within("nav.server-tabs") do
       assert_selector ".tabs-more summary", text: "Plus"
       assert_selector ".tabs-bar > a[aria-current=page][data-tab=journal]"

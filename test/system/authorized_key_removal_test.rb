@@ -26,6 +26,7 @@ class AuthorizedKeyRemovalSystemTest < ApplicationSystemTestCase
     stub_method(Keys::AuthorizedKeysReader, :call_all, keys_read(reader)) do
       stub_method(Keys::AuthorizedKeyRemoval, :call, remover) do
         visit server_path(servers(:web), tab: "keys")
+        wait_for_ssh_check
 
         within("#server-authorized-keys") do
           assert_selector "li.authorized-key", count: 2

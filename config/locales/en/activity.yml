@@ -496,7 +496,10 @@ en:
     security_updates:
       one: "%{count} pending security update"
       other: "%{count} pending security updates"
-    activity: 'Activity: %{events}, including %{critical} critical and %{warning} warnings.'
+    activity: 'Activity: %{events} (%{before} the day before), including %{critical} critical and %{warning} warnings.'
+    vulnerability_change:
+      one: "Vulnerabilities raising an alert on the servers: %{count} (%{change} since the day before)."
+      other: "Vulnerabilities raising an alert on the servers: %{count} (%{change} since the day before)."
     events:
       one: "%{count} event"
       other: "%{count} events"
@@ -555,10 +558,10 @@ en:
         delete_2: Delete %{channel_name}
         channel_will_longer_receive: The channel “%{channel_name}” will no longer receive any notification.
         add_your_first_channel: Add your first channel
-        receive_elio_s_activities: Receive Elio's activities on Slack, Discord, a signed webhook or by email. Each channel chooses the activities it receives, and can receive a digest every morning.
+        receive_elio_s_activities: Receive Elio's activities on Slack, Discord, a signed webhook or by email. Each channel chooses the activities it receives, and can receive a daily digest.
         add_channel: Add a channel
         paused: Paused
-        daily_digest: daily digest
+        daily_digest: daily digest at %{time}
         signing_secret: Signing secret
         last_delivery_failed_html: 'Last delivery failed: %{last_error}'
         last_delivery_html: Last delivery %{last_delivered_at}.
@@ -583,7 +586,11 @@ en:
         activities_notify: Activities to notify
         all_none: All / none
         daily_digest: Daily digest
-        every_morning_8_00: "— every morning at 8:00: state of the fleet and activity of the day before."
+        digest_hint: "— state of the fleet and activity of the day before."
+        digest_hour: Sent at
+        digest_time_zone: Time zone of the digest
+        digest_skip_quiet: "Not when there is nothing to report"
+        digest_skip_quiet_hint: "— no event the day before, no server to watch, no security update and no serious vulnerability to fix."
         uncheck_pause_channel: "— uncheck to pause the channel."
         webhook_help_html: 'Slack: %{slack} · Discord: %{discord} · Slack-compatible (Mattermost, Rocket.Chat): the address of an incoming webhook of the service · Webhook: any HTTPS URL that receives signed JSON (headers %{timestamp} and %{signature}). Stored encrypted.'
         allow_http: Allow a plain HTTP address

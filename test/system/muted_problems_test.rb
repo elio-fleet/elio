@@ -8,6 +8,7 @@ class MutedProblemsSystemTest < ApplicationSystemTestCase
     servers(:web).refresh_health!
     sign_in users(:operator)
     visit server_path(servers(:web))
+    wait_for_ssh_check
 
     within("#server-attention .attention-item", text: "nginx") do
       find(".actions-menu summary").click
@@ -15,6 +16,7 @@ class MutedProblemsSystemTest < ApplicationSystemTestCase
     end
     assert_selector "#flash .toast", text: "Problème marqué comme vu pour 7 jours."
     assert_no_selector "#server-attention .attention-item", text: "nginx"
+    wait_for_ssh_check
 
     within("#server-attention .attention-item", text: "Horloge") do
       find(".actions-menu summary").click
@@ -28,5 +30,48 @@ class MutedProblemsSystemTest < ApplicationSystemTestCase
     find("#server-attention .muted-problems summary", text: "2 problèmes vus ou ignorés").click
     within("li.muted-problem", text: "nginx") { click_on "Reprendre" }
     assert_selector "#server-attention .attention-item", text: "nginx"
+  end
+
+  test "a CVE is set aside from its details, opened over the list" do
+    servers(:web).server_vulnerabilities.create!(cve: "CVE-2026-0001", source: "debian", source_package: "openssl", packages: [ "libssl3" ], fixed_version: "3", severity: "critical")
+    CveScore.create!(cve: "CVE-2026-0001", provider_key: "nvd", score: 9.8, fetched_at: Time.current)
+    sign_in users(:operator)
+    visit server_path(servers(:web), tab: "vulnerabilities", view: "cves")
+    wait_for_ssh_check
+    click_on "CVE-2026-0001"
+
+    within("dialog[open] .detail-on-server") do
+      find(".actions-menu summary").click
+      click_on "Vu, pour 30 jours"
+    end
+    assert_selector "#flash .toast", text: "Problème marqué comme vu pour 30 jours."
+    assert_no_selector "dialog[open]"
+    assert_selector ".server-vulnerability .muted-badge", text: "Mis de côté"
+  end
+
+  test "the menu of an image is whole, although its table scrolls" do
+    servers(:web).inventory_snapshots.create!(category: "docker", status: "ok", collected_at: Time.current, checked_at: Time.current,
+                                              data: { "docker" => "ok", "containers" => [], "images" => [ { "id" => "sha256:abc", "tags" => [ "nginx:1.27" ], "reference" => "nginx:1.27", "used" => true } ] })
+    sign_in users(:operator)
+    visit server_path(servers(:web), tab: "docker", section: "images")
+    wait_for_ssh_check
+
+    within(".docker-image") do
+      find(".actions-menu summary").click
+      assert_text "Vu, pour 7 jours"
+      assert_selector "[role=menu][style*=fixed]"
+      # A click at the place of each item reaches it: nothing cuts the menu.
+      cut = evaluate_script(<<~JS)
+        [...document.querySelectorAll(".docker-image [role=menuitem]")].filter((item) => {
+          const box = item.getBoundingClientRect()
+          return box.width < 200 || !item.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+        }).map((item) => item.textContent)
+      JS
+      assert_empty cut
+      click_on "Ignorer…"
+    end
+    fill_in "Pourquoi ?", with: "Version figée"
+    click_on "Ignorer"
+    assert_selector ".docker-image .muted-badge", text: "Mis de côté"
   end
 end
