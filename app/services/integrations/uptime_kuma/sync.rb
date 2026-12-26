@@ -29,6 +29,7 @@ class Integrations::UptimeKuma::Sync
       end
     end
 
+    UptimeKumaSample.record!(now)
     log_down(previous)
     log_alerts(previous, servers) if @integration.last_synced_at
     Server.refresh_extension_health!(servers)

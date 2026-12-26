@@ -13,6 +13,7 @@
   <%= render "activities/journal_tabs", current: "runs" %>
 
   <%= render "tasks/workers_warning", workers_running: @workers_running %>
+  <%= render "tasks/now", now: @now if @now.any? %>
 
   <%= filter_bar do %>
   <nav class="task-filters flex flex-wrap gap-2" aria-label="<%= t(".status") %>">
@@ -35,7 +36,7 @@
   <% if @search.any? %><p class="journal-search-count mb-2 text-xs text-ink-3"><%= t("activities.journal_search.count", count: @pager.total) %></p><% end %>
   <section class="card overflow-x-auto">
     <% if @tasks.any? %>
-      <table id="background-tasks" class="table-dense w-full">
+      <table id="background-tasks" data-controller="table-cards" class="table-dense table-cards w-full">
         <thead>
           <tr><th><%= t(".task") %></th><th><%= t("words.status") %></th><th><%= t("words.progress") %></th><th><%= t(".started") %></th><th><%= t(".started_2") %></th><th><%= t(".duration") %></th></tr>
         </thead>

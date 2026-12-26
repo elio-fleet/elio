@@ -1,5 +1,9 @@
 fr:
   vulnerabilities:
+    file_import:
+      scores:
+        one: "%{label} : %{count} CVE du parc trouvée dans le fichier"
+        other: "%{label} : %{count} CVE du parc trouvées dans le fichier"
     detail_dialog:
       vulnerability_details: Détail de la vulnérabilité
       close: Fermer
@@ -263,6 +267,7 @@ fr:
       elio_neither_trivy_nor: Elio (ni Trivy ni Grype sur le serveur)
       tag: sans tag
       moving_tag_real_version: 'Tag mouvant : la version réelle dépend de la date du téléchargement'
+      deployed_html: "déployé par %{commit}, %{at}"
       read_html: relevé %{collected_at}
       containers_running_html: "/%{count} conteneurs en cours"
       trouble_html: "%{problems} en difficulté"
@@ -400,8 +405,9 @@ fr:
         unhealthy_html: Conteneur en <strong>mauvaise santé</strong>
         looping_html: Conteneur qui <strong>redémarre en boucle</strong>
         updates_html: Image utilisée dont le registre publie une <strong>nouvelle version</strong> du même tag
-        vulnerabilities_html: Image avec des <strong>vulnérabilités graves corrigeables</strong>
-        vulnerabilities_hint: À partir de la gravité choisie dans Paramètres → Vulnérabilités ; corrigées en mettant à jour l'image, pas le serveur.
+        image_severity: "Alerter sur les CVE des images"
+        same_as_servers: "Comme les serveurs (%{severity})"
+        image_severity_hint: "À partir de quelle gravité une vulnérabilité corrigeable d'une image est à surveiller et notifiée : elle se corrige en mettant à jour l'image, pas le serveur. Une gravité choisie ici vaut pour tous les serveurs, quels que soient leurs groupes. Les CVE exploitées alertent toujours, sauf avec « Jamais »."
         registries_html: "Elio demande aux registres l'empreinte de chaque tag utilisé (lecture seule, requêtes HEAD qui ne comptent pas dans les limites de Docker Hub). Les images publiques n'ont besoin de rien ; pour des images privées, un compte par registre avec un jeton <strong>en lecture seule</strong>, gardé chiffré et jamais réaffiché. Ajouter de nouveau un registre remplace son compte."
         no_account: "Aucun compte enregistré."
         user: "Utilisateur"
@@ -453,7 +459,7 @@ fr:
         band: Palier %{index} à partir de
         band_name: Palier %{index}
         colour_band: Couleur du palier %{index}
-        feed_file: Fichier de la base
+        feed_file: "Fichier"
         import: Importer
         minimum_severity: Gravité minimale
         vulnerability_feeds: Bases de vulnérabilités
@@ -470,12 +476,14 @@ fr:
         score_colours: Couleurs des notes
         colour_pill_cvss_score: Couleur de la pastille d'une note CVSS (0 à 10) dans les listes et le détail d'une vulnérabilité, selon le palier atteint.
         text: à partir de
-        import_feed_hand: Importer une base à la main
-        closed_network_download_file: 'Pour un réseau fermé : téléchargez le fichier ailleurs puis envoyez-le ici. Il remplace la base correspondante, reconnue à son contenu.'
+        import_feed_hand: "Importer un fichier à la main"
+        closed_network_download_file: "Pour un réseau fermé : téléchargez le fichier ailleurs puis envoyez-le ici. Sa nature et sa date sont lues dans son contenu. Les fichiers Debian et Ubuntu remplacent la base ; les autres donnent les notes des CVE du parc."
+        file_date: "fichier du %{date}"
+        placeholders: "%{ecosystem} est une version, par exemple Ubuntu:24.04:LTS ; %{name} est une année, par exemple 2026."
+        mirror_url: "Ou son adresse sur un miroir interne"
+        mirror_hint: "HTTPS seulement, lu une fois maintenant. Pour une mise à jour quotidienne depuis un miroir, réglez plutôt les variables ELIO_…_URL."
         debian: 'Debian :'
-        json: "(JSON)"
         ubuntu: 'Ubuntu :'
-        zip: "(zip)"
         debian_rates_only_small: 'Debian n''évalue qu''une petite partie de ses vulnérabilités (la plupart restent « non évaluées ») : pour être prévenu de toutes celles qu''une mise à jour corrige, choisissez « Toutes les corrigeables ». Ubuntu donne une priorité à presque toutes.'
         scores_intro_html: 'La note affichée est la <strong>moyenne</strong> des notes CVSS des fournisseurs actifs ; elle donne la gravité des vulnérabilités que Debian ou Ubuntu n''évaluent pas. EPSS et KEV disent si une vulnérabilité est exploitée. %{fleet_cves} CVE sur le parc. Automatisation « %{label} » :'
         alert_html: Une vulnérabilité <strong>corrigeable</strong> (une version qui la corrige existe) à partir de cette gravité, ou connue comme exploitée (KEV) quelle que soit sa gravité, rend le serveur critique et enregistre l'activité « Vulnérabilité corrigeable » (notifiable). Un groupe de serveurs peut avoir sa propre gravité. Entre parenthèses, les serveurs que chaque choix rendrait critiques.
@@ -569,8 +577,9 @@ fr:
     refresh_started: Mise à jour des bases de vulnérabilités lancée.
     choose_file: Choisissez un fichier.
     too_large: Fichier trop volumineux.
-    not_recognized: 'Fichier non reconnu : JSON du Debian Security Tracker ou archive OSV d''Ubuntu (.zip) attendu.'
+    not_recognized: "Fichier non reconnu : fichier attendu du Debian Security Tracker (JSON), d'Ubuntu OSV (.zip), d'EPSS (.csv.gz), de CISA KEV (JSON) ou de la NVD (.json.gz)."
     import_label: 'Import : %{fetch}'
+    bad_url: "L'adresse doit commencer par https://, sans nom d'utilisateur ni mot de passe."
     import_started: Import lancé (%{fetch}).
   docker_controller:
     saved: Réglages Docker enregistrés.

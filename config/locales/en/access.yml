@@ -471,6 +471,13 @@ en:
       swap_critical: 'Swap: critical (%)'
       not_watched: Not watched
       sustained_minutes: Load and memory beyond for (minutes)
+      parallel_servers: "Servers at the same time"
+      parallel_servers_hint: "Handled together by an automation or an action on several servers. An inventory of the fleet started by hand takes one server per job thread instead (3, more with JOB_CONCURRENCY). Higher is faster, but loads Elio and its network more."
+      parallel_servers_label: "Servers at the same time (1 to 20)"
+      connect_timeout: "Connection delay"
+      connect_timeout_hint: "Seconds left to a server to answer: the port check, each step of the diagnosis and the SSH login. Raise it for servers behind a slow link; a server that is off then takes as long to be reported."
+      connect_timeout_label: "Connection delay (2 to 60 s)"
+      connect_timeout_default: "Empty: 3 s for the port, 5 s per step, 10 s for the login"
       expected_time_zone: "Time zone of the servers"
       expected_time_zone_hint: "A server on another time zone says so in its System card: its logs and its scheduled tasks are then not at the hour you expect. No alert, no effect on the health."
       expected_time_zone_label: "Expected time zone"
@@ -481,8 +488,9 @@ en:
       load_warning_processors: 'Load: warning (× processors)'
       firewall_settings: Suggested firewall rules
       firewall_settings_hint: "What Elio proposes in the Firewall tab of the servers. It never applies anything."
-      ufw_block_ipv6: Block all the incoming IPv6
+      ufw_block_ipv6: Block the incoming IPv6
       ufw_block_ipv6_hint: The suggested ufw rules allow the ports from IPv4 only, so the default policy denies every incoming IPv6 connection (an SSH source in IPv6 stays allowed).
+      ufw_ipv6_ports: "Except these ports, open in IPv6 too"
       ovh_ipv6_health: Warn when ports are reachable in IPv6 without the OVH network firewall
       ovh_ipv6_health_hint: A health reason (watch) on the servers that have a public IPv6 and OVH IPs, for the public ports listening in IPv6. Off by default.
       save_firewall_options: Save the options
@@ -505,10 +513,12 @@ en:
         monitors: Uptime Kuma monitors
         firewall: Firewall rules
         updates: "Update procedure"
+        ssh: "Hardening of SSH"
       prompt_placeholders:
         monitors: 'e.g. Always use a 60 s interval and a keyword monitor for the web sites.'
         firewall: 'e.g. For the SSH port, always put the rules last.'
         updates: "e.g. The database must always be saved before."
+        ssh: "e.g. Keep the password sign-in for the backup account."
       prompt_instructions_footer: "Free text, %{count} characters at most. Never put a password or a token here: the prompt is meant to be pasted into an AI."
       ssh_key_application: SSH key of the application
       generated: Generated on

@@ -7,12 +7,14 @@
 # An exception in one item does not stop the others: once every item is done,
 # the first exception is raised again.
 module BoundedParallel
-  DEFAULT_LIMIT = Elio::Env.integer("ELIO_PARALLEL_LIMIT")
-
-  def self.map(items, limit: DEFAULT_LIMIT, &block)
+  # `limit`: that of the settings when not given (AppSetting#parallel_limit).
+  def self.map(items, limit: nil, &block)
     items = items.to_a
     return [] if items.empty?
-    return items.map(&block) if limit <= 1 || items.one?
+    return items.map(&block) if items.one?
+
+    limit ||= AppSetting.current.parallel_limit
+    return items.map(&block) if limit <= 1
 
     queue = Queue.new
     items.each_with_index { |item, index| queue << [ item, index ] }

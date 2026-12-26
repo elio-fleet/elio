@@ -190,7 +190,7 @@ module Vulnerabilities::Matcher
   def self.log_serious(server, cves, origin: nil, image: nil)
     return if cves.empty?
 
-    rows = server.server_vulnerabilities.unmuted.where(cve: cves.to_a)
+    rows = VulnerabilityAlert.rows(server.server_vulnerabilities).where(cve: cves.to_a)
     rows = rows.where(origin: origin) if origin
     rows = rows.where(image: image) if image
     # One activity for the server's own packages, one per image: they are not
@@ -203,7 +203,7 @@ module Vulnerabilities::Matcher
   end
 
   def self.log_new(server, rows, known)
-    minimum = VulnerabilityAlert.severity_for(server)
+    minimum = rows.first&.fetch(:origin) == "image" ? VulnerabilityAlert.image_severity_for(server) : VulnerabilityAlert.severity_for(server)
     return if minimum == "none"
 
     fresh = rows.select { |row| row[:fixed_version] && !known.include?(row[:cve]) }

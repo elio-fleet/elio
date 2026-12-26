@@ -1,4 +1,6 @@
 class ServersController < ApplicationController
+  include FleetRows
+
   PER_PAGE = 100
   VIEWS = %w[list grid].freeze
   # Grid: the problems first.
@@ -41,9 +43,7 @@ class ServersController < ApplicationController
 
     @pager = paginate(servers, per_page: PER_PAGE)
     @servers = @pager.records
-    @load_history = Inventory::HealthSample.where(server_id: @servers.map(&:id)).since(24.hours.ago)
-                                           .pluck(:server_id, :load_percent).group_by(&:first).transform_values { |rows| rows.map(&:last).compact }
-    @insights = KeyInsights.new
+    load_fleet_rows(@servers)
   end
 
   TABS = %w[overview vulnerabilities packages services docker firewall schedules keys journal].freeze
@@ -80,6 +80,7 @@ class ServersController < ApplicationController
   def show_overview
     @chart_history = Inventory::HealthHistory.new(@server, period: params[:period])
     @health_history = (@chart_history.period.key == Inventory::HealthHistory::DEFAULT ? @chart_history : Inventory::HealthHistory.new(@server)).points
+    @chart_events = Inventory::ChartEvents.between(@server, @chart_history.from, @chart_history.to)
     @disk_trend = Inventory::DiskTrend.new(@server)
     @restarts = Activity.recent.where(server: @server, kind: %w[server_rebooted os_upgraded]).includes(:server).limit(RESTARTS).to_a
     @latest_events = Activity.recent.where(server: @server).includes(:user, :server, :public_key).limit(LATEST_EVENTS)
@@ -90,7 +91,7 @@ class ServersController < ApplicationController
   # name and the host.
   def new
     @source = Server.find_by(id: params[:from]) if params[:from].present?
-    @server = @source ? Server.new(port: @source.port, username: @source.username, server_group_ids: @source.server_group_ids) : Server.new
+    @server = @source ? Server.new(port: @source.port, username: @source.username, server_group_ids: @source.server_group_ids) : Server.new(name: params[:name].presence, host: params[:address].presence) # from a hosting page
   end
 
   # The journal of a server (ServerJournal): its notes and its activities on

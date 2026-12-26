@@ -97,6 +97,18 @@ class Inventory::CollectionTest < ActiveSupport::TestCase
     assert_equal "none", @server.reload.privilege
   end
 
+  test "new addresses schedule the attachments again, the same ones do not" do
+    network = Class.new(Inventory::Collector) do
+      def collect = ok({})
+      def self.server_attributes(_data) = { ip_addresses: %w[203.0.113.77 10.0.0.7] }
+    end
+    stub_method(Inventory::Collector, :for, ->(_) { network }) do
+      collection = Inventory::Collection.new(@server, [ "network" ], {})
+      outcome = Inventory::Collector::Outcome.new(status: "ok", data: {}, message: nil)
+      assert_enqueued_jobs(1, only: Integrations::ReattachJob) { 2.times { collection.send(:save_snapshot, "network", outcome, privileged: true) } }
+    end
+  end
+
   test "only the requested categories are collected" do
     fake = FakeSsh.new(responses: responses)
 
