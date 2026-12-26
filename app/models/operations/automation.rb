@@ -235,16 +235,19 @@ class Automation < ApplicationRecord
   # could not connect, and the server has been unreachable for less time
   # since then than before (an hour down → next try in an hour, at most a
   # day), unless a check saw it answer again since. Spares an SSH timeout on
-  # every pass for a server that is off.
+  # every pass for a server that is off, and a refused login on every pass
+  # for one that does not have a regenerated key yet (it answers the ping).
   def backing_off(servers, now = Time.current)
     last_checks = Inventory::Snapshot.where(server_id: servers.map(&:id), category: definition.categories)
                                      .order(:checked_at).pluck(:server_id, :status, :checked_at)
                                      .index_by(&:first)
+    key_created_at = SshKey.current&.created_at
     servers.select do |server|
       _, status, checked_at = last_checks[server.id]
       last_success = server.inventoried_at || server.created_at
       next false unless status == "error" && checked_at > last_success
-      next false if server.reachable && server.last_checked_at && server.last_checked_at > checked_at
+      refuses_new_key = key_created_at && last_success < key_created_at && server.ssh_ok == false && server.ssh_checked_at && server.ssh_checked_at > key_created_at
+      next false if !refuses_new_key && server.reachable && server.last_checked_at && server.last_checked_at > checked_at
 
       now < checked_at + (checked_at - last_success).clamp(0, BACKOFF_MAX.to_i)
     end

@@ -206,4 +206,22 @@ class AutomationTest < ActiveSupport::TestCase
       assert_includes calls, "Database", "a run started by hand tries every server"
     end
   end
+
+  test "a server that refuses a regenerated key waits too, although it answers the ping, until a check gets in" do
+    automation = Automation.all_kinds.find { |candidate| candidate.kind == "inventory_ports" }
+    web = servers(:web)
+    calls = Concurrent::Array.new
+    collection = ->(server, **) { calls << server.name; { "ports" => Inventory::Collector::Outcome.new(status: "ok", data: {}, message: nil) } }
+    freeze_time do
+      ssh_keys(:main).update_columns(created_at: 2.hours.ago)
+      web.update_columns(inventoried_at: 3.hours.ago, reachable: true, last_checked_at: 1.minute.ago, ssh_ok: false, ssh_checked_at: 1.hour.ago)
+      web.inventory_snapshots.create!(category: "ports", status: "error", checked_at: 1.hour.ago)
+      stub_method(Inventory::Collection, :call, collection) { automation.run! }
+      assert_not_includes calls, "Web"
+
+      web.update_columns(ssh_ok: true, ssh_checked_at: 1.minute.ago)
+      stub_method(Inventory::Collection, :call, collection) { automation.run! }
+      assert_includes calls, "Web"
+    end
+  end
 end

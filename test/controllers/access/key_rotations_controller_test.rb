@@ -9,7 +9,7 @@ class KeyRotationsControllerTest < ActionDispatch::IntegrationTest
     get settings_path
 
     assert_select "#ssh-key-actions form[action=?][data-turbo-confirm] button", settings_key_rotations_path, text: "Faire tourner la clé"
-    assert_select "#ssh-key-actions form[action=?][data-confirm-variant=danger]", ssh_key_path
+    assert_select "#ssh-key-actions a[href=?]", new_ssh_key_path, text: "Régénérer la clé"
   end
 
   test "an admin starts a rotation" do

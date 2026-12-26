@@ -12,6 +12,7 @@ class SettingsController < ApplicationController
 
     @install_guide = KeyInstallGuide.new(@ssh_key, **install_params)
     @key_presence = KeyPresence.new
+    @key_reinstallation = KeyReinstallation.new(@ssh_key)
   end
 
   # The one Save of the General page: default language, health thresholds,
