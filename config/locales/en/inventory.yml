@@ -106,6 +106,7 @@ en:
         one: "%{count} point"
         other: "%{count} points"
     health_card:
+      availability: SSH port
       charts: History charts
       chart_period: Period of the charts
       full_in_days:

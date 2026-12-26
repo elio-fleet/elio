@@ -2,7 +2,7 @@ fr:
   accounts:
     my_keys:
       title: Mes clés SSH
-      intro: Les clés du trousseau qui sont à vous. Le bouton « Ajouter ma clé temporairement » d'un serveur s'en sert.
+      intro: Les clés du trousseau qui sont à vous. Le bouton « Ajouter ma clé » d'un serveur s'en sert.
       none: Aucune clé n'est à vous pour l'instant.
       keyring_key: Une clé du trousseau
       claim: C'est ma clé
@@ -25,11 +25,11 @@ fr:
       add_submit: "Ajouter ma clé"
       default_account: Compte par défaut
       default_account_placeholder: Le compte d'Elio
-      default_account_hint: Choisi d'abord par « Ajouter ma clé temporairement » sur un serveur où Elio a lu ce compte (root, deploy…). Vide, ou non lu sur le serveur, le compte d'Elio.
+      default_account_hint: Choisi d'abord par « Ajouter ma clé » sur un serveur où Elio a lu ce compte (root, deploy…). Vide, ou non lu sur le serveur, le compte d'Elio.
       save_default_account: Enregistrer
     my_accesses:
       title: Mes accès temporaires
-      intro: Vos clés ajoutées pour un temps sur des serveurs (« Ajouter ma clé temporairement ») et pas encore terminées. Prolongez ou retirez-en une depuis les accès temporaires de son serveur.
+      intro: Vos clés ajoutées pour un temps sur des serveurs (« Ajouter ma clé ») et pas encore terminées. Prolongez ou retirez-en une depuis les accès temporaires de son serveur.
       none: Aucun en cours.
     email:
       title: Email

@@ -2,7 +2,7 @@ en:
   accounts:
     my_keys:
       title: My SSH keys
-      intro: The keyring keys that are yours. The "Add my key temporarily" button of a server uses them.
+      intro: The keyring keys that are yours. The "Add my key" button of a server uses them.
       none: No key is yours yet.
       keyring_key: A keyring key
       claim: It's my key
@@ -25,11 +25,11 @@ en:
       add_submit: "Add my key"
       default_account: Default account
       default_account_placeholder: Elio's account
-      default_account_hint: Picked first by "Add my key temporarily" on a server where Elio read this account (root, deploy…). Empty, or not read on the server, Elio's account.
+      default_account_hint: Picked first by "Add my key" on a server where Elio read this account (root, deploy…). Empty, or not read on the server, Elio's account.
       save_default_account: Save
     my_accesses:
       title: My temporary accesses
-      intro: Your keys added for a while on servers ("Add my key temporarily") and not ended yet. Extend or remove one from the temporary accesses of its server.
+      intro: Your keys added for a while on servers ("Add my key") and not ended yet. Extend or remove one from the temporary accesses of its server.
       none: None in progress.
     email:
       title: Email

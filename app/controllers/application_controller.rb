@@ -61,7 +61,7 @@ class ApplicationController < ActionController::Base
 
   # Until the first admin exists, every page leads to the setup page. Once
   # there is a user there always will be (accounts are deactivated, never
-  # deleted), so the check stops querying the database (AUDIT.md D13).
+  # deleted), so the check stops querying the database.
   def require_setup
     return if ApplicationController.setup_done
 

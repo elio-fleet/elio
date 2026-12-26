@@ -13,7 +13,7 @@
       <span class="text-xs text-ink-3"><%= t(".whole_group") %></span>
       <% groups.each do |group| %>
         <button type="button" data-action="check-all#toggleGroup" data-check-all-group-param="<%= group.id %>"
-                class="cursor-pointer rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset hover:opacity-80 <%= group.badge_classes %>"><%= group.name %> <span class="tabular-nums opacity-70"><%= group_sizes[group.id] %></span></button>
+                class="cursor-pointer rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset hover:opacity-80 <%= group.badge_classes %>"><%= group.name %> <span class="tabular-nums"><%= group_sizes[group.id] %></span></button>
       <% end %>
     </div>
   <% end %>

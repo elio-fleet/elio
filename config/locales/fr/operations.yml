@@ -128,15 +128,15 @@ fr:
     progress:
       progress: Progression
     workers_warning:
-      worker_processing_tasks: Aucun worker ne traite les tâches
-      text_html: Les tâches restent « à venir » tant qu'aucun processus Solid Queue ne tourne. Lancez l'application avec %{dev} ou démarrez %{jobs} (en production, vérifiez le conteneur des jobs).
+      worker_processing_tasks: Aucun worker ne traite les exécutions
+      text_html: Les exécutions restent « à venir » tant qu'aucun processus Solid Queue ne tourne. Lancez l'application avec %{dev} ou démarrez %{jobs} (en production, vérifiez le conteneur des jobs).
     index:
       all: Toutes
       queued: À venir
       running: En cours
       done: Terminées
       failed: En échec
-      tasks: tâches
+      tasks: exécutions
       manage: Gérer
       next_minute: à la prochaine minute
       inventories_key_scans_automations_html: Inventaires, scans des clés et automatisations lancés en arrière-plan, conservés %{in_days_to_i} jours.
@@ -146,14 +146,14 @@ fr:
       started_2: Lancée
       duration: Durée
       next_automations: Prochaines automatisations
-      quiet_not_listed_tasks: "· discrète (non listée dans les tâches)"
+      quiet_not_listed_tasks: "· discrète (non listée dans les exécutions)"
       automation_turned: Aucune automatisation activée.
-      none: Aucune tâche
-      none_in_category: Aucune tâche dans cette catégorie
+      none: Aucune exécution
+      none_in_category: Aucune exécution dans cette catégorie
       kind: Type
       all_kinds: Tous les types
     show:
-      technical: "Les erreurs techniques des tâches :"
+      technical: "Les erreurs techniques des exécutions :"
       kind: Type
       partial: partiel
       rerun: Relancer
@@ -190,8 +190,8 @@ fr:
         "on": Sur
         enable: Activer « %{label} »
         never: jamais
-        activity: l'activité
-        tasks: les tâches
+        activity: le journal
+        tasks: les exécutions
         text: Activée
         'off': Désactivée
         next_minute: à la prochaine minute
@@ -225,7 +225,7 @@ fr:
   jobs_dashboard_controller:
     forbidden: Votre rôle (%{role_label}) ne permet pas d'ouvrir le suivi technique des jobs.
   flash:
-    already_running: 'Déjà en cours : voici la tâche en cours.'
+    already_running: 'Déjà en cours : voici l''exécution en cours.'
   task_reruns_controller:
     started: "« %{label} » lancée."
     not_rerunnable: Cette exécution ne peut pas être relancée.

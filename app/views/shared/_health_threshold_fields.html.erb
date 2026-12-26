@@ -2,7 +2,7 @@
     threshold it inherits as placeholder. Locals: f (form builder of the server or the group). %>
 <% record = f.object %>
 <% thresholds = Inventory::HealthThresholds.new(record, app_settings) if record.is_a?(Server) %>
-<div class="health-threshold-fields grid grid-cols-2 gap-4 sm:grid-cols-3">
+<div class="health-threshold-fields grid grid-cols-2 gap-4">
   <% Inventory::HealthThresholds::KEYS.each do |key| %>
     <% inherited = thresholds ? thresholds.inherited(key) : app_settings.public_send("health_#{key}") %>
     <% id = "#{f.object_name}_health_thresholds_#{key}" %>

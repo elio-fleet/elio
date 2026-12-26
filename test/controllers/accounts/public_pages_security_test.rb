@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Rate limits and first setup token of the public pages (AUDIT.md S2, S4).
+# Rate limits and first setup token of the public pages.
 class PublicPagesSecurityTest < ActionDispatch::IntegrationTest
   include Devise::Test::IntegrationHelpers
 

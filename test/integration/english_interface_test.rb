@@ -90,6 +90,8 @@ class EnglishInterfaceTest < ActionDispatch::IntegrationTest
     assert_english packages_path(q: "openssl"), except: data
     assert_english ports_path, except: data
     assert_english muted_problems_path, except: data
+    servers(:web).update_columns(health_reasons: [ { "tone" => "warn", "key" => "health.reboot_required", "params" => {} } ])
+    assert_english new_server_muted_problem_path(servers(:web), problem: MutedProblem.token(servers(:web).health_reasons.first)), except: data
     assert_english scheduled_tasks_path, except: data
   end
 

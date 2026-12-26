@@ -129,7 +129,7 @@ class MonitorsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".server-monitors", 0
   end
 
-  test "the number of queries does not grow with the number of probes (AUDIT.md D1)" do
+  test "the number of queries does not grow with the number of probes" do
     count_queries = lambda do
       queries = 0
       callback = ->(*, payload) { queries += 1 unless payload[:name].in?([ "SCHEMA", "TRANSACTION" ]) || payload[:cached] }

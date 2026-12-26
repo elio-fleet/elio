@@ -1,6 +1,6 @@
 require "test_helper"
 
-# The real case of DB-2: 2 900 kernel CVEs, fixed by 6.12.111 or 6.12.113,
+# A real case: 2 900 kernel CVEs, fixed by 6.12.111 or 6.12.113,
 # the repositories offering 6.12.113 through the linux-image-amd64 metapackage.
 class PackageVulnerabilitiesTest < ActiveSupport::TestCase
   include PackageHelpers
@@ -45,7 +45,7 @@ class PackageVulnerabilitiesTest < ActiveSupport::TestCase
     assert_equal [ :image, nil, false ], groups.fetch("openssl@nginx:1.27").then { [ it.state, it.command, it.reboot? ] }
   end
 
-  test "the fixed kernel already installed but not running yet: a reboot is all it takes (real DB-3 case)" do
+  test "the fixed kernel already installed but not running yet: a reboot is all it takes (a real case)" do
     record_packages(servers(:web), [ dpkg("linux-image-6.12.107+deb13-amd64", "6.12.107-1", source: "linux-signed-amd64", source_version: "6.12.107+1"),
                                      dpkg("linux-image-6.12.113+deb13-amd64", "6.12.113-1", source: "linux-signed-amd64", source_version: "6.12.113+1"),
                                      dpkg("linux-image-amd64", "6.12.113-1", source: "linux-signed-amd64", source_version: "6.12.113+1") ])

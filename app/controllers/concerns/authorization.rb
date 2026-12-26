@@ -18,7 +18,8 @@ module Authorization
 
   included do
     before_action :authorize_view!, unless: :devise_controller?
-    rescue_from NotAuthorized, with: :render_forbidden
+    # Outside the around_action that chooses the language: chosen again.
+    rescue_from(NotAuthorized) { |error| I18n.with_locale(request_locale) { render_forbidden(error) } }
     helper_method :can?
   end
 

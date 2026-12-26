@@ -2,7 +2,7 @@ require "strscan"
 
 # Reads a big JSON object ({ "key": value, … }, like the 60+ MB of the
 # Debian Security Tracker) member by member from an IO, in chunks: only one
-# member is parsed at a time, never the whole document (AUDIT.md S23).
+# member is parsed at a time, never the whole document.
 #
 #   Vulnerabilities::JsonObjectStream.each(io) { |key, value| … }
 class Vulnerabilities::JsonObjectStream

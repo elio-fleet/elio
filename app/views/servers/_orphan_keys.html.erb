@@ -6,7 +6,7 @@
   <span class="orphan-keys text-xs text-ink-3"><%= t(".none") %></span>
 <% else %>
   <%= link_to server_path(server, tab: "keys"), title: orphans.map { |key| key.name || t(".unnamed") }.join(", "),
-        class: "orphan-keys inline-flex items-center rounded-full bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn-ink ring-1 ring-inset ring-warn/20 hover:bg-warn-soft" do %>
+        class: "orphan-keys inline-flex shrink-0 items-center whitespace-nowrap rounded-full bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn-ink ring-1 ring-inset ring-warn/20 hover:bg-warn-soft" do %>
     <%= t("count.unknown_keys", count: orphans.size) %>
   <% end %>
 <% end %>

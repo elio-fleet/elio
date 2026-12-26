@@ -3,7 +3,7 @@
 <li id="<%= dom_id(activity) %>" class="activity flex items-start gap-3 py-3 text-sm" data-kind="<%= activity.kind %>">
   <span class="mt-1.5"><%= render "activities/severity", severity: activity.severity %></span>
   <div class="min-w-0 flex-1">
-    <p class="text-ink"><%= activity.summary %>
+    <p class="wrap-anywhere text-ink"><%= activity.summary %>
       <% if repeats.any? %><span class="activity-repeats ml-1 rounded-full bg-subtle px-1.5 text-xs tabular-nums text-ink-2" title="<%= t("activities.activity.repeated", count: repeats.size + 1) %>">× <%= repeats.size + 1 %></span><% end %>
     </p>
     <p class="mt-0.5 text-xs text-ink-3">

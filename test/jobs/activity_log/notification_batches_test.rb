@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Grouped notifications (phase 13.7): by channel and kind, critical ones right away.
+# Grouped notifications: by channel and kind, critical ones right away.
 class NotificationBatchesTest < ActiveJob::TestCase
   include SlackHelpers
   include StubHelpers

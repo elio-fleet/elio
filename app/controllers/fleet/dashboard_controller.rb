@@ -21,7 +21,7 @@ class DashboardController < ApplicationController
     @groups = GroupOverview.new(ServerGroup.order(:name).to_a, @servers)
     @failed_tasks = BackgroundTask.failed_since(FAILED_TASKS_SINCE.ago).recent.limit(FAILED_TASKS_SHOWN).to_a
     @failed_tasks_count = BackgroundTask.failed_since(FAILED_TASKS_SINCE.ago).count if @failed_tasks.any?
-    @activities = Activity.recent.includes(:user, :server, :public_key).limit(8)
+    @activities = Activity.recent.includes(:user, :server, :public_key).limit(5)
   end
 
   private

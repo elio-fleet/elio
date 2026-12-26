@@ -39,7 +39,7 @@
                   href: vulnerabilities_path(fixable: 1, origin: "host") %>
   <% end %>
 
-  <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+  <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
     <%= panel t(".do"), meta: (t(".most_serious_first") if @attention.any?), id: "attention" do %>
       <% if @attention.any? %>
         <% counts = @attention.tone_counts %>
@@ -83,14 +83,6 @@
         <% end %>
       <% end %>
 
-      <%= panel t(".recent_activity"), link: [ t(".journal"), activities_path ], id: "recent-activity" do %>
-        <% if @activities.any? %>
-          <ul class="divide-y divide-line px-4"><%= render partial: "activities/activity", collection: @activities %></ul>
-        <% else %>
-          <p class="px-4 py-3 text-sm text-ink-3"><%= t(".activity_yet") %></p>
-        <% end %>
-      <% end %>
-
       <% if @groups.any? %>
         <%= panel t(".by_group"), id: "groups" do %>
           <ul class="divide-y divide-line">
@@ -102,7 +94,7 @@
                     <span class="min-w-0 flex-1">
                       <span class="block text-sm"><%= row.group.name %></span>
                       <span class="block text-xs text-ink-3">
-                        <% parts = [ (t(".group_critical", count: row.critical) if row.critical.positive?), (t(".group_watch", count: row.to_watch) if row.to_watch.positive?) ].compact %>
+                        <% parts = [ (t(".unreachable", count: row.unreachable) if row.unreachable.positive?), (t(".group_critical", count: row.critical) if row.critical.positive?), (t(".group_watch", count: row.to_watch) if row.to_watch.positive?) ].compact %>
                         <%= parts.any? ? parts.join(" · ") : t(".group_fine") %>
                       </span>
                     </span>
@@ -140,11 +132,19 @@
                 <p class="text-xs text-ink-3">
                   <%= link_to access.server.name, server_path(access.server, tab: "keys"), class: "hover:underline" %> ·
                   <span class="font-mono"><%= access.unix_user %></span> ·
-                  <%= relative_time_tag access.expires_at, prefix: "expire ", expired: t(".expired_being_removed") %>
+                  <%= relative_time_tag access.expires_at, prefix: t(".expires_prefix"), expired: t(".expired_being_removed") %>
                 </p>
               </li>
             <% end %>
           </ul>
+        <% end %>
+      <% end %>
+
+      <%= panel t(".recent_activity"), link: [ t(".journal"), activities_path ], id: "recent-activity" do %>
+        <% if @activities.any? %>
+          <ul class="divide-y divide-line px-4"><%= render partial: "activities/activity", collection: @activities %></ul>
+        <% else %>
+          <p class="px-4 py-3 text-sm text-ink-3"><%= t(".activity_yet") %></p>
         <% end %>
       <% end %>
     </div>

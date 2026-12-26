@@ -38,10 +38,21 @@
   <% end %>
 
   <%= render "servers/health_bar", server: @server %>
-  <% @server.server_groups.sort_by(&:name).each do |group| %>
-    <%= render "shared/note_panel", title: t("server_groups.note_of", name: group.name), text: group.note, edit_path: (edit_server_group_path(group) if can?(:operate)) %>
+  <%# In full on the overview, folded on the other tabs. %>
+  <% notes = capture do %>
+    <% groups.sort_by(&:name).each do |group| %>
+      <%= render "shared/note_panel", title: t("server_groups.note_of", name: group.name), text: group.note, edit_path: (edit_server_group_path(group) if can?(:operate)) %>
+    <% end %>
+    <%= render "server_notes/pinned", server: @server, notes: @server.notes.pinned.includes(:user) %>
   <% end %>
-  <%= render "server_notes/pinned", server: @server, notes: @server.notes.pinned.includes(:user) %>
+  <% if @tab == "overview" || notes.blank? %>
+    <%= notes %>
+  <% else %>
+    <details class="folded-notes group mb-4">
+      <summary class="flex cursor-pointer list-none items-center gap-2 text-xs font-medium text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden"><%= icon :bookmark, class: "h-3.5 w-3.5 text-ink-3" %> <%= t(".notes", count: groups.count { |group| group.note.present? } + @server.notes.pinned.size) %> <%= icon :chevron_right, class: "h-3.5 w-3.5 text-ink-3 transition-transform group-open:rotate-90" %></summary>
+      <div class="mt-2"><%= notes %></div>
+    </details>
+  <% end %>
 
   <% tab_list = [ [ "overview", t("servers.tabs.overview"), nil ],
                   [ "vulnerabilities", t("servers.tabs.vulnerabilities"), (@vulnerability_counts&.dig(:fixable) || @server.server_vulnerabilities.host.fixable.distinct.count(:cve)).nonzero?, (:crit if @server.health_reasons.any? { |reason| reason["key"].to_s.start_with?("health.vulnerabilit") }) ],

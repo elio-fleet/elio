@@ -1,6 +1,6 @@
 require "test_helper"
 
-# AUDIT.md R1-R3: models, controllers and jobs live in their domain folder
+# Models, controllers and jobs live in their domain folder
 # (config/initializers/autoloading.rb); only the base classes stay at the root.
 class CodeLayoutTest < ActiveSupport::TestCase
   ROOT_FILES = {

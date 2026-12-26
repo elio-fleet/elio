@@ -25,7 +25,7 @@
   <% if @pager.records.any? %>
     <div class="card overflow-x-auto">
       <table id="manual-dns-records" class="table-dense">
-        <thead><tr><th class="pl-4"><%= t("dns_records.index.name") %></th><th>Type</th><th><%= t("dns_records.index.value") %></th><th>TTL</th><th class="pr-4"><span class="sr-only"><%= t("words.actions") %></span></th></tr></thead>
+        <thead><tr><th class="pl-4"><%= t("dns_records.index.name") %></th><th><%= t("words.type") %></th><th><%= t("dns_records.index.value") %></th><th><%= t("words.ttl") %></th><th class="pr-4"><span class="sr-only"><%= t("words.actions") %></span></th></tr></thead>
         <tbody>
           <% @pager.records.each do |record| %>
             <tr class="manual-dns-record" data-line="<%= record.line %>">
@@ -33,11 +33,13 @@
               <td class="text-xs"><%= record.type %></td>
               <td class="break-all font-mono text-xs"><%= record.value %></td>
               <td class="text-xs text-ink-3"><%= record.ttl || "—" %></td>
-              <td class="pr-4 text-right whitespace-nowrap">
+              <td class="pr-4"><div class="flex items-center justify-end gap-1">
                 <%= link_to t("settings.integrations.connections.edit"), edit_settings_manual_dns_record_path(@connection, record), class: "btn btn-ghost py-1 text-xs", data: { turbo_frame: "_top" }, aria: { label: t(".edit_record", name: record.name) } %>
-                <%= button_to t(".delete"), settings_manual_dns_record_path(@connection, record), method: :delete, class: "btn btn-ghost py-1 text-xs", aria: { label: t(".delete_record", name: record.name) },
-                      form: { class: "inline", data: { turbo_frame: "_top", turbo_confirm: t(".delete_confirm", name: record.name, value: record.value), confirm_variant: "danger" } } %>
-              </td>
+                <%= actions_menu label: t(".more_record", name: record.name) do %>
+                  <%= menu_item t(".delete"), settings_manual_dns_record_path(@connection, record), icon: :trash, method: :delete, danger: true, class: "delete-record",
+                                confirm: t(".delete_confirm", name: record.name, value: record.value), aria: { label: t(".delete_record", name: record.name) }, data: { turbo_frame: "_top" } %>
+                <% end %>
+              </div></td>
             </tr>
           <% end %>
         </tbody>

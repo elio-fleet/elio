@@ -16,6 +16,15 @@ class Ssh::CommandsTest < ActiveSupport::TestCase
     end
   end
 
+  test "every command is described in every language, the English text being the one of the file" do
+    commands = YAML.load_file(Rails.root.join("config/ssh_commands.yml")).flat_map { |role, list| list.map { |name, spec| [ "#{role}.#{name}", spec["description"] ] } }.to_h
+    I18n.available_locales.each do |locale|
+      texts = I18n.t("ssh_commands", locale: locale).flat_map { |role, list| list.map { |name, text| [ "#{role}.#{name}", text ] } }.to_h
+      assert_equal commands.keys.sort, texts.keys.sort, "commands.yml in #{locale}"
+      assert_equal commands, texts if locale == :en
+    end
+  end
+
   test "the variants of a command take the same values" do
     Ssh::Commands.all.each_value do |command|
       placeholders = command.variants.values.map { |template| template.scan(Ssh::Commands::PLACEHOLDER).flatten.sort.uniq }

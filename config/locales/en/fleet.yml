@@ -108,6 +108,9 @@ en:
       see_keys: SSH keys of the server
       search_whole_fleet: Search the whole fleet
       refresh_inventory: Refresh the inventory
+      notes:
+        one: "%{count} note"
+        other: "%{count} notes"
       edit: Edit
       authorized_ssh_keys: Authorized SSH keys
       public_keys_can_log: Public keys that can log in to this server, on every account Elio can read. Keys are added to Elio's login account, or to another account when Elio has root.
@@ -229,7 +232,7 @@ en:
       unreachable:
         one: "%{count} unreachable"
         other: "%{count} unreachable"
-      critical_caption: critical thresholds, unreachable
+      critical_caption: critical thresholds reached
       serious_vulnerabilities: Serious vulnerabilities
       fixable: fixable, in the servers' own packages
       fixable_more:
@@ -277,9 +280,10 @@ en:
       nothing_report_servers_reachable: 'Nothing to report: servers reachable, health normal, every key is in the keyring.'
       key_deleted: Key deleted
       expired_being_removed: expired, being removed
+      expires_prefix: "expires "
       inventory_html: "· inventory %{last_inventory_at}"
       scan_keys: Scan the keys
-      do: To do
+      do: To handle
       recent_activity: Recent activity
       activity_yet: No activity yet.
       temporary_access: Temporary access
@@ -442,6 +446,8 @@ en:
       one: "in use for %{count} month: rotate it"
       other: "in use for %{count} months: rotate it"
     actions:
+      updates: See the updates
+      system: See the system
       rotate_key: "Rotate the key"
       probes: See the probes
       dns: See the DNS
@@ -583,6 +589,7 @@ en:
     index:
       title: Commands run by Elio
       distribution: "Variants for this server's distribution: %{distros}."
+      show: Show the command
       distribution_unknown: Distribution not known yet (no inventory); the default variants are shown, Elio picks the right one when it connects.
       intro_html: Every command Elio may run on this server, as written in <code class="font-mono">config/ssh_commands.yml</code>, the only place commands are written. They only read, except the SSH key commands, run only when you add or remove a key. Values shown as <code class="font-mono">@{name}</code> are filled in at run time, always shell-escaped.
       count:

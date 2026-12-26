@@ -153,6 +153,13 @@
   .input {
     @apply block w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-ink-3 focus:border-accent focus:ring-1 focus:ring-accent focus:outline-none;
   }
+  /* A command to copy: always dark, like a terminal. */
+  .command-block {
+    @apply rounded-md bg-neutral-950 px-3 py-2 font-mono text-xs text-neutral-100;
+  }
+  input[type="file"] {
+    @apply text-sm text-ink-2 file:mr-3 file:cursor-pointer file:rounded-lg file:border file:border-line file:bg-surface file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-ink hover:file:bg-subtle;
+  }
   .label {
     @apply block text-sm font-medium text-ink-2;
   }
@@ -227,8 +234,8 @@
     .table-cards tbody td .truncate {
       @apply whitespace-normal!;
     }
-    .table-cards tbody td.table-card-title .flex {
-      @apply justify-start!;
+    .table-cards tbody td.table-card-title .flex, .table-cards tbody td:first-child {
+      @apply justify-start! text-left;
     }
     .table-cards tbody td.table-card-empty {
       @apply hidden;

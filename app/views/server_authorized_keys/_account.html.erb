@@ -22,7 +22,7 @@
         <span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-warn"></span>
         <p>
           <strong><%= t("server_authorized_keys.index.keyring_html", t: (t("count.keys_are_not", count: orphans.size))) %></strong>
-          <%= t("server_authorized_keys.index.recognize", count: orphans.size) %>
+          <% if can?(:operate) %><%= t("server_authorized_keys.index.recognize", count: orphans.size) %><% end %>
         </p>
       </div>
     <% end %>

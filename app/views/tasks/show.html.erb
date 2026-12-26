@@ -70,7 +70,7 @@
                     <% end %>
                   </ul>
                 <% end %>
-                <% if item.message.present? %><p class="task-item-message mt-1 <%= item.status == "failed" ? "text-crit-ink" : "text-warn-ink" %>"><%= item.message %></p><% end %>
+                <% if item.message.present? %><p class="task-item-message mt-1 <%= { "failed" => "text-crit-ink", "partial" => "text-warn-ink" }.fetch(item.status, "text-ink-3") %>"><%= item.message %></p><% end %>
                 <% if item.status == "running" && item.started_at %><p class="text-ink-3"><%= relative_time_tag(item.started_at, prefix: t(".started_prefix")) %></p><% end %>
               </td>
               <td class="whitespace-nowrap text-ink-2 tabular-nums">

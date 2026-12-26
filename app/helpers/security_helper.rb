@@ -16,4 +16,8 @@ module SecurityHelper
   def plain_http_notice?
     SecurityHelper.plain_http?(request) && cookies[PLAIN_HTTP_DISMISSED].blank? && can?(:administer)
   end
+
+  # The address of a feed as shown to download it by hand: what changes in it
+  # reads as such ("<version>") instead of the name used by the code.
+  def sample_url(url) = format(url, ecosystem: "<version>", name: "<YYYY>")
 end

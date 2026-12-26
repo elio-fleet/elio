@@ -78,7 +78,7 @@ class BackgroundTaskTest < ActiveSupport::TestCase
     assert_equal 3, BackgroundTask.filtered("nope").count
     assert_equal [ queued ], BackgroundTask.unfinished.to_a
     assert_equal "Inventaire", queued.kind_label
-    assert_equal "yanis@test.fr", BackgroundTask.new(user: User.new(email: "yanis@test.fr")).author_name
+    assert_equal "someone@example.com", BackgroundTask.new(user: User.new(email: "someone@example.com")).author_name
     assert_equal "Système", BackgroundTask.new.author_name
   end
 

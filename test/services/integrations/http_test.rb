@@ -52,7 +52,7 @@ class Integrations::HttpTest < ActiveSupport::TestCase
     assert_match "Adresse invalide", error.message
   end
 
-  test "stops reading an answer larger than the limit (AUDIT.md S23)" do
+  test "stops reading an answer larger than the limit" do
     stub_const_limit = Integrations::Http::MAX_BODY
     Integrations::Http.send(:remove_const, :MAX_BODY)
     Integrations::Http.const_set(:MAX_BODY, 1_000)

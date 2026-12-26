@@ -220,7 +220,7 @@ test "Grype reports" do
     assert_nil container["service"]
   end
 
-  test "real output of DB-3 (Docker 26, Debian 13): containers without health check are listed too" do
+  test "real output (Docker 26, Debian 13): containers without health check are listed too" do
     data = Collector.parse(Collector.sections(output(:"debian13-real")), now: Time.zone.parse("2026-11-01 13:22:30"))
     containers = data["containers"].index_by { |container| container["name"] }
 

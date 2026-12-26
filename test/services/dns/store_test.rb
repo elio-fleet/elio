@@ -1,6 +1,6 @@
 require "test_helper"
 
-# The DNS of the fleet, fed by several sources (phase 14).
+# The DNS of the fleet, fed by several sources.
 class Dns::StoreTest < ActiveSupport::TestCase
   include IntegrationHelpers
 

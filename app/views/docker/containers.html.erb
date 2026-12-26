@@ -28,7 +28,7 @@
   <% if @containers.any? %>
     <div class="card mt-3 overflow-x-auto">
       <table id="docker-containers" data-controller="table-cards" class="table-dense table-cards">
-        <thead><tr><th class="pl-4"><%= t(".state") %></th><th><%= t("docker.index.servers") %></th><th><%= t("words.container") %></th><th>Image</th><th class="pr-4"><%= t(".since") %></th></tr></thead>
+        <thead><tr><th class="pl-4"><%= t(".state") %></th><th><%= t("docker.index.servers") %></th><th><%= t("words.container") %></th><th><%= t("words.image") %></th><th class="pr-4"><%= t(".since") %></th></tr></thead>
         <tbody>
           <% @containers.each do |server, container| %>
             <tr class="fleet-container" data-server="<%= server.name %>" data-name="<%= container["name"] %>">

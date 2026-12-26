@@ -128,7 +128,7 @@ class Vulnerabilities::MatcherTest < ActiveSupport::TestCase
     assert_nil servers(:db).reload.vulnerabilities_checked_at, "the Ubuntu feed was never loaded"
   end
 
-  test "the kernel: signed images belong to linux, the running one counts (real DB-1 packages)" do
+  test "the kernel: signed images belong to linux, the running one counts (real packages)" do
     Vulnerability.create!(source: "debian", release: "bookworm", package: "linux", cve: "CVE-2026-0001", fixed_version: "6.12.100-1", severity: "high")
     Vulnerability.create!(source: "debian", release: "bookworm", package: "linux", cve: "CVE-2026-0002", fixed_version: "6.12.110-1", severity: "high")
     servers(:web).inventory("os").update!(data: servers(:web).inventory("os").data.merge("kernel" => "6.12.107+deb13-amd64"))
@@ -142,7 +142,7 @@ class Vulnerabilities::MatcherTest < ActiveSupport::TestCase
     assert_equal %w[linux-image-6.12.107+deb13-amd64 linux-libc-dev], rows.sole.packages
   end
 
-  test "during a collection, the CVEs follow the kernel just collected, not the one loaded before (real DB-3 case)" do
+  test "during a collection, the CVEs follow the kernel just collected, not the one loaded before (a real case)" do
     Vulnerability.create!(source: "debian", release: "bookworm", package: "linux", cve: "CVE-2026-0002", fixed_version: "6.12.113-1", severity: "high")
     server = Server.includes(:inventory_snapshots).find(servers(:web).id)
     server.inventory("os").update_columns(data: server.inventory("os").data.merge("kernel" => "6.12.107+deb13-amd64"))

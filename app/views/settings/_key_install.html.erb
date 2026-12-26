@@ -34,7 +34,7 @@
       <%= render "settings/copy_button" %>
     </div>
     <textarea id="ssh-install-command" readonly rows="<%= guide.dedicated? ? 5 : 3 %>" data-clipboard-target="source"
-              class="mt-2 block w-full resize-none rounded-md border border-line bg-neutral-950 px-3 py-2 font-mono text-xs text-neutral-100"><%= guide.command %></textarea>
+              class="mt-2 block w-full resize-none command-block border border-line"><%= guide.command %></textarea>
   </div>
 
   <% if guide.sudoers_command %>
@@ -44,7 +44,7 @@
         <%= render "settings/copy_button" %>
       </div>
       <textarea id="ssh-sudoers-command" readonly rows="2" data-clipboard-target="source"
-                class="mt-2 block w-full resize-none rounded-md border border-line bg-neutral-950 px-3 py-2 font-mono text-xs text-neutral-100"><%= guide.sudoers_command %></textarea>
+                class="mt-2 block w-full resize-none command-block border border-line"><%= guide.sudoers_command %></textarea>
     </div>
   <% end %>
 

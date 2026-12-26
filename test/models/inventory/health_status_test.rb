@@ -75,7 +75,7 @@ class Inventory::HealthStatusTest < ActiveSupport::TestCase
     snapshot.update!(data: snapshot.data.merge("package_lists_at" => 507.days.ago.utc.iso8601))
     reason = evaluate.reasons.sole
     assert_equal [ "warn", "Listes de paquets pas actualisées depuis 507 jours : des mises à jour peuvent manquer" ], [ reason.tone, reason.text ]
-    assert_equal [ "Voir la santé", "/servers/#{@server.id}#server-health-details" ], AttentionList.action_for(@server, reason.to_h)
+    assert_equal [ "Voir la santé", "/servers/#{@server.id}?tab=overview#server-health-details" ], AttentionList.action_for(@server, reason.to_h)
     assert_empty Inventory::HealthStatus.new_reasons([ reason.to_h ], [ Inventory::HealthStatus.reason("warn", :package_lists_old, count: 508).to_h ]), "the same problem the next day"
 
     os("debian", "9", "Debian GNU/Linux 9")

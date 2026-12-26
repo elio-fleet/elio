@@ -4,7 +4,7 @@
   <% rights = Integrations::Ovh.rights(integration) %>
   <div class="space-y-2" data-controller="clipboard">
     <div class="flex justify-end"><%= render "settings/copy_button" %></div>
-    <pre class="ovh-rights-list overflow-x-auto rounded-lg bg-neutral-950 px-4 py-3 font-mono text-xs text-neutral-100" data-clipboard-target="source"><%= rights.map { |path| "GET #{path}" }.join("\n") %></pre>
+    <pre class="ovh-rights-list overflow-x-auto command-block" data-clipboard-target="source"><%= rights.map { |path| "GET #{path}" }.join("\n") %></pre>
   </div>
   <ol class="list-decimal space-y-1.5 pl-5 text-ink-2">
     <li>

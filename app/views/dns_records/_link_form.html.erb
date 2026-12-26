@@ -2,7 +2,7 @@
 <div class="flex items-center justify-end gap-1">
   <%= form_with url: dns_record_link_path(record), method: :post, class: "dns-link-form", data: { controller: "auto-submit", turbo_frame: "_top" } do |f| %>
     <%= f.select :server_id, [ [ t("dns_records.link.server"), "" ], *server_options ], { selected: record.server_id },
-          aria: { label: t("dns_records.link.server_of", name: record.name) }, data: { action: "change->auto-submit#submit" }, class: "input w-auto max-w-40 py-1 text-xs" %>
+          id: nil, aria: { label: t("dns_records.link.server_of", name: record.name) }, data: { action: "change->auto-submit#submit" }, class: "input w-auto max-w-40 py-1 text-xs" %>
     <noscript><%= f.submit t("dns_records.link.attach"), class: "btn btn-secondary" %></noscript>
   <% end %>
   <% if record.manual? %>

@@ -35,6 +35,8 @@ export function confirmDialog(message, form, submitter) {
   dialog.returnValue = ""
   dialog.showModal()
   if (name) input.focus()
+  // Enter pressed too fast must not delete: "Cancel" first for what cannot be undone.
+  else if (accept.dataset.variant === "danger") dialog.querySelector("[data-confirm-cancel]").focus()
   else accept.focus()
 
   // The browser fires "close" after the dialog is closed, as a separate task:

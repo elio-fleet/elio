@@ -75,6 +75,7 @@ class AuthorizationTest < ActionDispatch::IntegrationTest
       "preview a note" => -> { post preview_server_notes_path(servers(:web)), params: { server_note: { body: "**x**" } } },
       "ping one server" => -> { post server_ping_path(servers(:web)) },
       "ping all servers" => -> { post server_pings_path },
+      "problems set aside" => -> { get muted_problems_path },
       "public_keys index" => -> { get public_keys_path },
       "server groups" => -> { get server_groups_path },
       "public_key page" => -> { get public_key_path(public_keys(:alice)) },
@@ -134,6 +135,7 @@ class AuthorizationTest < ActionDispatch::IntegrationTest
       "delete public_key" => -> { delete public_key_path(public_keys(:alice)) },
       "grant a public_key on servers" => -> { post public_key_accesses_path(public_keys(:alice)), params: { server_ids: [ servers(:web).id ] } },
       "revoke a public_key access" => -> { delete public_key_access_path(public_keys(:alice)), params: { server_id: servers(:web).id } },
+      "revoke a public_key everywhere" => -> { delete public_key_accesses_path(public_keys(:alice)) },
       "ignore a problem (form)" => -> { get new_server_muted_problem_path(servers(:web)) },
       "set a problem aside" => -> { post server_muted_problems_path(servers(:web)), params: { days: 7 } },
       "take a problem back" => -> { delete server_muted_problem_path(servers(:web), 0) },
@@ -148,6 +150,8 @@ class AuthorizationTest < ActionDispatch::IntegrationTest
     },
     administer: {
       "pin someone else's note" => -> { post server_note_pin_path(servers(:web), servers(:web).notes.create!(body: "x", user: nil)) },
+      "unpin someone else's note" => -> { delete server_note_pin_path(servers(:web), servers(:web).notes.create!(body: "x", user: nil, pinned_at: Time.current)) },
+      "hide the setup steps" => -> { delete settings_onboarding_path },
       "DNS alerts" => -> { patch settings_dns_alerts_path, params: { dns_alerts: { outside: "1" } } },
       "general settings" => -> { get settings_path },
       "save the general settings" => -> { patch settings_path, params: { app_setting: { default_locale: "fr" } } },
@@ -260,6 +264,16 @@ class AuthorizationTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Accès refusé"
     assert_select "p.forbidden-message", text: "Votre rôle (Lecture) ne permet pas cette action : il faut le rôle Admin ou Opérateur."
     assert_select "a.forbidden-back[href=?]", root_path, text: "Retour à la vue d'ensemble"
+  end
+
+  test "the forbidden page is in the reader's language" do
+    users(:viewer).update!(locale: "en")
+    sign_in users(:viewer)
+    get new_server_path
+
+    assert_response :forbidden
+    assert_select "html[lang=en]"
+    assert_select "h1", "Access denied"
   end
 
   test "a forbidden page names the role needed and leads back to the previous page" do

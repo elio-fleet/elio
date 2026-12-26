@@ -20,7 +20,7 @@
           <p class="text-xs font-medium text-ink-2"><%= t("servers.fix_plan.all_system", count: system.packages.size) %></p>
           <% if system.state == :pending %><p class="mt-0.5 text-xs text-ink-3"><%= t("vulnerabilities.fix_plans.hint_pending") %></p><% end %>
           <div class="mt-1.5 flex items-start gap-2">
-            <pre data-clipboard-target="source" class="fix-commands min-w-0 flex-1 overflow-x-auto rounded-md bg-neutral-950 px-3 py-2 font-mono text-xs text-neutral-100"><%= system.commands.join("\n") %></pre>
+            <pre data-clipboard-target="source" class="fix-commands min-w-0 flex-1 overflow-x-auto command-block"><%= system.commands.join("\n") %></pre>
             <%= render "settings/copy_button" %>
           </div>
         </div>
@@ -55,7 +55,7 @@
               <% if step.kind == :image && step.containers.any? %><p class="mt-1 text-[11px] text-ink-3"><%= t("servers.fix_plan.recreate") %></p><% end %>
               <% if step.commands.any? %>
               <div class="mt-1.5 flex items-start gap-2">
-                <pre data-clipboard-target="source" class="fix-commands min-w-0 flex-1 overflow-x-auto rounded-md bg-neutral-950 px-3 py-2 font-mono text-xs text-neutral-100"><%= step.commands.join("\n") %></pre>
+                <pre data-clipboard-target="source" class="fix-commands min-w-0 flex-1 overflow-x-auto command-block"><%= step.commands.join("\n") %></pre>
                 <%= render "settings/copy_button" %>
               </div>
               <% end %>

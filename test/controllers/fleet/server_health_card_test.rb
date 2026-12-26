@@ -40,7 +40,7 @@ class ServerHealthCardTest < ActionDispatch::IntegrationTest
     end
     assert_select "#server-attention .health-reasons li.attention-item", 2
     assert_select "#server-attention li.attention-item[data-tone=crit]", text: /Disque \/ à 94\u00A0%/
-    assert_select "#server-attention li.attention-item a.attention-action[href=?]", server_path(@server, anchor: "disks"), text: /Voir les disques/
+    assert_select "#server-attention li.attention-item a.attention-action[href=?]", server_path(@server, tab: "overview", anchor: "disks"), text: /Voir les disques/
   end
 
   test "each reason says since when it has been there, when the journal knows" do

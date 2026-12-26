@@ -63,7 +63,7 @@
   <% if @updates.any? %>
     <div class="overflow-x-auto">
       <table class="table-dense">
-        <thead><tr><th class="pl-4">Image</th><th><%= t("words.registry") %></th><th><%= t(".checked") %></th><th class="pr-4"><%= t(".result") %></th></tr></thead>
+        <thead><tr><th class="pl-4"><%= t("words.image") %></th><th><%= t("words.registry") %></th><th><%= t(".checked") %></th><th class="pr-4"><%= t(".result") %></th></tr></thead>
         <tbody>
           <% @updates.each do |update| %>
             <tr class="image-check">

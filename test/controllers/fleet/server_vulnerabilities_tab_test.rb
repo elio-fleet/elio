@@ -24,7 +24,7 @@ class ServerVulnerabilitiesTabTest < ActionDispatch::IntegrationTest
     kernel_cve("CVE-2026-0001", fixed: "6.12.113-1")
 
     get server_path(@server, tab: "vulnerabilities")
-    assert_select ".vulnerability-view-toggle a[data-view=packages][aria-pressed=true]"
+    assert_select ".vulnerability-view-toggle a[data-view=packages][aria-current=true]"
     assert_select "li.vulnerability-package[data-package=linux]"
 
     get server_path(@server, tab: "vulnerabilities", view: "cves")
@@ -36,7 +36,7 @@ class ServerVulnerabilitiesTabTest < ActionDispatch::IntegrationTest
     assert_select "tr.server-vulnerability[data-cve=CVE-2026-0001]"
     assert_equal "packages", cookies[:elio_vulnerability_view], "a drill-down into one package keeps the chosen view"
     get server_path(@server, tab: "vulnerabilities")
-    assert_select ".vulnerability-view-toggle a[data-view=packages][aria-pressed=true]"
+    assert_select ".vulnerability-view-toggle a[data-view=packages][aria-current=true]"
   end
 
   test "the fixed kernel installed but not running: a reboot, not an update to install" do

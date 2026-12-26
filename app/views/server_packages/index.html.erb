@@ -33,8 +33,8 @@
 
     <%= turbo_frame_tag dom_id(@server, :package_results), class: "block" do %>
     <% if @packages.any? %>
-      <table class="packages table-dense">
-        <thead><tr><th class="pl-4"><%= t(".package") %></th><th><%= t("words.version") %></th><th><%= t(".update_2") %></th><th><%= t(".origin") %></th><th class="pr-4">Type</th></tr></thead>
+      <table class="packages table-dense table-cards" data-controller="table-cards">
+        <thead><tr><th class="pl-4"><%= t(".package") %></th><th><%= t("words.version") %></th><th><%= t(".update_2") %></th><th><%= t(".origin") %></th><th class="pr-4"><%= t("words.type") %></th></tr></thead>
         <tbody>
           <% @packages.each do |package| %>
             <tr class="package">
@@ -43,7 +43,7 @@
               <td class="text-xs">
                 <% if package.upgradable? %>
                   <span class="font-mono text-ink-2">→ <%= package.available_version %></span>
-                  <% if package.security %><span class="badge ml-1 bg-crit-soft text-crit-ink"><%= t(".security") %></span><% end %>
+                  <% if package.security %><%= status_badge :crit, t(".security"), icon: :shield_check, class: "ml-1" %><% end %>
                 <% else %>
                   <span class="text-ink-3"><%= t(".up_date") %></span>
                 <% end %>
@@ -68,7 +68,7 @@
     <% if (history = counts["history"]).present? %>
       <details class="package-history border-t border-line">
         <summary class="cursor-pointer px-4 py-2.5 text-xs font-semibold text-ink-2"><%= t(".history", count: history.size) %></summary>
-        <table class="table-dense">
+        <table class="table-dense table-cards" data-controller="table-cards">
           <thead><tr><th class="pl-4"><%= t(".history_date") %></th><th><%= t(".history_action") %></th><th><%= t(".package") %></th><th class="pr-4"><%= t("words.version") %></th></tr></thead>
           <tbody>
             <% history.each do |entry| %>

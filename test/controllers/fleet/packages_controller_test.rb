@@ -74,7 +74,7 @@ class PackagesControllerTest < ActionDispatch::IntegrationTest
 
     get packages_path(view: "servers")
 
-    assert_select ".view-toggle a[aria-pressed=true]", text: "Par serveur"
+    assert_select ".view-toggle a[aria-current=true]", text: "Par serveur"
     assert_equal %w[Backup Web], css_select(".server-updates h2 a").map { |link| link.text.strip }
     assert_select ".server-updates[data-server=?]", servers(:web).id.to_s do
       assert_select "pre.update-command", text: "sudo apt-get install --only-upgrade linux-image-6.1.0-28-amd64 openssl"

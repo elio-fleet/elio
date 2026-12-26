@@ -1,6 +1,6 @@
 # The page-level components of the design system (catalogue: /design). A view
 # never writes its own header, tabs, filters, tiles or panels: it calls these,
-# so every page looks and behaves the same. Rules in app/views/CLAUDE.md.
+# so every page looks and behaves the same.
 module ComponentsHelper
   TONE_TEXT = { good: "text-good-ink", warn: "text-warn-ink", crit: "text-crit-ink", off: "text-crit-ink" }.freeze
   COUNT_CLASSES = { crit: "bg-crit-soft text-crit-ink", warn: "bg-warn-soft text-warn-ink" }.freeze
@@ -91,7 +91,7 @@ module ComponentsHelper
       safe_join([
         (tag.span(class: "h-2 w-2 rounded-full #{dot}") if dot),
         tag.span(label),
-        (tag.span(count, class: "text-xs tabular-nums #{active ? "opacity-70" : "text-ink-3"}") unless count.nil?)
+        (tag.span(count, class: "text-xs tabular-nums #{"text-ink-3" unless active}") unless count.nil?)
       ].compact, " ")
     end
   end
@@ -102,7 +102,7 @@ module ComponentsHelper
       safe_join(options.map do |key, text, icon_name, path|
         active = key.to_s == current.to_s
         link_to path, class: "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs #{active ? "bg-subtle font-medium text-ink" : "text-ink-3 hover:text-ink"}",
-                      aria: { pressed: active }, data: { view: key } do
+                      aria: { current: (active ? "true" : nil) }, data: { view: key } do
           safe_join([ icon(icon_name, class: "h-3.5 w-3.5"), tag.span(text) ])
         end
       end)

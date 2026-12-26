@@ -1,4 +1,4 @@
-# Content Security Policy (AUDIT.md S1): scripts only from Elio itself, with
+# Content Security Policy: scripts only from Elio itself, with
 # a per-request nonce for the importmap and the theme script; no plugins, no
 # framing, forms only towards Elio. `style=` attributes stay allowed (gauge
 # widths, set by the server), <style> elements need the nonce (Turbo's

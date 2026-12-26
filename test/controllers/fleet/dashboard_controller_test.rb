@@ -162,7 +162,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
 
     get root_path
 
-    assert_select "#recent-activity li.activity", 8
+    assert_select "#recent-activity li.activity", 5
     assert_select "#recent-activity a[href=?]", activities_path, text: "Journal →"
     assert_select "nav.main-nav a[href=?]", activities_path, text: "Journal"
   end
@@ -176,7 +176,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_select "#stat-online .stat-value", "1/3"
-    assert_select "#stat-critical .stat-value", "1"
+    assert_select "#stat-critical .stat-value", "0" # an unreachable server is counted with the ones online
     assert_select "a#stat-critical[href=?]", servers_path(state: "crit")
     assert_select "a#stat-to-watch[href=?]", servers_path(state: "warn")
     assert_select "#stat-vulnerabilities .stat-value", "0"
@@ -248,7 +248,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "Critique · 2", "À surveiller · 2", "Pour information · 1" ], css_select("#attention .attention-group").map { |group| group.text.strip }
     assert_select "#attention ul.attention-list:nth-of-type(1) li.attention-item:nth-child(1)[data-tone=crit]", text: /clé d'Elio est refusée.*Backup/m
     assert_select "#attention ul.attention-list:nth-of-type(1) li.attention-item:nth-child(2)[data-tone=crit]", text: /Ne répond plus.*Database/m
-    assert_select "#attention li.attention-item[data-tone=crit] a.attention-action[href=?]", server_path(servers(:db)), text: /Tester la connexion/
+    assert_select "#attention li.attention-item[data-tone=crit] a.attention-action[href=?]", server_path(servers(:db), tab: "overview", anchor: "server-health"), text: /Tester la connexion/
     assert_select "#attention li.attention-item[data-tone=warn]", text: /Redémarrage requis.*Web/m
     assert_select "#attention li.attention-item[data-tone=neutral]", text: /Pas encore d'inventaire.*Web/m
     assert_select "#attention li.attention-item a.server-chip[href=?]", server_path(servers(:web)), text: "Web"
@@ -292,7 +292,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "#groups li.group-summary", ServerGroup.count
     assert_select "##{ActionView::RecordIdentifier.dom_id(group, :summary)} details" do
-      assert_select "summary", text: /#{group.name}.*1 critique/m
+      assert_select "summary", text: /#{group.name}.*1 injoignable/m
       assert_select "li.group-server", group.servers.count
       assert_select "li.group-server:first-child[data-state=off]", text: /injoignable/
       assert_select "li.group-server a[href=?]", server_path(group.servers.first)

@@ -23,8 +23,11 @@
                 <% end %>
                 <span class="text-xs text-ink-3"><%= command.distro_specific? ? t(".variant", variant: variant) : t(".any_system") %></span>
               </div>
-              <p class="mt-1 text-sm text-ink-2"><%= command.description %></p>
-              <pre class="command-template mt-2 overflow-x-auto rounded-lg bg-subtle px-3 py-2 font-mono text-xs text-ink-2"><%= command.template(@distros).strip %></pre>
+              <p class="mt-1 text-sm text-ink-2"><%= command.text %></p>
+              <details class="command-script mt-2">
+                <summary class="cursor-pointer text-xs font-medium text-accent hover:underline"><%= t(".show") %></summary>
+                <pre class="command-template mt-2 overflow-x-auto rounded-lg bg-subtle px-3 py-2 font-mono text-xs text-ink-2"><%= command.template(@distros).strip %></pre>
+              </details>
               <p class="mt-1 text-xs text-ink-3">
                 <%= [ (t(".shell") if command.shell),
                       (t(".low_priority") if command.low_priority),

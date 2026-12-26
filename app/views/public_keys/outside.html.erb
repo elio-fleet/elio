@@ -16,9 +16,9 @@
         <% key = entry.key %>
         <li class="outside-key flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3" data-fingerprint="<%= entry.fingerprint %>">
           <%= icon :key, class: "mt-0.5 h-4 w-4 shrink-0 text-warn-ink" %>
-          <div class="min-w-0 flex-1">
+          <div class="min-w-0 flex-1 basis-60">
             <p class="flex flex-wrap items-center gap-2 text-sm">
-              <span class="key-name font-medium <%= key.named? ? "text-ink" : "italic text-ink-3" %>"><%= key.named? ? key.name : t("server_authorized_keys.index.unnamed") %></span>
+              <span class="key-name wrap-anywhere font-medium <%= key.named? ? "text-ink" : "italic text-ink-3" %>"><%= key.named? ? key.name : t("server_authorized_keys.index.unnamed") %></span>
               <% (entry.names - [ key.name ]).each do |other| %><span class="key-comment text-xs text-ink-3"><%= other %></span><% end %>
               <span class="font-mono text-xs text-ink-3"><%= key.type %></span>
               <%= weak_key_badge(key) %>
@@ -34,7 +34,7 @@
             </p>
           </div>
           <% if can?(:operate) %>
-            <div class="flex shrink-0 flex-col items-end gap-1.5">
+            <div class="flex shrink-0 flex-col items-start gap-1.5 max-sm:pl-8 sm:items-end">
               <% content = [ key.type, key.key, key.comment ].compact.join(" ") %>
               <% add_class = "add-to-keyring inline-flex items-center gap-1.5 rounded-md border border-accent/40 bg-surface px-2.5 py-1 text-xs font-medium text-accent shadow-sm hover:bg-accent-soft" %>
               <%# Named after its comment: added in one click (the form opens if the name is taken); unnamed: the form asks for a name. %>
@@ -51,9 +51,9 @@
               <details class="tolerate-key text-right">
                 <summary class="cursor-pointer text-xs text-ink-3 hover:text-ink"><%= t("public_keys.outside.tolerate") %></summary>
                 <%= form_with model: ToleratedKey.new, url: tolerated_keys_path, class: "mt-2 flex w-72 max-w-full items-center gap-2" do |form| %>
-                  <%= form.hidden_field :fingerprint, value: entry.fingerprint %>
-                  <%= form.hidden_field :name, value: key.name %>
-                  <%= form.text_field :reason, required: true, maxlength: 500, class: "input min-w-0 flex-1 py-1 text-xs", placeholder: t("public_keys.outside.reason_placeholder"), aria: { label: t("public_keys.outside.reason") } %>
+                  <%= form.hidden_field :fingerprint, value: entry.fingerprint, id: nil %>
+                  <%= form.hidden_field :name, value: key.name, id: nil %>
+                  <%= form.text_field :reason, id: nil, required: true, maxlength: 500, class: "input min-w-0 flex-1 py-1 text-xs", placeholder: t("public_keys.outside.reason_placeholder"), aria: { label: t("public_keys.outside.reason") } %>
                   <%= form.submit t("public_keys.outside.tolerate_submit"), class: "btn btn-secondary py-1 text-xs" %>
                 <% end %>
               </details>

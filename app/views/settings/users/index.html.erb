@@ -106,7 +106,7 @@
           </p>
         </div>
         <%= form_with model: user, url: settings_user_path(user), class: "flex flex-wrap items-center gap-2", data: { controller: "auto-submit" } do |f| %>
-          <%= f.select :role, User.role_options, {}, aria: { label: t(".role_of", email: user.email) }, class: select_class, data: { action: "change->auto-submit#submit" } %>
+          <%= f.select :role, User.role_options, {}, id: nil, aria: { label: t(".role_of", email: user.email) }, class: select_class, data: { action: "change->auto-submit#submit" } %>
           <noscript><%= f.submit t("words.save"), class: "btn btn-secondary" %></noscript>
         <% end %>
         <%# Same menu for every account: Deactivate and Reactivate at the same place. %>

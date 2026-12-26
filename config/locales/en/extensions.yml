@@ -699,6 +699,7 @@ en:
         edit_record: "Edit %{name}"
         delete: Delete
         delete_record: "Delete %{name}"
+        more_record: "More actions on %{name}"
         delete_confirm: "Delete %{name} → %{value}?"
       new:
         title: "New record"

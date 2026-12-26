@@ -3,8 +3,5 @@
   <%= render "servers/health_item", label: t("server_pings.show.port", port: server.port), refresh_path: server_ping_path(server), refresh_title: t("server_pings.show.check_port_again") do %>
     <%= render "servers/status", server: server %>
     <span class="text-xs text-ink-3"><%= t("server_pings.show.checked_html", last_checked_at: relative_time_tag(server.last_checked_at)) %></span>
-    <% ReachabilityHour.availability(server).each do |window, availability| %>
-      <span class="port-availability text-xs text-ink-3" data-window="<%= window %>" title="<%= t("server_pings.show.availability_detail", reached: number_with_delimiter(availability.reached), count: availability.checks) %>">· <%= t("server_pings.show.availability_#{window}", percent: number_with_precision(availability.percent, precision: 2, strip_insignificant_zeros: true)) %></span>
-    <% end %>
   <% end %>
 <% end %>

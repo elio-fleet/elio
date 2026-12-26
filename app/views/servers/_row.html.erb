@@ -19,7 +19,7 @@
       <% end %>
     </p>
   </td>
-  <% if current_user.fleet_column?(:system) %><td class="server-os hidden whitespace-nowrap text-xs 2xl:table-cell"><%= render "servers/os", server: server %></td><% end %>
+  <% if current_user.fleet_column?(:system) %><td class="server-os hidden whitespace-nowrap text-xs 2xl:table-cell"><%= render "servers/os", server: server, compact: true %></td><% end %>
   <% if current_user.fleet_column?(:load) %><td class="server-load"><%= sparkline @load_history.fetch(server.id, []), max: 100, width: 60, title: t(".load_over_24_h") %></td><% end %>
   <% if current_user.fleet_column?(:memory) %><td class="server-memory"><%= meter health.dig("memory", "used_percent"), warn: thresholds.memory_warn, crit: thresholds.memory_crit, width: "w-10" %></td><% end %>
   <% if current_user.fleet_column?(:disk) %><td class="server-disk"><%= meter health["disk_max_percent"], warn: thresholds.disk_warn, crit: thresholds.disk_crit, width: "w-10" %></td><% end %>
@@ -33,7 +33,7 @@
       <span class="text-ink-3">—</span>
     <% end %>
   </td><% end %>
-  <% if current_user.fleet_column?(:notes) %><td class="server-notes w-full max-w-0 min-w-32 text-xs">
+  <% if current_user.fleet_column?(:notes) %><td class="server-notes w-full max-w-0 min-w-32 text-xs 2xl:min-w-80">
     <div class="flex min-w-0 items-center gap-1.5">
       <% if (reason = server.health_reason_texts.first) %>
         <span class="truncate <%= server.health_state == "crit" ? "text-crit-ink" : "text-warn-ink" %>" title="<%= reason %>"><%= reason %></span>

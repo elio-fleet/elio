@@ -435,8 +435,12 @@ en:
         move_up: Move %{provider_name} up
         down: Down
         move_down: Move %{provider_name} down
-        scored: scored
-        exploited: exploited
+        scored:
+          one: scored
+          other: scored
+        exploited:
+          one: exploited
+          other: exploited
         epss: with EPSS
         coverage: "(%{percent}% of the fleet)"
         never_asked:

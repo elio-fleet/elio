@@ -83,13 +83,13 @@ class ServerPingsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal "text/vnd.turbo-stream.html", response.media_type
-    assert_turbo_stream action: :replace, target: dom_id(servers(:db), :status) do
+    assert_turbo_stream action: :replace, target: dom_id(servers(:db), :port_status) do
       assert_select ".server-status", text: "En ligne"
     end
     assert_turbo_stream action: :update, target: "flash" do
       assert_select "div", text: "« Database » est en ligne."
     end
-    assert_no_turbo_stream action: :replace, target: dom_id(servers(:web), :status)
+    assert_no_turbo_stream action: :replace, target: dom_id(servers(:web), :port_status)
   end
 
   test "from the fleet list, the refreshed badge shows the health state" do
@@ -113,7 +113,7 @@ class ServerPingsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     Server.find_each do |server|
-      assert_turbo_stream action: :replace, target: dom_id(server, :status) do
+      assert_turbo_stream action: :replace, target: dom_id(server, :port_status) do
         assert_select ".server-status", text: "Injoignable"
       end
     end

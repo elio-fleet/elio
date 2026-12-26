@@ -435,8 +435,12 @@ fr:
         move_up: Monter %{provider_name}
         down: Descendre
         move_down: Descendre %{provider_name}
-        scored: notées
-        exploited: exploitées
+        scored:
+          one: notée
+          other: notées
+        exploited:
+          one: exploitée
+          other: exploitées
         epss: avec EPSS
         coverage: "(%{percent} % du parc)"
         never_asked:

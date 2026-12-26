@@ -699,6 +699,7 @@ fr:
         edit_record: "Modifier %{name}"
         delete: Supprimer
         delete_record: "Supprimer %{name}"
+        more_record: "Autres actions sur %{name}"
         delete_confirm: "Supprimer %{name} → %{value} ?"
       new:
         title: "Nouvel enregistrement"

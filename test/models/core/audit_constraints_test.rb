@@ -1,6 +1,6 @@
 require "test_helper"
 
-# Constraints added by the audit (AUDIT.md, pass 1).
+# Constraints added by the audit.
 class AuditConstraintsTest < ActiveSupport::TestCase
   test "server and keyring names are unique whatever the case, in the database too" do
     assert_raises(ActiveRecord::RecordNotUnique) do

@@ -50,7 +50,7 @@ class Inventory::Collectors::ScheduledTasksTest < ActiveSupport::TestCase
     assert_equal [ "inactive", nil, nil ], timers["fstrim.timer"].values_at("active", "last_at", "late")
   end
 
-  test "a server that was off is not late: systemd catches up after booting (real DB-2 case)" do
+  test "a server that was off is not late: systemd catches up after booting (a real case)" do
     output = file_fixture("inventory/scheduled_tasks/debian13.txt").read.sub("864000.52", "360.0")
     assert_not Collector.parse(output, now: NOW)["timers"].find { |timer| timer["name"] == "backup.timer" }.key?("late"), "up for 6 minutes"
   end
@@ -129,7 +129,7 @@ class Inventory::Collectors::ScheduledTasksTest < ActiveSupport::TestCase
     assert_includes texts, "Tâche planifiée backup en retard"
   end
 
-  test "real output of DB-2 (Debian 13, just rebooted after 3 days off): nothing is late" do
+  test "real output (Debian 13, just rebooted after 3 days off): nothing is late" do
     data = Collector.parse(output(:"debian13-real"), now: Time.zone.parse("2026-11-01 13:33"))
 
     assert_equal [ 10, 7, 8, "ok" ], [ data["cron"].size, data["periodic"].size, data["timers"].size, data["user_crontabs"] ]

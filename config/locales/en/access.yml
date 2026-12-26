@@ -95,7 +95,7 @@ en:
       intro: 'The keys found on the servers that match no key of the keyring: add the ones you know, remove the others from their servers.'
       'on': 'On:'
       none: Every key found on the servers is in the keyring.
-      not_scanned: 'No key read yet: scan the keys of the fleet (Fleet → Actions).'
+      not_scanned: 'No key read yet: scan the keys of the fleet (Overview → ⋯ menu → Scan the keys).'
       first_seen: 'Reported '
       root_hint: On a root account
       add_named: Add to the keyring as “%{name}”
@@ -540,7 +540,7 @@ en:
       only_if_key_compromised: 'Only if the key is compromised: regenerating cuts the access to every server at once, until the new public key is added to them by hand.'
       ssh_key_has_been: No SSH key has been generated yet.
       health_thresholds: Health thresholds
-      beyond_them_server_watch: beyond them, a server is “to watch” or “critical”
+      beyond_them_server_watch: Beyond them, a server is “to watch” or “critical”
       also_watch_reboot_required: 'Also “to watch”: reboot required, failed service, clock not synchronized, package lists not refreshed for 30 days, system no longer supported.'
       rotation_confirm:
         one: A new Elio key will replace the current one on the %{count} server, without interruption. Unreachable servers can be retried afterwards.

@@ -1,8 +1,8 @@
 require "test_helper"
 
-# The keys of every account of a server, read and removed through root
-# (phase 13.4). The scripts run for real with sh, with a fake `getent` that
-# lists accounts whose homes are in a temporary directory.
+# The keys of every account of a server, read and removed through root.
+# The scripts run for real with sh, with a fake `getent` that lists
+# accounts whose homes are in a temporary directory.
 class Keys::AuthorizedKeysAccountsTest < ActiveSupport::TestCase
   include LocalShellHelpers
 

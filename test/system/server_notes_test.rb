@@ -16,6 +16,7 @@ class ServerNotesTest < ApplicationSystemTestCase
     within("nav.server-tabs") { click_on "Mises à jour" }
     assert_selector "nav.server-tabs a[aria-current=page]", text: "Mises à jour"
     wait_for_ssh_check
+    find(".folded-notes summary", text: "1 note").click
     within("#pinned-notes") do
       assert_selector ".note-body strong", text: "before 6 pm"
       click_on "Désépingler"
