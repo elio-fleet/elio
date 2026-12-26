@@ -8,9 +8,18 @@ class AccountMailer < ApplicationMailer
     @at = at
     @left = user.backup_codes_left
     @url = account_url
-    I18n.with_locale(user.locale || AppSetting.current.default_locale) do
-      mail to: user.email, subject: t("account_mailer.backup_code_used.subject")
-    end
+    mail_to_owner(user, "account_mailer.backup_code_used.subject")
+  end
+
+  # A sign in from a browser this account never signed in from (KnownDevices):
+  # if it was not them, someone has their password.
+  def new_device_sign_in(user, ip:, at:, browser:)
+    @user = user
+    @ip = ip
+    @at = at
+    @browser = browser.presence
+    @url = account_url
+    mail_to_owner(user, "account_mailer.new_device_sign_in.subject")
   end
 
   # The password changed (My account, a reset by email, a change asked by an
@@ -19,8 +28,14 @@ class AccountMailer < ApplicationMailer
     @user = user
     @at = at
     @url = account_url
+    mail_to_owner(user, "account_mailer.password_changed.subject")
+  end
+
+  private
+
+  def mail_to_owner(user, subject_key)
     I18n.with_locale(user.locale || AppSetting.current.default_locale) do
-      mail to: user.email, subject: t("account_mailer.password_changed.subject")
+      mail to: user.email, subject: t(subject_key)
     end
   end
 end
