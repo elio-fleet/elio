@@ -84,7 +84,7 @@ class AttentionList
       if server.health_state == "off"
         items << Item.new("crit", :signal_slash, server.name, I18n.t("attention_list.unreachable"), I18n.t("attention_list.actions.connection"), @routes.server_path(server), [ server_ref(server) ],
                           @since.unreachable(server))
-      elsif (reasons = without_fleet_reasons(server.health_reasons, VULNERABILITY_REASONS, vulnerabilities_item)).any?
+      elsif (reasons = without_fleet_reasons(server.health_reasons, VULNERABILITY_REASONS, vulnerabilities_item || exploited_item)).any?
         first = reasons.first
         more = reasons.size > 1 ? " (+#{reasons.size - 1})" : ""
         label, path = reason_action(server, first)
@@ -113,7 +113,7 @@ class AttentionList
     @servers.filter_map do |server|
       next unless server.docker_status.in?(%w[warn crit])
 
-      reasons = without_fleet_reasons(server.docker_reasons, IMAGE_VULNERABILITY_REASONS, image_vulnerabilities_item)
+      reasons = without_fleet_reasons(server.docker_reasons, IMAGE_VULNERABILITY_REASONS, image_vulnerabilities_item || exploited_images_item)
       next if reasons.empty?
 
       more = reasons.size > 1 ? " (+#{reasons.size - 1})" : ""
@@ -130,7 +130,7 @@ class AttentionList
              I18n.t("attention_list.see_packages"), @routes.packages_path, servers.map { |server| server_ref(server) })
   end
 
-  # Fixable CVEs at the alert severity of the settings, on the whole fleet:
+  # Fixable CVEs at the alert severity of each server (VulnerabilityAlert), on the whole fleet:
   # the servers' own packages (critical), their Docker images (a warning, in
   # the Docker group, when the Docker alerts ask for it).
   def vulnerabilities_item
@@ -144,7 +144,7 @@ class AttentionList
   def find_vulnerabilities_item
     serious_vulnerabilities_item("crit", :host, :vulnerabilities, :shield_exclamation, I18n.t("attention_list.see_vulnerabilities")) do |minimum, servers|
       if servers.one?
-        [ I18n.t("attention_list.actions.fixes"), @routes.server_path(servers.first, tab: "vulnerabilities", view: "packages", fixable: 1, severity: minimum) ]
+        [ I18n.t("attention_list.actions.fixes"), @routes.server_path(servers.first, tab: "vulnerabilities", view: "packages", fixable: 1, severity: VulnerabilityAlert.severity_for(servers.first)) ]
       else
         @routes.vulnerabilities_path(fixable: 1, severity: minimum, origin: "host")
       end
@@ -168,26 +168,29 @@ class AttentionList
   # Fixable CVEs that CISA lists as exploited (KEV), whatever their severity:
   # an item of their own, critical, so they stand out of the serious ones.
   def exploited_item
-    exploited_vulnerabilities_item(:host, :exploited, :shield_exclamation)
+    return @exploited_item if defined?(@exploited_item)
+
+    @exploited_item = exploited_vulnerabilities_item(:host, :exploited, :shield_exclamation)
   end
 
   def exploited_images_item
-    exploited_vulnerabilities_item(:images, :exploited_images, :docker) if AppSetting.current.docker_alert_vulnerabilities
+    return @exploited_images_item if defined?(@exploited_images_item)
+
+    @exploited_images_item = (exploited_vulnerabilities_item(:images, :exploited_images, :docker) if AppSetting.current.docker_alert_vulnerabilities)
   end
 
   def exploited_vulnerabilities_item(origin_scope, key, icon)
-    return if AppSetting.current.vulnerability_alert_severity == "none"
-
-    scope = ServerVulnerability.public_send(origin_scope).fixable.where(cve: CveRating.where(exploited: true).select(:cve))
+    scope = VulnerabilityAlert.rows(ServerVulnerability.public_send(origin_scope)).where(cve: CveRating.where(exploited: true).select(:cve))
     path = @routes.vulnerabilities_path(fixable: 1, exploited: 1, view: "cves", origin: origin_scope == :images ? "image" : "host")
     vulnerabilities_item_for(scope, "crit", icon, key, I18n.t("attention_list.see_vulnerabilities")) { path }
   end
 
+  # The links filter on the least serious severity that alerts somewhere.
   def serious_vulnerabilities_item(tone, origin_scope, key, icon, action)
-    minimum = AppSetting.current.vulnerability_alert_severity
-    return if minimum == "none"
+    minimum = VulnerabilityAlert.widest
+    return if minimum.nil?
 
-    scope = ServerVulnerability.public_send(origin_scope).fixable.at_least(minimum)
+    scope = VulnerabilityAlert.rows(ServerVulnerability.public_send(origin_scope)).at_least(minimum)
     vulnerabilities_item_for(scope, tone, icon, key, action) { |servers| yield(minimum, servers) }
   end
 
