@@ -25,7 +25,10 @@
 
   <div>
     <%= f.label :expected_ports, class: label_class do %><%= t(".expected_ports") %> <span class="font-normal text-ink-3"><%= t(".optional") %></span><% end %>
-    <%= f.text_field :expected_ports, placeholder: "22, 80, 443/tcp, 51820/udp", autocomplete: "off", class: "#{input_class} font-mono" %>
+    <div class="mt-1 flex flex-wrap gap-2">
+      <%= f.text_field :expected_ports, placeholder: "22, 80, 443/tcp, 8000-8100", autocomplete: "off", class: "input min-w-0 flex-1 basis-56 font-mono" %>
+      <%= f.select :expected_ports_proto, ServerGroup.expected_ports_proto_options, {}, aria: { label: t(".expected_ports_proto") }, class: "input w-auto" %>
+    </div>
     <p class="mt-1 text-xs text-ink-3"><%= t(".ports_servers_group_may") %></p>
   </div>
 
@@ -33,6 +36,13 @@
     <legend class="<%= label_class %>"><%= t(".health_thresholds") %> <span class="font-normal text-ink-3"><%= t(".optional") %></span></legend>
     <div class="mt-2"><%= render "shared/health_threshold_fields", f: f %></div>
   </fieldset>
+
+  <div class="max-w-xs">
+    <%= f.label :vulnerability_alert_severity, class: label_class do %><%= t(".vulnerability_alert_severity") %> <span class="font-normal text-ink-3"><%= t(".optional") %></span><% end %>
+    <%= f.select :vulnerability_alert_severity, AppSetting.vulnerability_alert_options,
+          { include_blank: t(".settings_severity", label: AppSetting.vulnerability_alert_options.to_h.key(app_settings.vulnerability_alert_severity)) }, class: input_class %>
+    <p class="mt-1 text-xs text-ink-3"><%= t(".vulnerability_alert_severity_hint") %></p>
+  </div>
 
   <% ssh_sources = SshSource.ordered.to_a %>
   <% if ssh_sources.any? %>

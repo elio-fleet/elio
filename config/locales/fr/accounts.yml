@@ -175,6 +175,14 @@ fr:
       text: "Un changement de l'email de votre compte Elio %{email} vers %{new_email} a été demandé. Il n'a lieu qu'une fois suivi le lien envoyé à la nouvelle adresse."
       not_you: "Si ce n'était pas vous, quelqu'un est connecté à votre compte : annulez le changement dans votre compte, changez votre mot de passe et prévenez un administrateur."
       account: 'Votre compte : %{url}'
+    new_device_sign_in:
+      subject: Nouvelle connexion à Elio depuis un autre navigateur
+      hello: Bonjour,
+      text: 'Une connexion à votre compte Elio %{email} a eu lieu depuis un nouveau navigateur le %{date} (adresse IP : %{ip}).'
+      browser: 'Navigateur : %{browser}'
+      why: "Vous recevez cet email la première fois que vous vous connectez depuis un navigateur, ou après l'effacement de ses cookies. Si c'était vous, il n'y a rien à faire."
+      not_you: "Si ce n'était pas vous, quelqu'un connaît votre mot de passe : changez-le, activez la double authentification et prévenez un administrateur."
+      account: 'Votre compte : %{url}'
     password_changed:
       subject: Votre mot de passe Elio a été changé
       hello: Bonjour,
