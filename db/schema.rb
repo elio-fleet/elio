@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_280000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_290000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -67,7 +67,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_280000) do
     t.boolean "ufw_block_ipv6", default: false, null: false
     t.boolean "ovh_ipv6_health", default: false, null: false
     t.integer "health_version", default: 0, null: false
-    t.boolean "docker_alert_vulnerabilities", default: true, null: false
     t.integer "health_inodes_warn", default: 80, null: false
     t.integer "health_inodes_crit", default: 90, null: false
     t.integer "health_swap_warn"
@@ -84,6 +83,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_280000) do
     t.string "ufw_ipv6_ports"
     t.datetime "onboarding_hidden_at"
     t.integer "connect_timeout"
+    t.string "image_vulnerability_alert_severity"
   end
 
   create_table "automations", force: :cascade do |t|

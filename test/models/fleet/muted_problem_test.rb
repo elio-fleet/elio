@@ -139,7 +139,7 @@ class MutedProblemTest < ActiveSupport::TestCase
   end
 
   test "an image set aside: neither its update nor its CVEs, until the time is up" do
-    AppSetting.current.update!(vulnerability_alert_severity: "high", docker_alert_updates: true, docker_alert_vulnerabilities: true)
+    AppSetting.current.update!(vulnerability_alert_severity: "high", docker_alert_updates: true)
     images = %w[nginx:1.27 redis:7].map { |tag| { "id" => tag, "tags" => [ tag ], "reference" => tag, "used" => true, "digests" => [ "x@sha256:old" ] } }
     server.inventory_snapshots.find_or_initialize_by(category: "docker").update!(status: "ok", collected_at: Time.current, checked_at: Time.current, data: { "docker" => "ok", "containers" => [], "images" => images })
     %w[nginx redis].zip(%w[1.27 7]).each { |name, tag| ImageUpdate.create!(reference: "#{name}:#{tag}", registry: "docker.io", repository: name, tag: tag, remote_digest: "sha256:new") }

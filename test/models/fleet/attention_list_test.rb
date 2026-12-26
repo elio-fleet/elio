@@ -101,7 +101,6 @@ class AttentionListTest < ActiveSupport::TestCase
     item = list.items.sole
     assert_equal [ "crit", "1 serveur", "1 vulnérabilité exploitée par des attaquants (CISA KEV), corrigeable" ], [ item.tone, item.subject, item.text ]
     assert_equal "/vulnerabilities?exploited=1&fixable=1&origin=host&view=cves", item.path
-    AppSetting.current.update!(docker_alert_vulnerabilities: true)
     assert_match "dans des images Docker", list.docker_items.sole.text
     group = ServerGroup.create!(name: "Lab", vulnerability_alert_severity: "none", server_ids: [ servers(:web).id ])
     assert_empty list.items, "the alerts of its group are off"

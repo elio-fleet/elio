@@ -405,8 +405,9 @@ en:
         unhealthy_html: "<strong>Unhealthy</strong> container"
         looping_html: Container <strong>restarting in a loop</strong>
         updates_html: Image in use whose registry publishes a <strong>new version</strong> of the same tag
-        vulnerabilities_html: Image with <strong>serious fixable vulnerabilities</strong>
-        vulnerabilities_hint: From the severity chosen in Settings → Vulnerabilities; fixed by updating the image, not the server.
+        image_severity: "Alert on the CVEs of the images"
+        same_as_servers: "Same as the servers (%{severity})"
+        image_severity_hint: "From which severity a fixable vulnerability of an image is to watch and is notified: fixed by updating the image, not the server. A severity chosen here applies to every server, whatever its groups. Exploited CVEs always alert, except with “Never”."
         registries_html: "Elio asks the registries for the digest of each tag in use (read-only, HEAD requests that do not count in the Docker Hub limits). Public images need nothing; for private images, an account per registry with a <strong>read-only</strong> token, kept encrypted and never shown again. Adding a registry again replaces its account."
         no_account: "No account saved."
         user: "User"
