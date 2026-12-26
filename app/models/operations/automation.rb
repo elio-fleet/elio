@@ -89,13 +89,14 @@ class Automation < ApplicationRecord
   # Runs an automation now because something needs it (a release new to the
   # fleet needs the vulnerability feeds, new CVEs need their scores), unless
   # it is disabled — a closed network turns it off — or already waiting or
-  # running. Returns the task, or nil.
-  def self.trigger(kind)
+  # running. `reason`: why, a LocalizedText.part shown with the label of the
+  # run. Returns the task, or nil.
+  def self.trigger(kind, reason:)
     automation = all_kinds.find { |candidate| candidate.kind == kind.to_s }
     start = automation.with_lock do
       automation.enabled? && automation.available? && !BackgroundTask.unfinished.exists?(automation: automation)
     end
-    automation.enqueue!(tracked: true) if start
+    automation.enqueue!(tracked: true, reason: reason) if start
   end
 
   delegate :label, :description, :inventory?, :available?, to: :definition
@@ -157,8 +158,12 @@ class Automation < ApplicationRecord
   # activity (except for the quiet ones).
   # Enqueues a run, followed on the "Tâches" page except for the quiet
   # automations started on schedule. Returns the task (or nil).
-  def enqueue!(user: nil, tracked: !definition.quiet)
-    task = BackgroundTask.enqueue!(kind: "automation", label: LocalizedText.part("automation.kinds.#{kind}.label"), servers: [], user: user, automation: self) if tracked
+  def enqueue!(user: nil, tracked: !definition.quiet, reason: nil)
+    if tracked
+      label = LocalizedText.part("automation.kinds.#{kind}.label")
+      label = LocalizedText.part("automation.triggered_label", label: label, reason: reason) if reason
+      task = BackgroundTask.enqueue!(kind: "automation", label: label, servers: [], user: user, automation: self)
+    end
     RunAutomationJob.perform_later(self, task)
     task
   end
@@ -300,7 +305,7 @@ class Automation < ApplicationRecord
     end.join(" · ").tap do
       # CVEs never asked to the score providers (the first download, a new
       # release): their scores now, not at the next run in a few hours.
-      Automation.trigger(:cve_scores_update) if ServerVulnerability.where.not(cve: CveScore.select(:cve)).exists?
+      Automation.trigger(:cve_scores_update, reason: LocalizedText.part("automation.reasons.new_cves")) if ServerVulnerability.where.not(cve: CveScore.select(:cve)).exists?
     end
   end
 

@@ -244,6 +244,9 @@ en:
       integration_disabled:
         label: Extension turned off
         description: An administrator has turned off an extension.
+      jobs_failing:
+        label: Jobs failing in a loop
+        description: The same background job failed at least 5 times within an hour.
       notification_channel_disabled:
         label: Notification channel turned off
         description: "A notification channel failed for a day without a single delivery: Elio turned it off."
@@ -274,6 +277,12 @@ en:
       server_note_added:
         label: Note added
         description: Someone left a note on a server (Notes tab).
+      gandi_autorenew_off:
+        label: "Gandi: automatic renewal off"
+        description: "A domain registered at Gandi is no longer renewed automatically."
+      dns_cname_dangling:
+        label: "CNAME to a missing name"
+        description: "A CNAME points to a name that does not exist in a zone Elio reads."
       dns_record_conflict:
         label: DNS name that differs by source
         description: A DNS name has different records in two sources (OVHcloud, Technitium…).
@@ -309,6 +318,9 @@ en:
       server_back_online: "“%{server}” answers again"
       os_upgraded: "“%{server}” went from %{from} to %{to}"
       server_rebooted: "“%{server}” has rebooted"
+      reboot_new_kernel: "new kernel, %{from} → %{to}"
+      reboot_was_required: it was required
+      reboot_not_required: not required at the last readings
       health_warning: "“%{server}” is to watch: %{reasons}"
       health_warning_new: "New problem on “%{server}”, still to watch: %{reasons}"
       health_critical: "“%{server}” is in a critical state: %{reasons}"
@@ -348,6 +360,9 @@ en:
         one: "%{name}: security support ends on %{date} (less than %{months} months left), %{count} server"
         other: "%{name}: security support ends on %{date} (less than %{months} months left), %{count} servers"
       vulnerability_feed_failed: 'Vulnerability feed %{feed} not updated: %{error}'
+      jobs_failing:
+        one: "“%{job}” failed %{count} time within an hour: %{error}"
+        other: "“%{job}” failed %{count} times within an hour: %{error}"
       vulnerability_feed_stale:
         one: Vulnerability feed %{feed} not updated for %{count} day
         other: Vulnerability feed %{feed} not updated for %{count} days
@@ -410,6 +425,13 @@ en:
         other: "(finalized despite %{count} failures)"
       monitor_down: Monitor “%{monitor}” down
       monitor_up: Monitor “%{monitor}” back
+      monitor_down_unreachable: ", server unreachable"
+      monitors_down:
+        one: "%{count} monitor down: %{monitors}"
+        other: "%{count} monitors down: %{monitors}"
+      monitors_up:
+        one: "%{count} monitor back: %{monitors}"
+        other: "%{count} monitors back: %{monitors}"
       monitor_cert_expiring:
         one: 'Certificate of “%{monitor}”: expires in %{count} day'
         other: 'Certificate of “%{monitor}”: expires in %{count} days'
@@ -438,6 +460,8 @@ en:
       integration_connection_removed: '%{integration}: connection “%{connection}” removed'
       automation_run: "%{automation}: %{result}"
       server_note_added: 'Note on “%{server}” by %{author}: %{excerpt}'
+      gandi_autorenew_off: "Gandi domain %{domain}: automatic renewal is off"
+      dns_cname_dangling: "%{record} points to %{target}, which does not exist"
       dns_record_conflict: "%{record} differs between %{sources}"
       dns_manual_updated: "DNS source “%{source}”: %{count} records (+%{added} / −%{removed})"
     target_account: "“%{server_name}” (%{account} account)"

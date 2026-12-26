@@ -482,6 +482,8 @@ fr:
       ssh_sources: Sources autorisées pour le SSH
       ssh_sources_hint: "Avec au moins une source, les règles proposées n'ouvrent le SSH qu'à elles. Chaque groupe de serveurs peut en choisir dans ses réglages ; les serveurs dont les groupes n'en ont choisi aucune ont toute la liste."
       ssh_sources_elio: "Ajoutez l'adresse d'Elio (l'adresse publique depuis laquelle il se connecte), sinon appliquer les règles coupe son accès SSH."
+      elio_addresses: "Adresses d'où vos serveurs voient Elio se connecter, absentes des sources :"
+      add_elio_address: "Ajouter %{address}"
       no_ssh_source: "Aucune source pour l'instant : les règles proposées ouvrent le SSH à tous."
       ssh_source_name: Nom
       ssh_source_cidr: Adresse ou réseau
@@ -495,9 +497,11 @@ fr:
       prompt_labels:
         monitors: Sondes Uptime Kuma
         firewall: Règles de firewall
+        updates: "Procédure de mise à jour"
       prompt_placeholders:
         monitors: 'Ex. : Utilise toujours un intervalle de 60 s et une sonde par mot-clé pour les sites web.'
         firewall: 'Ex. : Pour le port SSH, mets les règles toujours en dernier.'
+        updates: "Ex. : La base de données doit toujours être sauvegardée avant."
       prompt_instructions_footer: "Texte libre, %{count} caractères au plus. N'y mettez jamais de mot de passe ni de jeton : le prompt est fait pour être collé dans une IA."
       ssh_key_application: Clé SSH de l'application
       generated: Générée le

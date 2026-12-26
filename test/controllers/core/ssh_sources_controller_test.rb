@@ -59,4 +59,25 @@ class SshSourcesControllerTest < ActionDispatch::IntegrationTest
     get server_path(servers(:db), tab: "firewall")
     assert_select ".ssh-sources-summary", text: /SSH ouvert à tous/
   end
+
+  test "the address the servers see Elio come from is offered, and the server's page warns while no source covers it" do
+    sign_in users(:one)
+    server = servers(:web)
+    { "network" => { "elio_address" => "203.0.113.5" }, "ports" => { "listening" => [], "firewall" => {} } }.each do |category, data|
+      server.inventory_snapshots.create!(category: category, status: "ok", data: data, collected_at: Time.current, checked_at: Time.current)
+    end
+    SshSource.create!(name: "Office", cidr: "198.51.100.0/24")
+    get settings_firewall_path
+    assert_select ".elio-addresses form", 1
+    get server_path(server, tab: "firewall")
+    assert_select ".elio-locked-out", /203\.0\.113\.5/
+
+    get settings_firewall_path
+    post settings_ssh_sources_path, params: css_select(".elio-addresses input[type=hidden]").to_h { |input| [ input["name"], input["value"] ] }
+    assert_equal [ "Elio", "203.0.113.5" ], SshSource.last.then { |source| [ source.name, source.cidr ] }
+    get settings_firewall_path
+    assert_select ".elio-addresses", 0
+    get server_path(server, tab: "firewall")
+    assert_select ".elio-locked-out", 0
+  end
 end

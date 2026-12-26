@@ -35,6 +35,8 @@ class Integrations::UptimeKuma < Integrations::Base
                   options: ServerGroup.order(:name).map { |group| [ group.id.to_s, group.name ] }),
         Integrations::Field.new(key: :alert_down, label: I18n.t("integrations.uptime_kuma.alert_down"), type: :boolean, default: false, section: I18n.t("integrations.sections.alerts"),
                   hint: I18n.t("integrations.uptime_kuma.alert_down_hint")),
+        Integrations::Field.new(key: :down_minutes, label: I18n.t("integrations.uptime_kuma.down_minutes"), type: :number, default: 0, section: I18n.t("integrations.sections.alerts"),
+                  hint: I18n.t("integrations.uptime_kuma.down_minutes_hint")),
         Integrations::Field.new(key: :alert_cert, label: I18n.t("integrations.uptime_kuma.alert_cert"), type: :boolean, default: false, section: I18n.t("integrations.sections.alerts")),
         Integrations::Field.new(key: :cert_days, label: I18n.t("integrations.uptime_kuma.cert_days"), type: :number, default: 14, section: I18n.t("integrations.sections.alerts")),
         Integrations::Field.new(key: :alert_uptime, label: I18n.t("integrations.uptime_kuma.alert_uptime"), type: :boolean, default: false, section: I18n.t("integrations.sections.alerts"),
@@ -78,7 +80,7 @@ class Integrations::UptimeKuma < Integrations::Base
       end
 
       monitors.each do |monitor|
-        reasons << reason("crit", :monitor_down, name: monitor.name) if integration.value(:alert_down) && monitor.down?
+        reasons << reason("crit", :monitor_down, name: monitor.name) if integration.value(:alert_down) && down?(integration, monitor)
         if integration.value(:alert_cert) && monitor.cert_days_remaining && monitor.cert_days_remaining <= integration.value(:cert_days).to_i
           reasons << reason(monitor.cert_days_remaining <= 0 || monitor.cert_valid == false ? "crit" : "warn",
                             *(monitor.cert_days_remaining <= 0 ? [ :cert_expired, { name: monitor.name } ] : [ :cert_expiring, { name: monitor.name, count: monitor.cert_days_remaining } ]))
@@ -94,6 +96,11 @@ class Integrations::UptimeKuma < Integrations::Base
         end
       end
       reasons
+    end
+
+    # Down for at least the time chosen in the settings (0: at once).
+    def down?(integration, monitor)
+      monitor.down? && (monitor.status_changed_at.nil? || monitor.status_changed_at <= integration.value(:down_minutes).to_i.minutes.ago)
     end
 
     # The matcher of the probes with the rules chosen in the settings.

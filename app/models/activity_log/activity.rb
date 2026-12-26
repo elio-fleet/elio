@@ -93,6 +93,8 @@ class Activity < ApplicationRecord
     Kind.new(:gandi_domain_expiring, :servers, :warning),
     Kind.new(:dns_record_outside_fleet, :security, :warning),
     Kind.new(:dns_record_conflict, :configuration, :info),
+    Kind.new(:dns_cname_dangling, :security, :warning),
+    Kind.new(:gandi_autorenew_off, :servers, :warning),
     Kind.new(:dns_manual_updated, :configuration, :info),
     Kind.new(:ovh_service_unmanaged, :servers, :info),
     Kind.new(:integration_enabled, :configuration, :info),
@@ -105,6 +107,7 @@ class Activity < ApplicationRecord
     Kind.new(:coolify_deploy_failed, :servers, :warning),
     Kind.new(:integration_connection_added, :configuration, :info),
     Kind.new(:integration_connection_removed, :configuration, :info),
+    Kind.new(:jobs_failing, :configuration, :warning),
     Kind.new(:notification_channel_disabled, :configuration, :warning)
   ].index_by(&:key).freeze
 
