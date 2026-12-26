@@ -55,6 +55,11 @@ fr:
     show:
       title: Mon compte
       two_factor: Double authentification
+      contrast: "Contraste"
+      contrast_hint: "Textes plus foncés et bordures visibles, dans ce navigateur."
+      contrast_auto: "Comme le système le demande"
+      contrast_more: "Contraste renforcé"
+      contrast_normal: "Normal"
       two_factor_intro: Un code de votre application d'authentification (Google Authenticator, 1Password, Bitwarden…) est demandé après le mot de passe.
       enabled: Activée
       disabled: Désactivée

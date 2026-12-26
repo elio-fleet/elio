@@ -87,7 +87,7 @@ class ServerShowTest < ApplicationSystemTestCase
       document.querySelector("#confirm-dialog button[value=cancel]").click()
       document.querySelector("button.delete-server").click()
     JS
-    accept_app_confirm("Supprimer le serveur") { }
+    accept_app_confirm("Supprimer le serveur", type: "backup") { }
 
     assert_selector "h1", text: "Serveurs"
     assert_text "Le serveur « Backup » a été supprimé d'Elio."
@@ -102,7 +102,7 @@ class ServerShowTest < ApplicationSystemTestCase
     assert_selector "h1", text: "Backup"
 
     find("#server-actions summary").click unless page.has_selector?("#server-actions[open]", wait: 0)
-    accept_app_confirm("Supprimer le serveur") { first("button.delete-server").click }
+    accept_app_confirm("Supprimer le serveur", type: "backup") { first("button.delete-server").click }
 
     assert_selector "h1", text: "Serveurs"
     assert_text "Le serveur « Backup » a été supprimé d'Elio."

@@ -46,7 +46,7 @@
       </div>
     </div>
     <% if @items.any? %>
-      <table id="task-items" class="table-dense w-full">
+      <table id="task-items" data-controller="table-cards" class="table-dense table-cards w-full">
         <thead><tr><th><%= t(".server") %></th><th><%= t("words.status") %></th><th><%= t(".details") %></th><th><%= t(".duration") %></th></tr></thead>
         <tbody>
           <% @items.each do |item| %>

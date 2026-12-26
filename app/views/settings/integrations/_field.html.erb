@@ -44,6 +44,7 @@
       <%= text_field_tag name, value, id: id, class: "input mt-1 #{"font-mono text-xs" if field.type == :url}", placeholder: field.placeholder,
             autocomplete: "off", spellcheck: false %>
     <% end %>
+    <%= setting_error(integration, field.key) %>
     <% if field.hint %><p class="mt-1 text-xs text-ink-3"><%= field.hint %></p><% end %>
   <% end %>
 </div>

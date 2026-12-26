@@ -32,7 +32,7 @@
 <% if @pager.records.any? %>
   <% bulk = can?(:operate) %>
   <div class="card overflow-x-auto" <%= tag.attributes(data: { controller: "check-all" }) if bulk %>>
-    <table id="ovh-resources" class="table-dense">
+    <table id="ovh-resources" data-controller="table-cards" class="table-dense table-cards">
       <thead>
         <tr>
           <% if bulk %><th class="w-8 pl-4"><button type="button" data-action="check-all#toggle" class="cursor-pointer text-xs font-medium text-accent"><%= t("dns_records.index.all") %></button></th><% end %>
