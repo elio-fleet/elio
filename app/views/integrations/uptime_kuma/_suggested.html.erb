@@ -1,0 +1,18 @@
+<%# Domains Coolify serves that no probe checks (Integrations::Coolify::UnwatchedDomains), each with the address to give Uptime Kuma: Elio only reads, the probe is added there. Locals: domains, base_url, show_server (optional). %>
+<% if domains.any? %>
+  <%= panel t(".title"), meta: t(".count", count: domains.size), icon: :signal, id: "suggested-monitors", class: "mt-4",
+            link: ([ t(".add"), "#{base_url.to_s.chomp("/")}/add" ] if Integration.http_url?(base_url)) do %>
+    <p class="border-b border-line px-4 py-2.5 text-xs text-ink-3"><%= t(".intro") %></p>
+    <ul>
+      <% domains.first(20).each do |domain| %>
+        <li class="suggested-monitor flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2 text-sm last:border-b-0" data-domain="<%= domain.name %>" data-controller="clipboard">
+          <span class="min-w-0 flex-1 basis-64 break-all font-mono text-xs" data-clipboard-target="source"><%= domain.url %></span>
+          <span class="text-xs text-ink-3"><%= source_tag "Coolify" %> <%= domain.resource.name %></span>
+          <% if local_assigns[:show_server] && domain.resource.server %><%= server_chip domain.resource.server.name, server_path(domain.resource.server, tab: "coolify") %><% end %>
+          <%= render "settings/copy_button" %>
+        </li>
+      <% end %>
+    </ul>
+    <% if domains.size > 20 %><p class="border-t border-line px-4 py-2 text-xs text-ink-3"><%= t(".more", count: domains.size - 20) %></p><% end %>
+  <% end %>
+<% end %>

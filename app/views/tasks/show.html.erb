@@ -2,6 +2,7 @@
 
 <turbo-frame id="<%= dom_id(@task) %>" target="_top">
   <% if @task.unfinished? %><div data-controller="auto-refresh" hidden></div><% end %>
+  <span data-live-run="<%= @task.id %>" hidden></span>
 
   <%= page_header @task.label, crumbs: [ [ t("nav.journal"), activities_path ], [ t("nav.tasks"), tasks_path ], @task.label ], badges: task_status_badge(@task.status, id: "task-status") do %>
     <% if can?(@task.rerun_permission) %>
@@ -45,7 +46,7 @@
       </div>
     </div>
     <% if @items.any? %>
-      <table id="task-items" class="table-dense w-full">
+      <table id="task-items" data-controller="table-cards" class="table-dense table-cards w-full">
         <thead><tr><th><%= t(".server") %></th><th><%= t("words.status") %></th><th><%= t(".details") %></th><th><%= t(".duration") %></th></tr></thead>
         <tbody>
           <% @items.each do |item| %>

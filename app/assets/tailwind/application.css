@@ -61,6 +61,43 @@
   --color-spark: #8f8e86;
 }
 
+/* More contrast (asked by the system or in My account, see contrast_controller.js):
+   every text at 7:1 or more, borders that can be seen. */
+.contrast {
+  --color-line: #8a8880;
+  --color-ink: #000000;
+  --color-ink-2: #2b2a28;
+  --color-ink-3: #45433f;
+  --color-accent: #3126b8;
+  --color-accent-hover: #241b94;
+  --color-accent-fill: #3126b8;
+  --color-accent-fill-hover: #241b94;
+  --color-good-ink: #004d00;
+  --color-warn-ink: #5c3b00;
+  --color-crit: #a81f1f;
+  --color-crit-ink: #7a1212;
+  --color-spark: #45433f;
+}
+
+.dark.contrast {
+  --color-canvas: #000000;
+  --color-surface: #0c0c0b;
+  --color-subtle: #1a1a18;
+  --color-line: #7d7b74;
+  --color-ink: #ffffff;
+  --color-ink-2: #e8e7e1;
+  --color-ink-3: #c9c7bf;
+  --color-accent: #c0bcff;
+  --color-accent-hover: #d6d3ff;
+  --color-accent-fill: #453ccc;
+  --color-accent-fill-hover: #3a31b8;
+  --color-good-ink: #7dee7d;
+  --color-warn-ink: #ffd98a;
+  --color-crit: #b32626;
+  --color-crit-ink: #ffb3b3;
+  --color-spark: #c9c7bf;
+}
+
 /* Visible keyboard focus everywhere (mouse clicks do not show it). */
 @layer base {
   :where(a, button, summary, select, [role="tab"], [tabindex]):focus-visible,
@@ -146,6 +183,52 @@
   }
   .table-dense .col-nowrap {
     @apply whitespace-nowrap;
+  }
+  /* On a phone, a list table becomes one card per row: each value next to the
+     title of its column (data-label, copied from the header by
+     table_cards_controller.js), so nothing has to be scrolled sideways. */
+  @media (width < 40rem) {
+    .table-cards, .table-cards tbody {
+      @apply block;
+    }
+    .table-cards thead {
+      @apply sr-only;
+    }
+    .table-cards tbody tr {
+      @apply block border-t border-line px-4 py-3 first:border-t-0;
+    }
+    .table-cards tbody td {
+      @apply flow-root w-auto max-w-none! border-0 px-0! py-0.5 text-right whitespace-normal;
+    }
+    .table-cards tbody td::before {
+      content: attr(data-label);
+      @apply float-left mr-3 font-sans text-xs font-normal text-ink-3;
+    }
+    .table-cards tbody td:not([data-label])::before, .table-cards tbody td[data-label=""]::before {
+      content: none;
+    }
+    .table-cards tbody td.table-card-title {
+      @apply block text-left;
+    }
+    .table-cards tbody td.table-card-title::before {
+      content: none;
+    }
+    /* Gauges, curves and lines of badges at the end, like the other values. */
+    .table-cards tbody td .meter, .table-cards tbody td .flex {
+      @apply flex-wrap! justify-end!;
+    }
+    .table-cards tbody td .sparkline {
+      @apply ml-auto;
+    }
+    .table-cards tbody td .truncate {
+      @apply whitespace-normal!;
+    }
+    .table-cards tbody td.table-card-title .flex {
+      @apply justify-start!;
+    }
+    .table-cards tbody td.table-card-empty {
+      @apply hidden;
+    }
   }
   /* A field changed and not saved yet (dirty-form controller). */
   .is-dirty {

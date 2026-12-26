@@ -52,8 +52,10 @@ module Dns::CsvImport
     Result.new(rows: rows, refused: refused)
   end
 
+  def self.separator(line) = [ "\t", ";", "," ].max_by { |candidate| line.count(candidate) }
+
   def self.cells(line)
-    separator = [ "\t", ";", "," ].max_by { |candidate| line.count(candidate) }
+    separator = separator(line)
     CSV.parse_line(line, col_sep: separator).to_a.map { |cell| cell.to_s.strip }
   rescue CSV::MalformedCSVError
     line.split(/[\t;,]/).map(&:strip)

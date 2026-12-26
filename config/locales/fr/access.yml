@@ -471,14 +471,18 @@ fr:
       swap_critical: 'Swap : critique (%)'
       not_watched: Non surveillé
       sustained_minutes: Charge et mémoire au-delà depuis (minutes)
+      parallel_servers: "Serveurs en même temps"
+      parallel_servers_hint: "Traités ensemble par une automatisation ou une action sur plusieurs serveurs. L'inventaire du parc lancé à la main prend, lui, un serveur par fil d'exécution des tâches (3, plus avec JOB_CONCURRENCY). Plus haut : plus rapide, mais plus de charge pour Elio et son réseau."
+      parallel_servers_label: "Serveurs en même temps (1 à 20)"
       thresholds_help: "Un groupe ou un serveur peut avoir ses propres seuils, plus stricts ou plus souples (dans sa modification). La charge et la mémoire ne comptent qu'une fois au-delà de leur seuil depuis le nombre de minutes indiqué (0 : tout de suite), pour qu'un pic bref ne déclenche rien."
       memory_warning: 'Mémoire : attention (%)'
       memory_critical: 'Mémoire : critique (%)'
       load_warning_processors: 'Charge : attention (× processeurs)'
       firewall_settings: Règles de firewall proposées
       firewall_settings_hint: "Ce qu'Elio propose dans l'onglet Firewall des serveurs. Il n'applique jamais rien."
-      ufw_block_ipv6: Bloquer tout l'IPv6 entrant
+      ufw_block_ipv6: Bloquer l'IPv6 entrant
       ufw_block_ipv6_hint: "Les règles ufw proposées n'autorisent les ports qu'en IPv4 : la politique par défaut refuse alors toute connexion IPv6 entrante (une source SSH en IPv6 reste autorisée)."
+      ufw_ipv6_ports: "Sauf ces ports, ouverts aussi en IPv6"
       ovh_ipv6_health: Prévenir quand des ports sont joignables en IPv6 sans le firewall réseau OVH
       ovh_ipv6_health_hint: Une raison de santé (à surveiller) sur les serveurs qui ont une IPv6 publique et des IP OVH, pour les ports publics en écoute en IPv6. Désactivé par défaut.
       save_firewall_options: Enregistrer les options
