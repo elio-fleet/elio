@@ -3,7 +3,7 @@
 # afterwards) or read at an address (`url`, an internal mirror). Followed by
 # its BackgroundTask. `source`: no longer read, the content says it.
 class ImportVulnerabilitiesJob < ApplicationJob
-  queue_as :default
+  runs_in :feeds
 
   def perform(source, path, task = nil, url: nil, file_date: nil)
     task&.start!

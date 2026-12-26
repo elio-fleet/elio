@@ -20,6 +20,20 @@ class IntegrationSyncJobTest < ActiveJob::TestCase
     assert_equal [ "failed", "refusé (401)" ], [ task.reload.status, task.result ]
   end
 
+  test "a failed synchronization can be started again while the extension is on, by an admin" do
+    integration = enable_demo(url: "https://bad.example")
+    task = integration.enqueue_sync!(user: nil)
+    assert_not task.rerunnable?, "not finished"
+    Integrations::SyncJob.perform_now(integration, task)
+    assert_equal [ true, false, :administer ], [ task.reload.rerunnable?, task.failures_rerunnable?, task.rerun_permission ]
+
+    again = task.rerun!(user: users(:one))
+    assert_equal [ integration, "queued", users(:one), task.label ], [ again.integration, again.status, again.user, again.label ]
+
+    integration.update!(enabled: false)
+    assert_not task.reload.rerunnable?
+  end
+
   test "does nothing for a disabled extension" do
     integration = enable_demo
     integration.update!(enabled: false)
