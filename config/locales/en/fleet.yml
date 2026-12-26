@@ -298,6 +298,11 @@ en:
     show:
       port: Port %{port}
       check_port_again: Check the port again
+      availability_day: "%{percent}% over 24 h"
+      availability_month: "%{percent}% over 30 d"
+      availability_detail:
+        one: "%{reached} of the %{count} scheduled check answered"
+        other: "%{reached} of the %{count} scheduled checks answered"
       checked_html: checked %{last_checked_at}
   server_groups:
     note_of: "Note of the group %{name}"
