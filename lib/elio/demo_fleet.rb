@@ -83,7 +83,7 @@ module Elio
       # db-prod: everything the server page shows.
       snapshot(db, "ports", Inventory::Collectors::Ports.parse(sections(FIX.join("ports/debian12.txt"))))
       network = Inventory::Collectors::Network.parse(sections(FIX.join("network/debian13-wireguard.txt")))
-      snapshot(db, "network", network)
+      snapshot(db, "network", network.merge("elio_address" => "203.0.113.5"))
       db.update_columns(Inventory::Collectors::Network.server_attributes(network))
       services = sections(FIX.join("services/debian12.txt"))
       units = Inventory::Collectors::Services.parse_units(services["units"], Inventory::Collectors::Services.parse_unit_details(services["unit-details"]))
