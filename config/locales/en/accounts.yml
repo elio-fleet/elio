@@ -23,12 +23,19 @@ en:
       new_email: New email
       current_password: Current password
       submit: Change the email
+      default_account: Default account
+      default_account_placeholder: Elio's account
+      default_account_hint: Picked first by "Add my key temporarily" on a server where Elio read this account (root, deploy…). Empty, or not read on the server, Elio's account.
+      save_default_account: Save
     language:
       title: Language
       hint: The language of the interface for you. Automatic follows your browser, else the language of this Elio.
       label: Interface language
       automatic: Automatic (browser)
       save: Save
+    default_key_account:
+      saved: Default account saved.
+      invalid: Invalid account name (letters, digits, "_", "." or "-").
     locale:
       saved: Language saved.
       invalid: This language is not available.
@@ -79,6 +86,7 @@ en:
       title: Forgot password
       intro: 'Enter your email: if an account exists, you will receive a link to choose a new password (valid for 2 hours).'
       submit: Send the link
+      unavailable: 'Forgot your password? No email server is configured on this instance: ask an administrator.'
     reset:
       title: New password
       heading: Choose a new password
@@ -166,6 +174,12 @@ en:
       hello: Hello,
       text: 'A change of the email of your Elio account %{email} to %{new_email} was asked. It happens only once the link sent to the new address is followed.'
       not_you: 'If it was not you, someone is signed in to your account: cancel the change in your account, change your password and tell an administrator.'
+      account: 'Your account: %{url}'
+    password_changed:
+      subject: Your Elio password was changed
+      hello: Hello,
+      text: The password of your Elio account %{email} was changed on %{date}. The other sessions of this account are signed out.
+      not_you: 'If it was not you, tell an administrator right away: someone may have access to your account or to your inbox.'
       account: 'Your account: %{url}'
   invitation_mailer:
     invite:

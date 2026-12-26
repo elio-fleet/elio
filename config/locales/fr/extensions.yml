@@ -316,6 +316,7 @@ fr:
         deploy_failed: échec
         deployments: Déploiements récents
         open_in_coolify: ouvrir dans Coolify
+        deployment_logs: Logs
         deploy_kinds:
           webhook: webhook git
           restart: redémarrage
@@ -394,6 +395,9 @@ fr:
         other: 'Connecté à Technitium DNS Server %{version} : %{count} zones lisibles'
       writable: ". Attention : ce jeton peut aussi modifier ou supprimer des zones ; Elio n'a besoin que de les voir."
       http_warning: ". L'adresse est en HTTP : le jeton circule en clair."
+      not_visible:
+        one: ". Choisie dans les réglages mais invisible pour ce jeton : %{zones} (faute de frappe, ou pas de droit View dessus)."
+        other: ". Choisies dans les réglages mais invisibles pour ce jeton : %{zones} (faute de frappe, ou pas de droit View dessus)."
       invalid_token: 'Jeton invalide ou expiré : créez-en un nouveau dans Technitium.'
       api_error: 'Technitium a refusé la requête : %{message}'
       not_json: 'Réponse inattendue : est-ce bien l''adresse d''un Technitium DNS Server ?'
@@ -408,6 +412,14 @@ fr:
         unattached:
           one: "%{count} rattaché à aucun serveur"
           other: "%{count} rattachés à aucun serveur"
+        unreadable:
+          one: ". %{count} zone non lue : %{zones}"
+          other: ". %{count} zones non lues : %{zones}"
+      unreadable:
+        title: Zones non lues à la dernière synchro
+        reasons:
+          not_visible: Choisie dans les réglages, mais le jeton ne la voit pas (faute de frappe, zone supprimée, ou pas de droit View dessus).
+          refused: 'Ses enregistrements n''ont pas pu être lus (%{message}) ; ses enregistrements précédents sont gardés.'
       help:
         title: Créer un jeton d'API en lecture seule dans Technitium
         step1_html: "<strong>Administration → Groups</strong> : ajoutez un groupe (par exemple <code>Elio read-only</code>), puis dans <strong>Administration → Permissions</strong> donnez-lui seulement <strong>View</strong> sur <strong>Zones</strong>."
@@ -456,6 +468,12 @@ fr:
         one: "Coolify gère ce serveur (conteneur coolify-proxy), mais aucune connexion ne le rattache : son équipe ou son instance n'est pas connectée, ou son adresse dans Coolify n'est pas celle connue d'Elio."
         other: "Coolify gère ces serveurs (conteneur coolify-proxy), mais aucune connexion ne les rattache : leur équipe ou leur instance n'est pas connectée, ou leur adresse dans Coolify n'est pas celle connue d'Elio."
       add_connection: Ajouter une connexion
+      project: Projet
+      all_projects: Tous les projets
+      environment: Environnement
+      all_environments: Tous les environnements
+      state: État
+      all_states: Tous les états
   coolify_helper:
     states:
       healthy: En cours · sain
@@ -481,6 +499,7 @@ fr:
       clickhouse: ClickHouse
     dns_elsewhere: "Le DNS pointe vers %{targets}, pas vers ce serveur"
     dns_missing: Aucun enregistrement DNS pour ce domaine
+    monitored: "Sonde Uptime Kuma %{name} : %{state}"
     no_domain: aucun
   coolify_resource:
     kinds:

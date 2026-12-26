@@ -23,12 +23,19 @@ fr:
       new_email: Nouvel email
       current_password: Mot de passe actuel
       submit: Changer l'email
+      default_account: Compte par défaut
+      default_account_placeholder: Le compte d'Elio
+      default_account_hint: Choisi d'abord par « Ajouter ma clé temporairement » sur un serveur où Elio a lu ce compte (root, deploy…). Vide, ou non lu sur le serveur, le compte d'Elio.
+      save_default_account: Enregistrer
     language:
       title: Langue
       hint: La langue de l'interface pour vous. Automatique suit votre navigateur, sinon la langue de cet Elio.
       label: Langue de l'interface
       automatic: Automatique (navigateur)
       save: Enregistrer
+    default_key_account:
+      saved: Compte par défaut enregistré.
+      invalid: Nom de compte invalide (lettres, chiffres, « _ », « . » ou « - »).
     locale:
       saved: Langue enregistrée.
       invalid: Cette langue n'est pas disponible.
@@ -79,6 +86,7 @@ fr:
       title: Mot de passe oublié
       intro: 'Indiquez votre email : si un compte existe, vous recevrez un lien pour choisir un nouveau mot de passe (valable 2 heures).'
       submit: Recevoir le lien
+      unavailable: "Mot de passe oublié ? Aucun serveur d'email n'est configuré sur cette instance : demandez à un administrateur."
     reset:
       title: Nouveau mot de passe
       heading: Choisir un nouveau mot de passe
@@ -166,6 +174,12 @@ fr:
       hello: Bonjour,
       text: "Un changement de l'email de votre compte Elio %{email} vers %{new_email} a été demandé. Il n'a lieu qu'une fois suivi le lien envoyé à la nouvelle adresse."
       not_you: "Si ce n'était pas vous, quelqu'un est connecté à votre compte : annulez le changement dans votre compte, changez votre mot de passe et prévenez un administrateur."
+      account: 'Votre compte : %{url}'
+    password_changed:
+      subject: Votre mot de passe Elio a été changé
+      hello: Bonjour,
+      text: Le mot de passe de votre compte Elio %{email} a été changé le %{date}. Les autres sessions de ce compte sont déconnectées.
+      not_you: "Si ce n'était pas vous, prévenez tout de suite un administrateur : quelqu'un a peut-être accès à votre compte ou à votre boîte mail."
       account: 'Votre compte : %{url}'
   invitation_mailer:
     invite:
