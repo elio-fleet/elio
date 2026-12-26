@@ -22,22 +22,20 @@ class AccountMailer < ApplicationMailer
     mail_to_owner(user, "account_mailer.new_device_sign_in.subject")
   end
 
-  private
-
-  def mail_to_owner(user, subject_key)
-    I18n.with_locale(user.locale || AppSetting.current.default_locale) do
-      mail to: user.email, subject: t(subject_key)
-    end
-  end
-
   # The password changed (My account, a reset by email, a change asked by an
   # admin): if it was not them, they learn it at once.
   def password_changed(user, at:)
     @user = user
     @at = at
     @url = account_url
+    mail_to_owner(user, "account_mailer.password_changed.subject")
+  end
+
+  private
+
+  def mail_to_owner(user, subject_key)
     I18n.with_locale(user.locale || AppSetting.current.default_locale) do
-      mail to: user.email, subject: t("account_mailer.password_changed.subject")
+      mail to: user.email, subject: t(subject_key)
     end
   end
 end
