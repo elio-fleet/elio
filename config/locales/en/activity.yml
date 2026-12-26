@@ -244,6 +244,9 @@ en:
       integration_disabled:
         label: Extension turned off
         description: An administrator has turned off an extension.
+      jobs_failing:
+        label: Jobs failing in a loop
+        description: The same background job failed at least 5 times within an hour.
       notification_channel_disabled:
         label: Notification channel turned off
         description: "A notification channel failed for a day without a single delivery: Elio turned it off."
@@ -274,6 +277,12 @@ en:
       server_note_added:
         label: Note added
         description: Someone left a note on a server (Notes tab).
+      gandi_autorenew_off:
+        label: "Gandi: automatic renewal off"
+        description: "A domain registered at Gandi is no longer renewed automatically."
+      dns_cname_dangling:
+        label: "CNAME to a missing name"
+        description: "A CNAME points to a name that does not exist in a zone Elio reads."
       dns_record_conflict:
         label: DNS name that differs by source
         description: A DNS name has different records in two sources (OVHcloud, Technitium…).
@@ -309,6 +318,9 @@ en:
       server_back_online: "“%{server}” answers again"
       os_upgraded: "“%{server}” went from %{from} to %{to}"
       server_rebooted: "“%{server}” has rebooted"
+      reboot_new_kernel: "new kernel, %{from} → %{to}"
+      reboot_was_required: it was required
+      reboot_not_required: not required at the last readings
       health_warning: "“%{server}” is to watch: %{reasons}"
       health_warning_new: "New problem on “%{server}”, still to watch: %{reasons}"
       health_critical: "“%{server}” is in a critical state: %{reasons}"
@@ -348,6 +360,9 @@ en:
         one: "%{name}: security support ends on %{date} (less than %{months} months left), %{count} server"
         other: "%{name}: security support ends on %{date} (less than %{months} months left), %{count} servers"
       vulnerability_feed_failed: 'Vulnerability feed %{feed} not updated: %{error}'
+      jobs_failing:
+        one: "“%{job}” failed %{count} time within an hour: %{error}"
+        other: "“%{job}” failed %{count} times within an hour: %{error}"
       vulnerability_feed_stale:
         one: Vulnerability feed %{feed} not updated for %{count} day
         other: Vulnerability feed %{feed} not updated for %{count} days
@@ -410,6 +425,13 @@ en:
         other: "(finalized despite %{count} failures)"
       monitor_down: Monitor “%{monitor}” down
       monitor_up: Monitor “%{monitor}” back
+      monitor_down_unreachable: ", server unreachable"
+      monitors_down:
+        one: "%{count} monitor down: %{monitors}"
+        other: "%{count} monitors down: %{monitors}"
+      monitors_up:
+        one: "%{count} monitor back: %{monitors}"
+        other: "%{count} monitors back: %{monitors}"
       monitor_cert_expiring:
         one: 'Certificate of “%{monitor}”: expires in %{count} day'
         other: 'Certificate of “%{monitor}”: expires in %{count} days'
@@ -438,6 +460,8 @@ en:
       integration_connection_removed: '%{integration}: connection “%{connection}” removed'
       automation_run: "%{automation}: %{result}"
       server_note_added: 'Note on “%{server}” by %{author}: %{excerpt}'
+      gandi_autorenew_off: "Gandi domain %{domain}: automatic renewal is off"
+      dns_cname_dangling: "%{record} points to %{target}, which does not exist"
       dns_record_conflict: "%{record} differs between %{sources}"
       dns_manual_updated: "DNS source “%{source}”: %{count} records (+%{added} / −%{removed})"
     target_account: "“%{server_name}” (%{account} account)"
@@ -493,7 +517,10 @@ en:
     security_updates:
       one: "%{count} pending security update"
       other: "%{count} pending security updates"
-    activity: 'Activity: %{events}, including %{critical} critical and %{warning} warnings.'
+    activity: 'Activity: %{events} (%{before} the day before), including %{critical} critical and %{warning} warnings.'
+    vulnerability_change:
+      one: "Vulnerabilities raising an alert on the servers: %{count} (%{change} since the day before)."
+      other: "Vulnerabilities raising an alert on the servers: %{count} (%{change} since the day before)."
     events:
       one: "%{count} event"
       other: "%{count} events"
@@ -552,10 +579,10 @@ en:
         delete_2: Delete %{channel_name}
         channel_will_longer_receive: The channel “%{channel_name}” will no longer receive any notification.
         add_your_first_channel: Add your first channel
-        receive_elio_s_activities: Receive Elio's activities on Slack, Discord, a signed webhook or by email. Each channel chooses the activities it receives, and can receive a digest every morning.
+        receive_elio_s_activities: Receive Elio's activities on Slack, Discord, a signed webhook or by email. Each channel chooses the activities it receives, and can receive a daily digest.
         add_channel: Add a channel
         paused: Paused
-        daily_digest: daily digest
+        daily_digest: daily digest at %{time}
         signing_secret: Signing secret
         last_delivery_failed_html: 'Last delivery failed: %{last_error}'
         last_delivery_html: Last delivery %{last_delivered_at}.
@@ -580,7 +607,11 @@ en:
         activities_notify: Activities to notify
         all_none: All / none
         daily_digest: Daily digest
-        every_morning_8_00: "— every morning at 8:00: state of the fleet and activity of the day before."
+        digest_hint: "— state of the fleet and activity of the day before."
+        digest_hour: Sent at
+        digest_time_zone: Time zone of the digest
+        digest_skip_quiet: "Not when there is nothing to report"
+        digest_skip_quiet_hint: "— no event the day before, no server to watch, no security update and no serious vulnerability to fix."
         uncheck_pause_channel: "— uncheck to pause the channel."
         webhook_help_html: 'Slack: %{slack} · Discord: %{discord} · Slack-compatible (Mattermost, Rocket.Chat): the address of an incoming webhook of the service · Webhook: any HTTPS URL that receives signed JSON (headers %{timestamp} and %{signature}). Stored encrypted.'
         allow_http: Allow a plain HTTP address

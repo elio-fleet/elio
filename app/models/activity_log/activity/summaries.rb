@@ -16,7 +16,19 @@ module Activity::Summaries
     parts.any? ? " (#{parts.join(" ")})" : ""
   end
 
+  # The first names of a long list, "a, b, c +4".
+  def self.short_list(names, max: 6) = names.first(max).join(", ") + (names.size > max ? " +#{names.size - max}" : "")
+
   def self.list(values) = Array(values).any? ? " (#{Array(values).join(", ")})" : ""
+
+  # Why a server rebooted, as far as Elio knows ("" for an older activity).
+  def self.reboot_cause(data)
+    cause = if data["to_kernel"] then t(:reboot_new_kernel, from: data["from_kernel"], to: data["to_kernel"])
+    elsif data["was_required"] then t(:reboot_was_required)
+    elsif data["was_required"] == false then t(:reboot_not_required)
+    end
+    list(cause)
+  end
 
   BY_KIND = {
     key_added: proc do
@@ -50,7 +62,7 @@ module Activity::Summaries
     server_unreachable: proc { Activity::Summaries.t(:server_unreachable, server: server_name) },
     server_back_online: proc { Activity::Summaries.t(:server_back_online, server: server_name) },
     os_upgraded: proc { Activity::Summaries.t(:os_upgraded, server: server_name, from: data["from"], to: data["to"]) },
-    server_rebooted: proc { Activity::Summaries.t(:server_rebooted, server: server_name) },
+    server_rebooted: proc { Activity::Summaries.t(:server_rebooted, server: server_name) + Activity::Summaries.reboot_cause(data) },
     health_warning: proc { Activity::Summaries.t(data["new_reasons"] ? :health_warning_new : :health_warning, server: server_name, reasons: Array(data["reasons"]).map { |reason| Inventory::HealthStatus.text(reason) }.join(", ")) },
     health_critical: proc { Activity::Summaries.t(data["new_reasons"] ? :health_critical_new : :health_critical, server: server_name, reasons: Array(data["reasons"]).map { |reason| Inventory::HealthStatus.text(reason) }.join(", ")) },
     health_recovered: proc { Activity::Summaries.t(:health_recovered, server: server_name) },
@@ -66,6 +78,7 @@ module Activity::Summaries
                                                                                date: (I18n.l(Time.zone.parse(data["until"]), format: :short) if data["until"]))
     end,
     problem_unmuted: proc { Activity::Summaries.t(:problem_unmuted, server: server_name, problem: Inventory::HealthStatus.text(data["reason"])) },
+    jobs_failing: proc { Activity::Summaries.t(:jobs_failing, job: data["job"], count: data["count"].to_i, error: data["error"]) },
     service_failed: proc { Activity::Summaries.t(:service_failed, service: data["service"], server: server_name) },
     service_recovered: proc { Activity::Summaries.t(:service_recovered, service: data["service"], server: server_name) },
     container_stopped: proc { Activity::Summaries.t(:container_stopped, container: data["container"], server: server_name) },
@@ -132,12 +145,21 @@ module Activity::Summaries
       Activity::Summaries.t(:ssh_key_rotated, count: data["servers"].to_i) + forced
     end,
     automation_run: proc { Activity::Summaries.t(:automation_run, automation: data["automation"] ? Automation.label_for(data["automation"]) : data["automation_label"], result: LocalizedText.render(data["result"])) },
-    monitor_down: proc { Activity::Summaries.t(:monitor_down, monitor: data["monitor"]) + (server_name ? " (#{server_name})" : "") },
-    monitor_up: proc { Activity::Summaries.t(:monitor_up, monitor: data["monitor"]) + (server_name ? " (#{server_name})" : "") },
+    monitor_down: proc do
+      text = data["monitors"] ? Activity::Summaries.t(:monitors_down, count: data["monitors"].size, monitors: Activity::Summaries.short_list(data["monitors"])) : Activity::Summaries.t(:monitor_down, monitor: data["monitor"])
+      text += " (#{server_name})" if server_name
+      data["unreachable"] ? text + Activity::Summaries.t(:monitor_down_unreachable) : text
+    end,
+    monitor_up: proc do
+      text = data["monitors"] ? Activity::Summaries.t(:monitors_up, count: data["monitors"].size, monitors: Activity::Summaries.short_list(data["monitors"])) : Activity::Summaries.t(:monitor_up, monitor: data["monitor"])
+      server_name ? "#{text} (#{server_name})" : text
+    end,
     monitor_cert_expiring: proc { Activity::Summaries.t(:monitor_cert_expiring, monitor: data["monitor"], count: data["days"].to_i) },
     server_without_monitor: proc { Activity::Summaries.t(:server_without_monitor, server: server_name) },
     ovh_service_expiring: proc { Activity::Summaries.t(:ovh_service_expiring, service: data["service"], count: data["days"].to_i) },
     gandi_domain_expiring: proc { Activity::Summaries.t(:gandi_domain_expiring, domain: data["domain"], count: data["days"].to_i) },
+    gandi_autorenew_off: proc { Activity::Summaries.t(:gandi_autorenew_off, domain: data["domain"]) },
+    dns_cname_dangling: proc { Activity::Summaries.t(:dns_cname_dangling, record: data["record"], target: data["target"]) },
     dns_record_outside_fleet: proc { Activity::Summaries.t(:dns_record_outside_fleet, record: data["record"], target: data["target"]) },
     dns_record_conflict: proc { Activity::Summaries.t(:dns_record_conflict, record: data["record"], sources: Array(data["sources"]).join(", ")) },
     dns_manual_updated: proc { Activity::Summaries.t(:dns_manual_updated, source: data["source"], count: data["count"].to_i, added: data["added"].to_i, removed: data["removed"].to_i) },

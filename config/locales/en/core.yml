@@ -18,6 +18,31 @@ en:
     settings: Settings
     server_groups: Server groups
     account: My account
+  sidebar_counts:
+    unreachable:
+      one: "%{count} unreachable server out of %{total}"
+      other: "%{count} unreachable servers out of %{total}"
+    servers:
+      one: "%{count} server"
+      other: "%{count} servers"
+    temporary_accesses:
+      one: "%{count} temporary access under way"
+      other: "%{count} temporary accesses under way"
+    vulnerabilities:
+      one: "%{count} fixable vulnerability raising an alert"
+      other: "%{count} fixable vulnerabilities raising an alert"
+    docker_critical:
+      one: "%{count} server with a critical Docker problem"
+      other: "%{count} servers with a critical Docker problem"
+    docker_warning:
+      one: "%{count} server with a Docker problem to watch"
+      other: "%{count} servers with a Docker problem to watch"
+    scheduled_tasks:
+      one: "%{count} server with a failed or late task"
+      other: "%{count} servers with a failed or late task"
+    running_tasks:
+      one: "%{count} run under way"
+      other: "%{count} runs under way"
   command_palette:
     pages: Pages
     groups: Groups

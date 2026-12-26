@@ -244,6 +244,9 @@ fr:
       integration_disabled:
         label: Extension désactivée
         description: Un administrateur a désactivé une extension.
+      jobs_failing:
+        label: Tâches en échec répété
+        description: La même tâche de fond a échoué au moins 5 fois en une heure.
       notification_channel_disabled:
         label: Canal de notification désactivé
         description: "Un canal de notification a échoué pendant une journée sans un seul envoi réussi : Elio l'a désactivé."
@@ -274,6 +277,12 @@ fr:
       server_note_added:
         label: Note ajoutée
         description: Quelqu'un a laissé une note sur un serveur (onglet Notes).
+      gandi_autorenew_off:
+        label: "Gandi : renouvellement automatique désactivé"
+        description: "Un domaine enregistré chez Gandi n'est plus renouvelé automatiquement."
+      dns_cname_dangling:
+        label: "CNAME vers un nom inexistant"
+        description: "Un CNAME pointe vers un nom qui n'existe pas dans une zone lue par Elio."
       dns_record_conflict:
         label: Nom DNS différent selon la source
         description: Un nom DNS a des enregistrements différents dans deux sources (OVHcloud, Technitium…).
@@ -309,6 +318,9 @@ fr:
       server_back_online: "« %{server} » répond à nouveau"
       os_upgraded: "« %{server} » est passé de %{from} à %{to}"
       server_rebooted: "« %{server} » a redémarré"
+      reboot_new_kernel: "nouveau noyau, %{from} → %{to}"
+      reboot_was_required: il était requis
+      reboot_not_required: pas requis aux derniers relevés
       health_warning: "« %{server} » est à surveiller : %{reasons}"
       health_warning_new: "Nouveau problème sur « %{server} », toujours à surveiller : %{reasons}"
       health_critical: "« %{server} » est en état critique : %{reasons}"
@@ -348,6 +360,9 @@ fr:
         one: "%{name} : le support de sécurité se termine le %{date} (dans moins de %{months} mois), %{count} serveur"
         other: "%{name} : le support de sécurité se termine le %{date} (dans moins de %{months} mois), %{count} serveurs"
       vulnerability_feed_failed: 'Base de vulnérabilités %{feed} non mise à jour : %{error}'
+      jobs_failing:
+        one: "« %{job} » a échoué %{count} fois en une heure : %{error}"
+        other: "« %{job} » a échoué %{count} fois en une heure : %{error}"
       vulnerability_feed_stale:
         one: Base de vulnérabilités %{feed} non mise à jour depuis %{count} jour
         other: Base de vulnérabilités %{feed} non mise à jour depuis %{count} jours
@@ -410,6 +425,13 @@ fr:
         other: "(finalisée malgré %{count} échecs)"
       monitor_down: Sonde « %{monitor} » hors ligne
       monitor_up: Sonde « %{monitor} » de retour
+      monitor_down_unreachable: ", serveur injoignable"
+      monitors_down:
+        one: "%{count} sonde hors ligne : %{monitors}"
+        other: "%{count} sondes hors ligne : %{monitors}"
+      monitors_up:
+        one: "%{count} sonde de retour : %{monitors}"
+        other: "%{count} sondes de retour : %{monitors}"
       monitor_cert_expiring:
         one: 'Certificat de « %{monitor} » : expire dans %{count} jour'
         other: 'Certificat de « %{monitor} » : expire dans %{count} jours'
@@ -438,6 +460,8 @@ fr:
       integration_connection_removed: '%{integration} : connexion « %{connection} » supprimée'
       automation_run: "%{automation} : %{result}"
       server_note_added: 'Note sur « %{server} » par %{author} : %{excerpt}'
+      gandi_autorenew_off: "Domaine Gandi %{domain} : le renouvellement automatique est désactivé"
+      dns_cname_dangling: "%{record} pointe vers %{target}, qui n'existe pas"
       dns_record_conflict: "%{record} diffère entre %{sources}"
       dns_manual_updated: "Source DNS « %{source} » : %{count} enregistrements (+%{added} / −%{removed})"
     target_account: "« %{server_name} » (compte %{account})"
@@ -493,7 +517,10 @@ fr:
     security_updates:
       one: "%{count} mise à jour de sécurité en attente"
       other: "%{count} mises à jour de sécurité en attente"
-    activity: 'Activité : %{events} dont %{critical} critique(s) et %{warning} avertissement(s).'
+    activity: 'Activité : %{events} (%{before} la veille) dont %{critical} critique(s) et %{warning} avertissement(s).'
+    vulnerability_change:
+      one: "Vulnérabilités qui alertent sur les serveurs : %{count} (%{change} depuis la veille)."
+      other: "Vulnérabilités qui alertent sur les serveurs : %{count} (%{change} depuis la veille)."
     events:
       one: "%{count} événement"
       other: "%{count} événements"
@@ -552,10 +579,10 @@ fr:
         delete_2: Supprimer %{channel_name}
         channel_will_longer_receive: Le canal « %{channel_name} » ne recevra plus aucune notification.
         add_your_first_channel: Ajouter votre premier canal Slack
-        receive_elio_s_activities: Recevez les activités d'Elio sur Slack, Discord, un webhook signé ou par email. Chaque canal choisit les activités qu'il reçoit, et peut recevoir un résumé chaque matin.
+        receive_elio_s_activities: Recevez les activités d'Elio sur Slack, Discord, un webhook signé ou par email. Chaque canal choisit les activités qu'il reçoit, et peut recevoir un résumé quotidien.
         add_channel: Ajouter un canal
         paused: En pause
-        daily_digest: résumé quotidien
+        daily_digest: résumé quotidien à %{time}
         signing_secret: Secret de signature
         last_delivery_failed_html: 'Dernier envoi en échec : %{last_error}'
         last_delivery_html: Dernier envoi %{last_delivered_at}.
@@ -580,7 +607,11 @@ fr:
         activities_notify: Activités à notifier
         all_none: Tout / rien
         daily_digest: Résumé quotidien
-        every_morning_8_00: "— chaque matin à 8 h : état du parc et activité de la veille."
+        digest_hint: "— état du parc et activité de la veille."
+        digest_hour: Envoyé à
+        digest_time_zone: Fuseau horaire du résumé
+        digest_skip_quiet: "Pas quand il n'y a rien à signaler"
+        digest_skip_quiet_hint: "— aucun événement la veille, aucun serveur à surveiller, aucune mise à jour de sécurité ni vulnérabilité grave à corriger."
         uncheck_pause_channel: "— décochez pour mettre le canal en pause."
         webhook_help_html: 'Slack : %{slack} · Discord : %{discord} · Compatible Slack (Mattermost, Rocket.Chat) : l''adresse d''un webhook entrant du service · Webhook : toute URL HTTPS qui reçoit du JSON signé (en-têtes %{timestamp} et %{signature}). Stockée chiffrée.'
         allow_http: Autoriser une adresse en HTTP simple

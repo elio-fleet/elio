@@ -121,6 +121,7 @@ class TasksControllerTest < ActionDispatch::IntegrationTest
     get task_path(task)
 
     assert_select "#task-status[data-status=failed]"
+    assert_select "a.task-jobs-link[href='/jobs']", 1
     assert_select "#task-result", "0/1 serveur(s) scanné(s)"
     assert_select "tr.task-item", text: /Backup\s+\(supprimé\).*Serveur supprimé/m
     assert_select ".task-facts", text: /Système/

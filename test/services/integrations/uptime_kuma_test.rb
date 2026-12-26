@@ -123,6 +123,53 @@ class Integrations::UptimeKumaTest < ActiveSupport::TestCase
     assert_equal 2, Activity.of_kind(:server_without_monitor).count, "once per server"
   end
 
+  test "the probes of a server down together make one event, those set aside apart, with the state of the server" do
+    @integration.update!(settings: @integration.settings.merge("alert_down" => true))
+    page = ->(status) { metrics_page(*%w[A B C].map.with_index { |name, index| { id: index.to_s, name: name, hostname: "10.8.0.100", status: status } }, { id: "9", name: "Other", status: status }) }
+    uptime_kuma_metrics(page.(1))
+    @integration.sync!
+    MutedProblem.create!(server: servers(:web), subject: MutedProblem.identity_subject("integrations.uptime_kuma.health.monitor_down", { "name" => "C" }), reason: { "tone" => "crit" }, note: "x")
+
+    servers(:web).update_columns(reachable: false)
+    uptime_kuma_metrics(page.(0))
+    2.times { @integration.reload.sync! }
+    assert_equal [ "2 sondes hors ligne : A, B (Web), serveur injoignable", "Sonde « C » hors ligne (Web), serveur injoignable", "Sonde « Other » hors ligne" ],
+                 Activity.of_kind(:monitor_down).map(&:summary).sort
+
+    uptime_kuma_metrics(page.(1))
+    2.times { @integration.reload.sync! }
+    assert_equal [ "2 sondes de retour : A, B (Web)", "Sonde « C » de retour (Web)", "Sonde « Other » de retour" ], Activity.of_kind(:monitor_up).map(&:summary).sort
+  end
+
+  test "a wait before the alert: a short outage raises nothing, a long one once, even through a pending state" do
+    @integration.update!(settings: @integration.settings.merge("alert_down" => true, "down_minutes" => 20))
+    sync = lambda do |status|
+      travel 15.minutes
+      uptime_kuma_metrics(metrics_page({ id: "1", name: "Web ping", hostname: "10.8.0.100", status: status }))
+      @integration.reload.sync!
+      [ Activity.of_kind(:monitor_down).count, Activity.of_kind(:monitor_up).count, servers(:web).reload.health_reasons.any? { |reason| reason["key"].end_with?("monitor_down") } ]
+    end
+    sync.(1)
+    assert_equal [ 0, 0, false ], sync.(0)
+    assert_equal [ 0, 0, false ], sync.(1), "back before the end of the wait"
+
+    assert_equal [ 0, 0, false ], sync.(0)
+    assert_equal [ 0, 0, false ], sync.(0) # 15 minutes
+    assert_equal [ 1, 0, true ], sync.(0) # 30 minutes
+    assert_equal [ 1, 0, true ], sync.(0)
+    assert_equal [ 1, 0, false ], sync.(2) # pending: neither down nor back
+    assert_equal [ 1, 1, false ], sync.(1)
+  end
+
+  test "a probe already down before the list of those reported existed is not reported again" do
+    @integration.update!(settings: @integration.settings.merge("alert_down" => true))
+    uptime_kuma_metrics(metrics_page({ id: "1", name: "Web ping", hostname: "10.8.0.100", status: 0 }))
+    @integration.sync!
+    @integration.reload.update_columns(state: @integration.state.except("down"))
+    @integration.reload.sync!
+    assert_equal 0, Activity.of_kind(:monitor_down).count
+  end
+
   test "health reasons, each alert enabled in the settings" do
     uptime_kuma_metrics(metrics_page({ id: "1", name: "Web ping", hostname: "10.8.0.100", status: 0, cert_days: 3, uptime: 0.95 }))
     @integration.sync!
