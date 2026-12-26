@@ -59,7 +59,7 @@ class AttentionList
   end
 
   def docker_items
-    @docker_items ||= (docker_server_items + [ image_vulnerabilities_item ].compact).sort_by { |item| [ TONE_ORDER.fetch(item.tone), item.subject ] }
+    @docker_items ||= (docker_server_items + [ image_vulnerabilities_item, exploited_images_item ].compact).sort_by { |item| [ TONE_ORDER.fetch(item.tone), item.subject ] }
   end
 
   def any? = items.any? || docker_items.any?
@@ -84,7 +84,7 @@ class AttentionList
       if server.health_state == "off"
         items << Item.new("crit", :signal_slash, server.name, I18n.t("attention_list.unreachable"), I18n.t("attention_list.actions.connection"), @routes.server_path(server), [ server_ref(server) ],
                           @since.unreachable(server))
-      elsif (reasons = without_fleet_reasons(server.health_reasons, VULNERABILITY_REASONS, vulnerabilities_item)).any?
+      elsif (reasons = without_fleet_reasons(server.health_reasons, VULNERABILITY_REASONS, vulnerabilities_item || exploited_item)).any?
         first = reasons.first
         more = reasons.size > 1 ? " (+#{reasons.size - 1})" : ""
         label, path = reason_action(server, first)
@@ -106,14 +106,14 @@ class AttentionList
   end
 
   def fleet_items
-    [ security_updates_item, vulnerabilities_item ].compact
+    [ security_updates_item, vulnerabilities_item, exploited_item ].compact
   end
 
   def docker_server_items
     @servers.filter_map do |server|
       next unless server.docker_status.in?(%w[warn crit])
 
-      reasons = without_fleet_reasons(server.docker_reasons, IMAGE_VULNERABILITY_REASONS, image_vulnerabilities_item)
+      reasons = without_fleet_reasons(server.docker_reasons, IMAGE_VULNERABILITY_REASONS, image_vulnerabilities_item || exploited_images_item)
       next if reasons.empty?
 
       more = reasons.size > 1 ? " (+#{reasons.size - 1})" : ""
@@ -165,18 +165,43 @@ class AttentionList
     end
   end
 
+  # Fixable CVEs that CISA lists as exploited (KEV), whatever their severity:
+  # an item of their own, critical, so they stand out of the serious ones.
+  def exploited_item
+    return @exploited_item if defined?(@exploited_item)
+
+    @exploited_item = exploited_vulnerabilities_item(:host, :exploited, :shield_exclamation)
+  end
+
+  def exploited_images_item
+    return @exploited_images_item if defined?(@exploited_images_item)
+
+    @exploited_images_item = (exploited_vulnerabilities_item(:images, :exploited_images, :docker) if AppSetting.current.docker_alert_vulnerabilities)
+  end
+
+  def exploited_vulnerabilities_item(origin_scope, key, icon)
+    scope = VulnerabilityAlert.rows(ServerVulnerability.public_send(origin_scope)).where(cve: CveRating.where(exploited: true).select(:cve))
+    path = @routes.vulnerabilities_path(fixable: 1, exploited: 1, view: "cves", origin: origin_scope == :images ? "image" : "host")
+    vulnerabilities_item_for(scope, "crit", icon, key, I18n.t("attention_list.see_vulnerabilities")) { path }
+  end
+
   # The links filter on the least serious severity that alerts somewhere.
   def serious_vulnerabilities_item(tone, origin_scope, key, icon, action)
     minimum = VulnerabilityAlert.widest
     return if minimum.nil?
 
-    scope = VulnerabilityAlert.rows(ServerVulnerability.public_send(origin_scope))
+    scope = VulnerabilityAlert.rows(ServerVulnerability.public_send(origin_scope)).at_least(minimum)
+    vulnerabilities_item_for(scope, tone, icon, key, action) { |servers| yield(minimum, servers) }
+  end
+
+  # The block gives the path of the item, or its [action, path], for these servers.
+  def vulnerabilities_item_for(scope, tone, icon, key, action)
     cves = scope.distinct.count(:cve)
     return if cves.zero?
 
     ids = scope.distinct.pluck(:server_id)
     servers = @servers.select { |server| ids.include?(server.id) }
-    action, path = Array(yield(minimum, servers)).then { |found| found.one? ? [ action, found.first ] : found }
+    action, path = Array(yield(servers)).then { |found| found.one? ? [ action, found.first ] : found }
     Item.new(tone, icon, I18n.t("count.servers", count: servers.size), I18n.t("attention_list.#{key}", count: cves), action, path, servers.map { |server| server_ref(server) })
   end
 

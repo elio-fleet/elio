@@ -3,7 +3,7 @@
 # each by package or by CVE, whether a fix exists. Filters: ?q= (CVE or
 # package), ?severity= (minimum), ?group= and ?server= (combined),
 # ?fixable=1, ?exploited=1 (CISA KEV), ?epss= (minimum, in %). Fixable and
-# most serious first. The same filters export as .csv / .json for an audit.
+# most serious first (by CVE, ?sort=epss: most likely exploited first). The same filters export as .csv / .json for an audit.
 class VulnerabilitiesController < ApplicationController
   PER_PAGE = 100
   # Choices of the EPSS filter (probability of exploitation within 30 days, in %).
@@ -78,6 +78,7 @@ class VulnerabilitiesController < ApplicationController
     @severity = params[:severity].presence_in(Vulnerability::SEVERITIES.keys)
     @fixable_only = params[:fixable] == "1"
     @exploited_only = params[:exploited] == "1"
+    @sort = params[:sort].presence_in(%w[epss])
     @epss = params[:epss].presence_in(EPSS_THRESHOLDS)
     @origin = params[:origin].presence_in(ServerVulnerability::ORIGINS.keys) || "host"
   end
@@ -115,6 +116,14 @@ class VulnerabilitiesController < ApplicationController
     { package: package, count: count, share: count.to_f / total } if counts.size > 1 && count >= total * CONCENTRATION
   end
 
+  # A CVE without an EPSS goes last, in the usual order.
+  def sorted(rows)
+    return rows.sort_by(&:rank) unless @sort == "epss"
+
+    epss = CveRating.where(cve: rows.map(&:cve)).where.not(epss: nil).pluck(:cve, :epss).to_h
+    rows.sort_by { |row| [ -epss.fetch(row.cve, -1), *row.rank ] }
+  end
+
   def list(scope)
     @feeds = VulnerabilityFeed.where.not(refreshed_at: nil).order(:source).to_a
 
@@ -148,7 +157,7 @@ class VulnerabilitiesController < ApplicationController
     @summary = { cves: rows.size, fixable: rows.count(&:fixable), servers: servers.size,
                  serious: rows.count { |row| row.fixable && row.severity.in?(%w[critical high]) } }
     @concentration = concentration(scope, @summary[:cves])
-    @pager = paginate(rows.sort_by(&:rank), per_page: PER_PAGE)
+    @pager = paginate(sorted(rows), per_page: PER_PAGE)
     @rows = @pager.records
     @ratings = CveRating.for(@rows.map(&:cve))
   end

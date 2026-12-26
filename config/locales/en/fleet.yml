@@ -441,6 +441,12 @@ en:
     vulnerabilities:
       one: "%{count} serious fixable vulnerability"
       other: "%{count} serious fixable vulnerabilities"
+    exploited:
+      one: "%{count} vulnerability exploited by attackers (CISA KEV), fixable"
+      other: "%{count} vulnerabilities exploited by attackers (CISA KEV), fixable"
+    exploited_images:
+      one: "%{count} vulnerability exploited by attackers (CISA KEV), fixable, in Docker images"
+      other: "%{count} vulnerabilities exploited by attackers (CISA KEV), fixable, in Docker images"
     image_vulnerabilities:
       one: "%{count} serious fixable vulnerability in Docker images"
       other: "%{count} serious fixable vulnerabilities in Docker images"

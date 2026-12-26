@@ -25,6 +25,7 @@
         <% if @rating&.epss %>
           <p class="detail-epss mt-1 text-xs text-ink-2">EPSS <strong><%= epss_percentage(@rating.epss) %></strong>
             <span class="text-ink-3"><%= t(".risk_exploitation_within_30_html", epss_percentage: (epss_percentage(@rating.epss_percentile))) %></span></p>
+          <p class="detail-epss-help mt-1 max-w-prose text-xs text-ink-3"><%= t(".epss_explained") %></p>
         <% end %>
       </div>
     </header>

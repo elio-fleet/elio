@@ -106,6 +106,26 @@ class Vulnerabilities::Scores::ProvidersTest < ActiveSupport::TestCase
     assert_not CveScore.exists?(cve: "CVE-1999-0001")
   end
 
+  test "EPSS and KEV: a file that has not changed is not downloaded again, unless a CVE was never looked up in it" do
+    { "epss" => "epss.csv.gz", "kev" => "kev.json" }.each do |key, file|
+      sent = []
+      answer = ->(_url, validators: nil, **, &block) { sent << validators; block.call(score_fixture(file).to_s, { "etag" => %("v1") }) }
+      stub_method(Vulnerabilities::Download, :open, answer) { Vulnerabilities::Scores.fetcher(provider(key)).fetch(%w[CVE-2024-6387]) }
+
+      travel 8.days do
+        stub_method(Vulnerabilities::Download, :open, ->(_url, validators: nil, **) { sent << validators; :not_modified }) do
+          Vulnerabilities::Scores.fetcher(provider(key)).fetch(%w[CVE-2024-6387])
+        end
+        score = CveScore.find_by!(provider_key: key, cve: "CVE-2024-6387")
+        assert score.score.positive?, "#{key}: the score stays"
+        assert_in_delta Time.current, score.fetched_at, 1
+        stub_method(Vulnerabilities::Download, :open, answer) { Vulnerabilities::Scores.fetcher(provider(key)).fetch(%w[CVE-2024-6387 CVE-2024-0002]) }
+      end
+      assert_equal [ nil, { "etag" => %("v1") }, nil ], sent, key
+      assert CveScore.exists?(provider_key: key, cve: "CVE-2024-0002")
+    end
+  end
+
   test "custom HTML provider: a regex, or a CSS selector" do
     with_score_answers("cvefind.com/fr/cve/CVE-2024-6387.html" => "custom-page.html") do
       regex = custom_provider("regex" => '"name": "Base Score",\s*"value": "([\d.]+)"')
