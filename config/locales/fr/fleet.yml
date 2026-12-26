@@ -117,6 +117,7 @@ fr:
         other: Accès temporaires (%{count} en cours) et leur historique
     row:
       select_server: Cocher « %{server_name} »
+      coolify_projects: "Projets Coolify : %{names}"
       load_over_24_h: Charge sur 24 h (en % des processeurs)
       refresh_status: Actualiser le statut
       refresh_status_2: Actualiser le statut de %{server_name}

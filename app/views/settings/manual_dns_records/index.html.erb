@@ -1,0 +1,52 @@
+<% content_for :title, "#{@connection.label} · #{@integration.label} · Elio" %>
+<% page = capture do %>
+<div class="mt-6 flex flex-wrap items-start justify-between gap-4">
+<div class="max-w-2xl min-w-0">
+  <p class="text-xs text-ink-3"><%= link_to t("settings.nav.extensions"), settings_integrations_path, class: "hover:text-ink" %> / <%= link_to @integration.label, edit_settings_integration_path(@integration.kind), class: "hover:text-ink" %></p>
+  <h2 class="mt-1 text-lg font-semibold"><%= @connection.label %></h2>
+  <p class="mt-1 text-sm text-ink-2"><%= t(".intro") %></p>
+</div>
+<div class="flex flex-wrap items-center gap-2">
+  <%= link_to new_settings_manual_dns_record_path(@connection), class: "btn btn-primary add-record" do %><%= icon :plus %> <%= t(".add") %><% end %>
+  <%= actions_menu id: "manual-dns-actions" do %>
+    <%= menu_item t(".export"), settings_manual_dns_records_path(@connection, format: :csv), icon: :arrow_down_tray, class: "export-csv", data: { turbo: false } %>
+    <%= menu_item t(".whole_csv"), edit_settings_integration_connection_path(@integration.kind, @connection), icon: :pencil_square %>
+  <% end %>
+</div>
+</div>
+
+<%= filter_bar do %>
+  <%= form_with url: settings_manual_dns_records_path(@connection), method: :get, data: search_form_data do |f| %>
+    <%= f.search_field :q, value: @q, placeholder: t("dns_records.index.search"), aria: { label: t("dns_records.index.search") }, data: { action: "input->auto-submit#submitLater" }, class: "input w-56 py-1.5" %>
+  <% end %>
+<% end %>
+
+<%= search_results_frame do %>
+  <% if @pager.records.any? %>
+    <div class="card overflow-x-auto">
+      <table id="manual-dns-records" class="table-dense">
+        <thead><tr><th class="pl-4"><%= t("dns_records.index.name") %></th><th>Type</th><th><%= t("dns_records.index.value") %></th><th>TTL</th><th class="pr-4"><span class="sr-only"><%= t("words.actions") %></span></th></tr></thead>
+        <tbody>
+          <% @pager.records.each do |record| %>
+            <tr class="manual-dns-record" data-line="<%= record.line %>">
+              <td class="pl-4 font-mono text-xs"><%= record.name %></td>
+              <td class="text-xs"><%= record.type %></td>
+              <td class="break-all font-mono text-xs"><%= record.value %></td>
+              <td class="text-xs text-ink-3"><%= record.ttl || "—" %></td>
+              <td class="pr-4 text-right whitespace-nowrap">
+                <%= link_to t("settings.integrations.connections.edit"), edit_settings_manual_dns_record_path(@connection, record), class: "btn btn-ghost py-1 text-xs", data: { turbo_frame: "_top" }, aria: { label: t(".edit_record", name: record.name) } %>
+                <%= button_to t(".delete"), settings_manual_dns_record_path(@connection, record), method: :delete, class: "btn btn-ghost py-1 text-xs", aria: { label: t(".delete_record", name: record.name) },
+                      form: { class: "inline", data: { turbo_frame: "_top", turbo_confirm: t(".delete_confirm", name: record.name, value: record.value), confirm_variant: "danger" } } %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <%= render "shared/pagination", pager: @pager, noun: t("dns_records.index.records").downcase %>
+  <% else %>
+    <div class="card"><%= empty_state t("dns_records.index.none"), icon: :globe %></div>
+  <% end %>
+<% end %>
+<% end %>
+<%= render "settings/frame", page: page %>
