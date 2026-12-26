@@ -23,9 +23,11 @@
           <% elsif feed.refreshed_at && feed.stale? && usage.any? %>
             <%= status_badge :warn, t(".out_of_date"), class: "feed-state" %>
             <span class="text-ink-3"><%= t(".updated_html", refreshed_at: (relative_time_tag feed.refreshed_at), origin_label: feed.origin_label) %></span>
+            <% if feed.file_date && (feed.origin == "import" || feed.old_file?) %><span class="feed-file-date <%= feed.old_file? ? "text-warn-ink" : "text-ink-3" %>">· <%= t(".file_date", date: l(feed.file_date.to_date, format: :long)) %></span><% end %>
           <% elsif feed.refreshed_at %>
             <%= status_badge :good, t(".vulnerabilities", entries_count: feed.entries_count), class: "feed-state" %>
             <span class="text-ink-3"><%= t(".updated_html", refreshed_at: (relative_time_tag feed.refreshed_at), origin_label: feed.origin_label) %></span>
+            <% if feed.file_date && (feed.origin == "import" || feed.old_file?) %><span class="feed-file-date <%= feed.old_file? ? "text-warn-ink" : "text-ink-3" %>">· <%= t(".file_date", date: l(feed.file_date.to_date, format: :long)) %></span><% end %>
           <% else %>
             <%= status_badge :neutral, t(".never_updated"), class: "feed-state" %>
           <% end %>
@@ -84,6 +86,7 @@
             <% if coverage.total.positive? && provider.kind != "kev" %><span class="provider-coverage text-ink-2"><%= t(".coverage", percent: coverage.percent) %></span><% end %>
             <% if provider.enabled? && coverage.never_asked.positive? %><span class="provider-never-asked text-ink-3">· <%= t(".never_asked", count: coverage.never_asked, formatted: number_with_delimiter(coverage.never_asked)) %></span><% end %>
             <% if provider.last_run_at %><span class="text-ink-3"><%= t(".run_html", last_run_at: (relative_time_tag provider.last_run_at)) %></span><% end %>
+            <% if (file_date = provider.state["file_date"]) %><span class="provider-file-date text-ink-3">· <%= t(".file_date", date: l(Time.zone.parse(file_date).to_date, format: :long)) %></span><% end %>
             <% if provider.last_error %><span class="text-crit-ink">· <%= provider.last_error %></span><% end %>
           </p>
         </div>
@@ -150,14 +153,32 @@
 <section id="vulnerability-import" class="card p-5">
   <h2 class="text-sm font-semibold"><%= t(".import_feed_hand") %></h2>
   <p class="mt-1 text-xs text-ink-3"><%= t(".closed_network_download_file") %></p>
-  <ul class="mt-2 list-disc pl-5 text-xs text-ink-2">
-    <li><%= t(".debian") %> <span class="font-mono break-all"><%= Vulnerabilities::DebianTracker::URL %></span> <%= t(".json") %></li>
-    <li><%= t(".ubuntu") %> <span class="font-mono break-all"><%= Vulnerabilities::UbuntuOsv::URL %></span> <%= t(".zip") %></li>
-  </ul>
-  <%= form_with url: import_settings_vulnerabilities_path, multipart: true, data: { turbo: false }, class: "mt-4 flex flex-wrap items-center gap-3" do |f| %>
-    <%= f.file_field :file, accept: ".json,.zip,application/json,application/zip", required: true, class: "text-sm", aria: { label: t(".feed_file") } %>
-    <%= f.submit t(".import"), class: "btn btn-secondary" %>
-  <% end %>
+  <dl class="import-files mt-3 grid gap-x-4 gap-y-1 text-xs sm:grid-cols-[auto_1fr]">
+    <% { t(".debian") => Vulnerabilities::DebianTracker::URL, t(".ubuntu") => Vulnerabilities::UbuntuOsv::URL, "EPSS" => Vulnerabilities::Scores::Epss::FEED,
+         "CISA KEV" => Vulnerabilities::Scores::Kev::FEED, "NVD" => Vulnerabilities::Scores::Nvd::FEED }.each do |label, url| %>
+      <dt class="text-ink-2"><%= label %></dt><dd class="font-mono break-all text-ink-3"><%= url %></dd>
+    <% end %>
+  </dl>
+  <p class="mt-2 text-xs text-ink-3"><%= t(".placeholders", ecosystem: "%{ecosystem}", name: "%{name}") %></p>
+  <div class="mt-4 grid gap-4 md:grid-cols-2">
+    <%= form_with url: import_settings_vulnerabilities_path, multipart: true, data: { turbo: false, controller: "file-date" } do |f| %>
+      <%= f.label :file, t(".feed_file"), class: "label text-xs" %>
+      <div class="mt-1 flex flex-wrap items-center gap-3">
+        <%= f.file_field :file, accept: ".json,.zip,.gz,application/json,application/zip,application/gzip", required: true, class: "min-w-0 max-w-full text-sm",
+              data: { file_date_target: "file", action: "file-date#update" } %>
+        <%= f.hidden_field :file_date, data: { file_date_target: "date" } %>
+        <%= f.submit t(".import"), class: "btn btn-secondary" %>
+      </div>
+    <% end %>
+    <%= form_with url: import_settings_vulnerabilities_path, class: "import-url" do |f| %>
+      <%= f.label :url, t(".mirror_url"), class: "label text-xs" %>
+      <div class="mt-1 flex flex-wrap items-center gap-3">
+        <%= f.url_field :url, required: true, placeholder: "https://mirror.example.internal/epss.csv.gz", autocomplete: "off", class: "input min-w-0 flex-1 basis-56 font-mono text-xs" %>
+        <%= f.submit t(".import"), class: "btn btn-secondary" %>
+      </div>
+      <p class="mt-1 text-xs text-ink-3"><%= t(".mirror_hint") %></p>
+    <% end %>
+  </div>
 </section>
 
 <% end %>

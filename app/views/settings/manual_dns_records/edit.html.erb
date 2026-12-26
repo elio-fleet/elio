@@ -1,0 +1,9 @@
+<% content_for :title, "#{t(".title")} · #{@connection.label} · Elio" %>
+<% page = capture do %>
+<div class="mt-6 max-w-2xl">
+  <p class="text-xs text-ink-3"><%= link_to t("settings.nav.extensions"), settings_integrations_path, class: "hover:text-ink" %> / <%= link_to @integration.label, edit_settings_integration_path(@integration.kind), class: "hover:text-ink" %> / <%= link_to @connection.label, settings_manual_dns_records_path(@connection), class: "hover:text-ink" %> /</p>
+  <h2 class="mt-1 text-lg font-semibold"><%= t(".title") %></h2>
+</div>
+<%= render "form", url: settings_manual_dns_record_path(@connection, @record), method: :patch %>
+<% end %>
+<%= render "settings/frame", page: page %>

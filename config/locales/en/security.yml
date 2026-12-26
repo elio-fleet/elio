@@ -1,5 +1,9 @@
 en:
   vulnerabilities:
+    file_import:
+      scores:
+        one: "%{label}: %{count} CVE of the fleet found in the file"
+        other: "%{label}: %{count} CVEs of the fleet found in the file"
     detail_dialog:
       vulnerability_details: Vulnerability details
       close: Close
@@ -263,6 +267,7 @@ en:
       elio_neither_trivy_nor: Elio (neither Trivy nor Grype on the server)
       tag: no tag
       moving_tag_real_version: 'Moving tag: the real version depends on the download date'
+      deployed_html: "deployed by %{commit}, %{at}"
       read_html: read %{collected_at}
       containers_running_html: "/%{count} containers running"
       trouble_html: "%{problems} in trouble"
@@ -400,8 +405,9 @@ en:
         unhealthy_html: "<strong>Unhealthy</strong> container"
         looping_html: Container <strong>restarting in a loop</strong>
         updates_html: Image in use whose registry publishes a <strong>new version</strong> of the same tag
-        vulnerabilities_html: Image with <strong>serious fixable vulnerabilities</strong>
-        vulnerabilities_hint: From the severity chosen in Settings → Vulnerabilities; fixed by updating the image, not the server.
+        image_severity: "Alert on the CVEs of the images"
+        same_as_servers: "Same as the servers (%{severity})"
+        image_severity_hint: "From which severity a fixable vulnerability of an image is to watch and is notified: fixed by updating the image, not the server. A severity chosen here applies to every server, whatever its groups. Exploited CVEs always alert, except with “Never”."
         registries_html: "Elio asks the registries for the digest of each tag in use (read-only, HEAD requests that do not count in the Docker Hub limits). Public images need nothing; for private images, an account per registry with a <strong>read-only</strong> token, kept encrypted and never shown again. Adding a registry again replaces its account."
         no_account: "No account saved."
         user: "User"
@@ -453,7 +459,7 @@ en:
         band: Band %{index} from
         band_name: Band %{index}
         colour_band: Colour of band %{index}
-        feed_file: Feed file
+        feed_file: "File"
         import: Import
         minimum_severity: Minimum severity
         vulnerability_feeds: Vulnerability feeds
@@ -470,12 +476,14 @@ en:
         score_colours: Score colours
         colour_pill_cvss_score: Colour of the pill of a CVSS score (0 to 10) in the lists and the details of a vulnerability, by the band reached.
         text: from
-        import_feed_hand: Import a feed by hand
-        closed_network_download_file: 'For a closed network: download the file elsewhere, then send it here. It replaces the matching feed, recognized by its content.'
+        import_feed_hand: "Import a file by hand"
+        closed_network_download_file: "For a closed network: download the file elsewhere, then send it here. What it is, and its date, are read from its content. The Debian and Ubuntu files replace the feed; the others give the scores of the CVEs of the fleet."
+        file_date: "file of %{date}"
+        placeholders: "%{ecosystem} is a release, for example Ubuntu:24.04:LTS; %{name} is a year, for example 2026."
+        mirror_url: "Or its address on an internal mirror"
+        mirror_hint: "HTTPS only, read once now. For a daily update from a mirror, set the ELIO_…_URL variables instead."
         debian: 'Debian:'
-        json: "(JSON)"
         ubuntu: 'Ubuntu:'
-        zip: "(zip)"
         debian_rates_only_small: 'Debian rates only a small part of its vulnerabilities (most stay “unrated”): to be told of all those an update fixes, choose “All the fixable ones”. Ubuntu gives a priority to almost all.'
         scores_intro_html: 'The score shown is the <strong>average</strong> of the CVSS scores of the active providers; it gives the severity of the vulnerabilities that Debian or Ubuntu do not rate. EPSS and KEV tell whether a vulnerability is exploited. %{fleet_cves} CVEs on the fleet. Automation “%{label}”:'
         alert_html: A <strong>fixable</strong> vulnerability (a version that fixes it exists) from this severity, or listed as exploited (KEV) whatever its severity, makes the server critical and records the “Fixable vulnerability” activity (can be notified). A group of servers can have a severity of its own. In brackets, the servers each choice would make critical.
@@ -569,8 +577,9 @@ en:
     refresh_started: Vulnerability feeds update started.
     choose_file: Choose a file.
     too_large: File too large.
-    not_recognized: 'File not recognized: a Debian Security Tracker JSON or an Ubuntu OSV archive (.zip) is expected.'
+    not_recognized: 'File not recognized: a file of the Debian Security Tracker (JSON), of Ubuntu OSV (.zip), of EPSS (.csv.gz), of CISA KEV (JSON) or of the NVD (.json.gz) is expected.'
     import_label: 'Import: %{fetch}'
+    bad_url: "The address must start with https://, without a user name or password."
     import_started: Import started (%{fetch}).
   docker_controller:
     saved: Docker settings saved.

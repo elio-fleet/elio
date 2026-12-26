@@ -56,10 +56,10 @@ class ServerGroupsController < ApplicationController
   end
 
   def group_params
-    params.expect(server_group: [ :name, :color, :note, :prompt_instructions, :expected_ports, :expected_ports_proto, :vulnerability_alert_severity, server_ids: [], ssh_source_ids: [], health_thresholds: Inventory::HealthThresholds::KEYS ])
+    params.expect(server_group: [ :name, :color, :note, :prompt_instructions, :expected_ports, :expected_ports_proto, :vulnerability_alert_severity, :ufw_ipv6, :ufw_ipv6_ports, server_ids: [], ssh_source_ids: [], health_thresholds: Inventory::HealthThresholds::KEYS ])
   end
 
   def refresh_health(server_ids)
-    Server.where(id: server_ids).where.not(health_status: nil).includes(:server_groups).find_each(&:refresh_health!)
+    Server.refresh_health_together!(Server.where(id: server_ids).where.not(health_status: nil).includes(:server_groups))
   end
 end

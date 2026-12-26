@@ -24,10 +24,16 @@ module Dns::Store
     end.uniq { |row| row[:source_id] }
 
     DnsRecord.transaction { write(source.to_s, rows) }
+    reattach
+    rows.size
+  end
+
+  # Every record attached again: after new records, or when the addresses of
+  # a server changed (Integrations::ReattachJob).
+  def self.reattach
     servers = Dns::Matcher.call
     Server.refresh_extension_health!(servers)
     Dns::Alerts.call
-    rows.size
   end
 
   # Deletes the records of a source and forgets the alerts they raised: its

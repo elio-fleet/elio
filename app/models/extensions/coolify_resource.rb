@@ -22,6 +22,9 @@ class CoolifyResource < ApplicationRecord
     resources.find { |resource| RESOURCE_KINDS.include?(resource.kind) && values.any? { |value| value.include?(resource.uuid) } }
   end
 
+  # The images its containers run on this server, among the containers of the Docker inventory.
+  def images_in(containers) = containers.select { |container| self.class.for_container([ self ], container) }.filter_map { |container| container["image"].presence }.uniq
+
   def kind_label = I18n.t("coolify_resource.kinds.#{kind}", default: kind.to_s)
 
   # "running:healthy" → ["running", "healthy"]; health nil when Coolify has none ("exited").
@@ -52,6 +55,22 @@ class CoolifyResource < ApplicationRecord
   # Deployments of an application (Integrations::Coolify::Fetch#deployments), newest first.
   def deployments = Array(data["deployments"])
   def last_deployment = deployments.find { |deployment| FINAL_DEPLOYMENTS.include?(deployment["status"]) }
+  # Time a container may take to start after Coolify calls the deployment finished.
+  DEPLOYMENT_GRACE = 10.minutes
+
+  # The finished deployment that put this container in place: the one running
+  # when Docker created it. nil when none explains it (created by hand, or a
+  # deployment older than those Coolify still lists).
+  def deployment_of(container)
+    created = container["created_at"].presence && Time.zone.parse(container["created_at"]) or return
+    deployments.find do |deployment|
+      next unless deployment["status"] == "finished" && deployment["at"]
+
+      started = Time.zone.parse(deployment["at"])
+      finished = deployment["finished_at"] ? Time.zone.parse(deployment["finished_at"]) : started
+      created.between?(started, finished + DEPLOYMENT_GRACE)
+    end
+  end
   def deploy_failed? = last_deployment&.dig("status") == "failed"
 
   # Backups of a database (Integrations::Coolify::Fetch#backups): the enabled

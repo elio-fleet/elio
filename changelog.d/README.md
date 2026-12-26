@@ -14,7 +14,7 @@ other). Name it after the change: `changelog.d/firewall-tab.md`.
 - What someone who updates must know (optional).
 ```
 
-Headings: `Upgrading`, `Added`, `Changed`, `Fixed`, `Security`, `Removed`;
+Headings: `Upgrading`, `Added`, `Changed`, `Deprecated`, `Fixed`, `Security`, `Removed`;
 each entry is a `- ` line. At release time, `bin/changelog <version>` puts
 every fragment into the version's section of `CHANGELOG.md` (`Upgrading`
 becomes `Upgrading from <previous version>`) and deletes them.

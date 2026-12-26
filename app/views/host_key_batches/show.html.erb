@@ -7,7 +7,7 @@
 
   <%= form_with url: host_key_batch_path, method: :post, data: { controller: "check-all" } do |form| %>
     <div class="card overflow-x-auto">
-      <table id="pending-host-keys" class="table-dense">
+      <table id="pending-host-keys" data-controller="table-cards" class="table-dense table-cards">
         <thead>
           <tr>
             <th class="pl-4"><button type="button" data-action="check-all#toggle" class="cursor-pointer text-xs font-medium text-accent"><%= t(".all") %></button></th>

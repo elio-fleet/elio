@@ -1,6 +1,7 @@
 # Application-wide settings (a single row).
 class AppSetting < ApplicationRecord
   include Localized
+  include Ipv6Ports
   localized :default_locale, allow_nil: false
 
   validates :health_disk_warn, :health_disk_crit, :health_inodes_warn, :health_inodes_crit, :health_memory_warn, :health_memory_crit,
@@ -24,6 +25,9 @@ class AppSetting < ApplicationRecord
     end
   end
   validates :vulnerability_alert_severity, inclusion: { in: VULNERABILITY_ALERTS }
+  # The same for the CVEs of the Docker images; blank: the severity of their server.
+  validates :image_vulnerability_alert_severity, inclusion: { in: VULNERABILITY_ALERTS }, allow_nil: true
+  normalizes :image_vulnerability_alert_severity, with: ->(value) { value.presence }
   # Colours of the CVSS scores: three bands, each from a score (0 to 10, increasing).
   SCORE_COLORS = %w[green orange red violet blue gray].freeze
 
@@ -47,7 +51,7 @@ class AppSetting < ApplicationRecord
   validates :fleet_note, length: { maximum: ServerNote::MAX_LENGTH }
 
   # Instructions of the administrator added at the end of each prompt for an AI.
-  PROMPT_KINDS = %w[monitors firewall updates].freeze
+  PROMPT_KINDS = %w[monitors firewall updates ssh].freeze
   PROMPT_INSTRUCTIONS_MAX = 2000
   validate :prompt_instructions_valid
 
@@ -72,6 +76,38 @@ class AppSetting < ApplicationRecord
   rescue IPAddr::Error
     false
   end
+
+  # Time zone the servers should be on (their logs, their cron); blank: not
+  # compared. A server on another one says so in its System card, no alert.
+  normalizes :expected_time_zone, with: ->(value) { value.strip.presence }
+  validates :expected_time_zone, inclusion: { in: ->(_) { NotificationChannel.time_zones.map(&:last) } }, allow_nil: true
+
+  # Whether a server on this zone shows another hour than the expected one.
+  # Compared by their clocks, not by name: UTC and Etc/UTC, or Paris and
+  # Madrid, are the same hour all year.
+  def unexpected_time_zone?(name)
+    expected_time_zone.present? && name.present? && name != expected_time_zone && self.class.clock_of(name) != self.class.clock_of(expected_time_zone)
+  end
+
+  # The offset from UTC each month of the year; the name itself for a zone Elio does not know.
+  def self.clock_of(name, year = Time.current.year)
+    zone = TZInfo::Timezone.get(name)
+    (1..12).map { |month| zone.period_for_utc(Time.utc(year, month, 15)).utc_total_offset }
+  rescue TZInfo::InvalidTimezoneIdentifier
+    name
+  end
+
+  # Servers handled at the same time by one task (BoundedParallel); blank:
+  # the variable of the installation.
+  MAX_PARALLEL_SERVERS = 20
+  validates :parallel_servers, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: MAX_PARALLEL_SERVERS }, allow_nil: true
+
+  def parallel_limit = parallel_servers || Elio::Env.integer("ELIO_PARALLEL_LIMIT")
+
+  # Seconds given to a server to accept a connection (the port check, each step
+  # of the diagnosis, the SSH login); blank: the delay of each of them.
+  CONNECT_TIMEOUTS = 2..60
+  validates :connect_timeout, numericality: { only_integer: true, in: CONNECT_TIMEOUTS }, allow_nil: true
 
   # Days of activity log and of health history kept (PurgeActivitiesJob,
   # Inventory::HealthSample). The charts go back 30 days at least.

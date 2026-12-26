@@ -80,7 +80,7 @@ class Ssh::Connection
   end
 
   KNOWN_HOSTS_FILE = Rails.root.join("storage", "ssh", "known_hosts")
-  DEFAULT_TIMEOUT = 10 # seconds, to connect
+  DEFAULT_TIMEOUT = 10 # seconds, to connect (AppSetting#connect_timeout replaces it)
   DEFAULT_COMMAND_TIMEOUT = 60 # seconds, per command
 
   attr_reader :server
@@ -93,11 +93,11 @@ class Ssh::Connection
   # `key`: one SshKey or a list, tried in order (the app keys by default).
   # `command_timeout`: delay of the commands run with #exec, and a ceiling
   # for those of config/ssh_commands.yml (their own `timeout`) when given.
-  def initialize(server, key: SshKey.app_keys, timeout: DEFAULT_TIMEOUT, command_timeout: nil,
+  def initialize(server, key: SshKey.app_keys, timeout: nil, command_timeout: nil,
                  known_hosts_file: Ssh::KnownHosts.file, transport: Net::SSH)
     @server = server
     @keys = Array(key).compact
-    @timeout = timeout
+    @timeout = timeout || AppSetting.current.connect_timeout || DEFAULT_TIMEOUT
     @command_timeout = command_timeout
     @known_hosts_file = Pathname(known_hosts_file)
     @transport = transport
@@ -130,7 +130,8 @@ class Ssh::Connection
 
   # Runs a command and returns its Result, whatever the exit status. Raises
   # CommandTimeoutError (and shuts the session down) after `timeout` seconds.
-  def exec(command, timeout: @command_timeout || DEFAULT_COMMAND_TIMEOUT)
+  # `label`: how the error names the command.
+  def exec(command, timeout: @command_timeout || DEFAULT_COMMAND_TIMEOUT, label: command)
     raise CommandTimeoutError, I18n.t("ssh.connection.session_closed") if @timed_out
     raise Error, "No open session, call #exec inside Ssh::Connection.open" unless @session
 
@@ -151,7 +152,7 @@ class Ssh::Connection
 
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
     @session.loop(0.1) { channel.active? && Process.clock_gettime(Process::CLOCK_MONOTONIC) < deadline }
-    raise_timeout(command, timeout) if channel.active?
+    raise_timeout(label, timeout) if channel.active?
 
     Result.new(stdout: text(stdout), stderr: text(stderr), exit_status: exit_status)
   end
@@ -167,9 +168,11 @@ class Ssh::Connection
   # shell-escaped. Returns its Result whatever the exit status.
   def run_command(key, timeout: nil, **values)
     command = Ssh::Commands.fetch(key)
-    line = command.render(distros: (command.distro_specific? ? distros : []), **values)
-    line = privileged(line) if command.root?
-    exec(line, timeout: timeout || [ command.timeout, @command_timeout ].compact.min)
+    line, label = [ command.low_priority, false ].map do |low_priority|
+      text = command.render(distros: (command.distro_specific? ? distros : []), low_priority: low_priority, **values)
+      command.root? ? privileged(text) : text
+    end
+    exec(line, timeout: timeout || [ command.timeout, @command_timeout ].compact.min, label: label)
   end
 
   # Same, raising CommandError unless it succeeds.

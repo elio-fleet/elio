@@ -100,14 +100,15 @@ class Inventory::HealthStatus
   # 10: a Coolify backup is late after the time between two runs of its schedule when longer than the setting.
   # 11: alert severity of the server's groups, exploited CVEs (KEV) alert whatever their severity.
   # 12: every timer and container kept with the reasons that count them (names_all), problems set aside left out (MutedProblem).
-  VERSION = 12
+  # 13: one OVHcloud reason per kind of problem, whatever the number of addresses.
+  VERSION = 13
 
   def self.refresh_outdated!
     setting = AppSetting.current
     return if setting.health_version >= VERSION
 
     AdvisoryLock.try("health_version") do
-      Server.find_each { |server| server.refresh_health!(new_reasons: false) }
+      Server.refresh_health_together!(new_reasons: false)
       setting.update_columns(health_version: VERSION)
     end
   end

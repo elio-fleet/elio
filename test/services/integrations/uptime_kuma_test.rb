@@ -189,4 +189,21 @@ class Integrations::UptimeKumaTest < ActiveSupport::TestCase
   test "no reason before the first synchronization" do
     assert_empty Integrations::UptimeKuma.health_reasons(@integration, servers(:db))
   end
+
+  test "the response time of each synchronization is kept for the curve of the last 24 hours" do
+    enable_uptime_kuma
+    uptime_kuma_metrics
+    3.times { |i| travel_to((3 - i).hours.ago) { Integration.find_by!(kind: "uptime_kuma").sync! } }
+    monitor = UptimeKumaMonitor.where(status: 1).where.not(response_time_ms: nil).first
+    assert_equal 3, UptimeKumaSample.last_day([ monitor ]).fetch(monitor.id).size
+
+    travel_to(3.days.from_now) { Integration.find_by!(kind: "uptime_kuma").sync! }
+    assert_equal 1, monitor.samples.count, "only two days are kept"
+
+    expiry = ApplicationController.helpers.certificate_expiry(UptimeKumaMonitor.new(cert_days_remaining: 5))
+    assert_match(/5 jours/, expiry)
+    assert_match(/text-crit-ink/, expiry)
+    monitor.destroy!
+    assert_equal 0, UptimeKumaSample.where(uptime_kuma_monitor_id: monitor.id).count
+  end
 end

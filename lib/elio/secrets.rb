@@ -31,5 +31,10 @@ module Elio
     def generate
       { "SECRET_KEY_BASE" => SecureRandom.hex(64) }.merge(ENCRYPTION.values.to_h { |variable| [ variable, SecureRandom.alphanumeric(32) ] })
     end
+
+    # Those of config/deploy.yml: the registry token is yours to fill in.
+    def generate_for_kamal
+      generate.merge("ELIO_DATABASE_PASSWORD" => SecureRandom.hex(24), "ELIO_SETUP_TOKEN" => SecureRandom.hex(16), "KAMAL_REGISTRY_PASSWORD" => "")
+    end
   end
 end
