@@ -477,9 +477,11 @@ fr:
       prompt_labels:
         monitors: Sondes Uptime Kuma
         firewall: Règles de firewall
+        updates: "Procédure de mise à jour"
       prompt_placeholders:
         monitors: 'Ex. : Utilise toujours un intervalle de 60 s et une sonde par mot-clé pour les sites web.'
         firewall: 'Ex. : Pour le port SSH, mets les règles toujours en dernier.'
+        updates: "Ex. : La base de données doit toujours être sauvegardée avant."
       prompt_instructions_footer: "Texte libre, %{count} caractères au plus. N'y mettez jamais de mot de passe ni de jeton : le prompt est fait pour être collé dans une IA."
       ssh_key_application: Clé SSH de l'application
       generated: Générée le
