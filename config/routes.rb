@@ -89,6 +89,9 @@ Rails.application.routes.draw do
     resource :language, only: :update
     resource :docker, only: %i[show update], controller: "docker" do
       post :check
+      resource :registry, only: %i[create destroy], controller: "docker_registries" do
+        post :test
+      end
     end
     resources :score_providers, only: %i[new create edit update destroy], path: "vulnerabilities/providers" do
       member do
