@@ -108,7 +108,7 @@ class Inventory::HealthStatus
     return if setting.health_version >= VERSION
 
     AdvisoryLock.try("health_version") do
-      Server.find_each { |server| server.refresh_health!(new_reasons: false) }
+      Server.refresh_health_together!(new_reasons: false)
       setting.update_columns(health_version: VERSION)
     end
   end

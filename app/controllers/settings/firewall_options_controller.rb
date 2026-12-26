@@ -12,7 +12,7 @@ module Settings
         return redirect_to settings_firewall_path, alert: setting.errors.full_messages.to_sentence
       end
 
-      Server.find_each(&:refresh_health!) if setting.saved_change_to_ovh_ipv6_health?
+      Server.refresh_health_together! if setting.saved_change_to_ovh_ipv6_health?
       redirect_to settings_firewall_path, notice: t("firewall_options_controller.saved")
     end
   end
