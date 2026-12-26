@@ -99,7 +99,7 @@ en:
       found:
         one: "%{count} monitor found"
         other: "%{count} monitors found"
-      description: 'The monitors of your Uptime Kuma instance, attached to the servers they watch: a “Monitors” tab on each server, servers without a monitor, monitors down and certificates. Read-only, with an API key.'
+      description: 'The monitors of your Uptime Kuma instance, attached to the servers they watch: a “Probes” tab on each server, servers without a monitor, monitors down and certificates. Read-only, with an API key.'
       help:
         create_api_key: Create the API key
         step1_html: 'In Uptime Kuma: <em>Settings → API Keys → Generate</em> (without an expiry date, or remembering to renew it).'

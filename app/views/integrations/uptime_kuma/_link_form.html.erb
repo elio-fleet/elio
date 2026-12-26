@@ -3,7 +3,7 @@
 <div class="flex items-center justify-end gap-1">
   <%= form_with url: monitor_link_path(monitor), method: :post, class: "monitor-link-form", data: { controller: "auto-submit" } do |f| %>
     <%= f.select :server_id, [ [ t(".server"), "" ], *server_options ], { selected: monitor.server_id },
-          aria: { label: t(".server_monitor", monitor_name: monitor.name) }, data: { action: "change->auto-submit#submit" }, class: "input w-auto max-w-40 py-1 text-xs" %>
+          aria: { label: t(".server_monitor", monitor_name: monitor.name) }, data: { action: "change->auto-submit#submit" }, class: "input w-auto max-w-28 py-1 text-xs" %>
     <noscript><%= f.submit t(".attach"), class: "btn btn-secondary" %></noscript>
   <% end %>
   <% if manual %>

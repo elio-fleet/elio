@@ -155,7 +155,7 @@
       <tbody>
         <% User::PERMISSIONS.each do |permission, roles| %>
           <tr id="permission-<%= permission %>">
-            <th scope="row" class="font-normal">
+            <th scope="row" class="font-normal whitespace-normal">
               <span class="block font-medium text-ink"><%= t(".permissions.#{permission}.label") %></span>
               <span class="block text-xs text-ink-3"><%= t(".permissions.#{permission}.description") %></span>
             </th>

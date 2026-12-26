@@ -84,9 +84,10 @@ class VulnerabilitiesController < ApplicationController
     @origin = params[:origin].presence_in(ServerVulnerability::ORIGINS.keys) || "host"
   end
 
-  # The filters after the scope of servers (group, server): the origin tabs count before them.
+  # The filters after the scope of servers (group, server): the origin tabs count before them
+  # (anything but an export: a client that accepts */*, like curl, gets the page too).
   def filtered(scope)
-    @origin_counts = { "host" => scope.host.distinct.count(:cve), "image" => scope.images.distinct.count(:cve) } if request.format.html?
+    @origin_counts = { "host" => scope.host.distinct.count(:cve), "image" => scope.images.distinct.count(:cve) } unless request.format.csv? || request.format.json?
     scope = scope.at_least(@severity) if @severity
     scope = scope.fixable if @fixable_only
     scope = scope.where(cve: CveRating.where(exploited: true).select(:cve)) if @exploited_only

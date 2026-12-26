@@ -57,6 +57,14 @@ class LocaleFilesTest < ActiveSupport::TestCase
     end
   end
 
+  # A bare on / off / yes / no is a boolean in YAML: the page showed "false".
+  test "no text is a boolean" do
+    Elio::Locales.available.each do |locale|
+      booleans = self.class.texts(locale).filter_map { |key, (value, _)| key if [ true, false ].include?(value) }
+      assert_empty booleans, "quote these texts of #{locale}"
+    end
+  end
+
   test "no text is empty" do
     empty = Elio::Locales.available.flat_map do |locale|
       self.class.texts(locale).filter_map { |key, (value, path)| "#{File.basename(File.dirname(path))}/#{File.basename(path)}: #{key}" if value.to_s.strip.empty? }
