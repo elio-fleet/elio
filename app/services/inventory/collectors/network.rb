@@ -44,7 +44,7 @@ class Inventory::Collectors::Network < Inventory::Collector
         { "address" => info["local"], "family" => info["family"] == "inet" ? "ipv4" : "ipv6", "prefix" => info["prefixlen"],
           "scope" => Inventory::IpScope.of(info["local"]), "temporary" => (true if info["temporary"]) }.compact
       end
-      { "name" => name, "kind" => kind, "state" => entry["operstate"], "mac" => entry["address"].presence,
+      { "name" => name, "kind" => kind, "state" => entry["operstate"], "mac" => mac(entry["address"]),
         "up" => Array(entry["flags"]).include?("UP"), "addresses" => addresses }.compact
     end
     { "interfaces" => interfaces, "addresses" => interfaces.flat_map { |interface| interface["addresses"].map { |address| address.merge("interface" => interface["name"], "kind" => interface["kind"]) } },
@@ -72,6 +72,9 @@ class Inventory::Collectors::Network < Inventory::Collector
   def self.parse_dns(text)
     text.to_s.lines.filter_map { |line| line[/\Anameserver\s+(\S+)/, 1] }.uniq
   end
+
+  # nil for a tunnel, whose link-layer address is an IP or zeros.
+  def self.mac(address) = (address if address.to_s.match?(/\A\h{2}(:\h{2}){5}\z/) && address != "00:00:00:00:00:00")
 
   # ifname => kind, from `ip -d -j link` (linkinfo.info_kind).
   def self.parse_links(text)

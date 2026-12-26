@@ -86,6 +86,11 @@ class Inventory::Collectors::NetworkTest < ActiveSupport::TestCase
     assert_equal [], Inventory::Collectors::Network.parse_routes(nil, "ipv6")
   end
 
+  test "the link-layer address of a tunnel (an IP, zeros) is not a MAC address" do
+    assert_equal "02:00:00:00:00:01", Inventory::Collectors::Network.mac("02:00:00:00:00:01")
+    [ "203.0.113.4", "0.0.0.0", "::", "00:00:00:00:00:00", nil ].each { |address| assert_nil Inventory::Collectors::Network.mac(address) }
+  end
+
   test "changes: public and private addresses added or removed, temporary IPv6 ignored" do
     previous = { "addresses" => [ { "address" => "203.0.113.4", "scope" => "public" }, { "address" => "10.8.0.4", "scope" => "private" },
                                   { "address" => "2001:db8::aaaa", "scope" => "public", "temporary" => true } ] }

@@ -34,7 +34,7 @@
                   <% elsif interface["state"] == "DOWN" %>
                     <%= status_badge :warn, t(".no_link"), class: "interface-no-link ml-1", title: t(".no_link_hint") %>
                   <% end %>
-                  <% if interface["mac"] && interface["mac"] != "00:00:00:00:00:00" %>
+                  <% if Inventory::Collectors::Network.mac(interface["mac"]) %>
                     <span class="interface-mac block font-mono text-[11px] text-ink-3" title="<%= t(".mac") %>"><%= interface["mac"] %></span>
                   <% end %>
                 <% end %>
