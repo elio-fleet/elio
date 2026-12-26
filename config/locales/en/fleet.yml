@@ -306,6 +306,9 @@ en:
       optional: "(optional)"
       ports_servers_group_may: 'Ports or ranges (8000-8100) that the servers of the group may expose publicly. Any other public port is reported as unexpected. Empty: no check.'
       expected_ports_proto: Protocol of the ports written without one
+      vulnerability_alert_severity: Vulnerability alerts
+      settings_severity: As in the settings (%{label})
+      vulnerability_alert_severity_hint: From which severity a fixable vulnerability makes its servers critical and is notified. A server in several groups follows the strictest one.
       ssh_sources: Sources allowed to reach SSH
       ssh_sources_hint: 'The suggested firewall rules of its servers open SSH only to these sources. None checked: no restriction from this group.'
       servers: Servers
@@ -438,6 +441,12 @@ en:
     vulnerabilities:
       one: "%{count} serious fixable vulnerability"
       other: "%{count} serious fixable vulnerabilities"
+    exploited:
+      one: "%{count} vulnerability exploited by attackers (CISA KEV), fixable"
+      other: "%{count} vulnerabilities exploited by attackers (CISA KEV), fixable"
+    exploited_images:
+      one: "%{count} vulnerability exploited by attackers (CISA KEV), fixable, in Docker images"
+      other: "%{count} vulnerabilities exploited by attackers (CISA KEV), fixable, in Docker images"
     image_vulnerabilities:
       one: "%{count} serious fixable vulnerability in Docker images"
       other: "%{count} serious fixable vulnerabilities in Docker images"
@@ -480,10 +489,19 @@ en:
       edit: Edit
       delete: Delete
       delete_confirm: This note will be deleted.
+      pinned: pinned
+      pin: Pin
+      unpin: Unpin
+    pinned:
+      title: Pinned notes
+      in_journal: In the journal
   server_notes_controller:
     added: Note added.
     updated: Note updated.
     deleted: Note deleted.
+  server_note_pins_controller:
+    pinned: Note pinned at the top of the server's page.
+    unpinned: Note unpinned.
   my_key_accesses_controller:
     no_key: "No key is yours: pick it first in “My SSH keys”."
     added: "“%{name}” added to the account %{account} for %{label}, until %{time}."

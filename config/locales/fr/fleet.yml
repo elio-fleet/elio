@@ -306,6 +306,9 @@ fr:
       optional: "(facultatif)"
       ports_servers_group_may: 'Ports ou plages (8000-8100) que les serveurs du groupe peuvent exposer publiquement. Tout autre port public est signalé comme inattendu. Vide : pas de vérification.'
       expected_ports_proto: Protocole des ports écrits sans protocole
+      vulnerability_alert_severity: Alertes de vulnérabilités
+      settings_severity: Comme dans les réglages (%{label})
+      vulnerability_alert_severity_hint: À partir de quelle gravité une vulnérabilité corrigeable rend ses serveurs critiques et est notifiée. Un serveur dans plusieurs groupes suit le plus strict.
       ssh_sources: Sources autorisées pour le SSH
       ssh_sources_hint: 'Les règles de firewall proposées pour ses serveurs n''ouvrent le SSH qu''à ces sources. Aucune cochée : pas de restriction venant de ce groupe.'
       servers: Serveurs
@@ -438,6 +441,12 @@ fr:
     vulnerabilities:
       one: "%{count} vulnérabilité grave corrigeable"
       other: "%{count} vulnérabilités graves corrigeables"
+    exploited:
+      one: "%{count} vulnérabilité exploitée par des attaquants (CISA KEV), corrigeable"
+      other: "%{count} vulnérabilités exploitées par des attaquants (CISA KEV), corrigeables"
+    exploited_images:
+      one: "%{count} vulnérabilité exploitée par des attaquants (CISA KEV), corrigeable, dans des images Docker"
+      other: "%{count} vulnérabilités exploitées par des attaquants (CISA KEV), corrigeables, dans des images Docker"
     image_vulnerabilities:
       one: "%{count} vulnérabilité grave corrigeable dans des images Docker"
       other: "%{count} vulnérabilités graves corrigeables dans des images Docker"
@@ -480,10 +489,19 @@ fr:
       edit: Modifier
       delete: Supprimer
       delete_confirm: Cette note sera supprimée.
+      pinned: épinglée
+      pin: Épingler
+      unpin: Désépingler
+    pinned:
+      title: Notes épinglées
+      in_journal: Dans le journal
   server_notes_controller:
     added: Note ajoutée.
     updated: Note modifiée.
     deleted: Note supprimée.
+  server_note_pins_controller:
+    pinned: Note épinglée en haut de la page du serveur.
+    unpinned: Note désépinglée.
   my_key_accesses_controller:
     no_key: "Aucune clé n'est à vous : choisissez-la d'abord dans « Mes clés SSH »."
     added: "« %{name} » ajoutée sur le compte %{account} pendant %{label}, jusqu'à %{time}."

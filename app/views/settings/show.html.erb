@@ -105,6 +105,21 @@
     <p class="mt-2 text-xs text-ink-3"><%= t(".thresholds_help") %></p>
   <% end %>
 
+  <%= form_section t(".retention.title"), t(".retention.hint"), id: "retention" do %>
+    <div class="grid gap-4 sm:grid-cols-3">
+      <% [ [ :activity_retention_days, 0, Elio::Env.integer("ELIO_ACTIVITY_RETENTION_DAYS") ], [ :critical_retention_days, 0, t(".retention.same") ], [ :health_retention_days, 30, nil ] ].each do |field, min, placeholder| %>
+        <div>
+          <%= f.label field, t(".retention.#{field}"), class: "label text-xs" %>
+          <%= f.number_field field, in: min..AppSetting::MAX_RETENTION_DAYS, step: 1, required: placeholder.nil?, placeholder: placeholder, class: "input mt-1" %>
+        </div>
+      <% end %>
+    </div>
+    <p class="mt-2 text-xs text-ink-3"><%= t(".retention.help") %></p>
+    <p class="journal-size text-xs text-ink-3">
+      <%= @journal.oldest_at ? t(".retention.journal_size", count: @journal.events, formatted: number_with_delimiter(@journal.events), date: l(@journal.oldest_at.to_date, format: :long), size: number_to_human_size(@journal.bytes)) : t(".retention.journal_empty") %>
+    </p>
+  <% end %>
+
   <%= form_section t(".prompt_instructions"), safe_join([ t(".prompt_instructions_hint"), " ", t(".prompt_instructions_footer", count: AppSetting::PROMPT_INSTRUCTIONS_MAX) ]), id: "prompt-instructions" do %>
     <% AppSetting::PROMPT_KINDS.each do |kind| %>
       <% next if kind == "monitors" && !Integration.enabled?(:uptime_kuma) && setting.prompt_instruction(kind).nil? %>

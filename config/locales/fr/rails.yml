@@ -8,6 +8,10 @@ fr:
       notification_channel: Canal de notification
       automation: Automatisation
     attributes:
+      app_setting:
+        activity_retention_days: La conservation des événements
+        critical_retention_days: La conservation des événements critiques
+        health_retention_days: La conservation de l'historique de santé
       server:
         name: Nom
         host: Hôte
@@ -48,8 +52,11 @@ fr:
         email: Email
         password: Mot de passe
         password_confirmation: Confirmation du mot de passe
+        current_password: Le mot de passe actuel
+        unconfirmed_email: Le nouvel email
     errors:
       messages:
+        shorter_than_others: ne peut pas être plus courte que celle des autres événements
         health_threshold_range: doivent être entre 1 et 100 % (la charge entre 0,1 et 50)
         health_threshold_order: doivent avoir chaque seuil d'attention sous son seuil critique
       models:
@@ -90,6 +97,8 @@ fr:
           attributes:
             password:
               same_as_before: doit être différent du précédent
+            unconfirmed_email:
+              unchanged: est déjà l'email de votre compte
             base:
               last_admin: Il doit toujours rester au moins un administrateur actif.
         invitation:

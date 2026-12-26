@@ -11,6 +11,8 @@ class ServerNote < ApplicationRecord
   validates :body, presence: true, length: { maximum: MAX_LENGTH }
 
   scope :recent, -> { order(created_at: :desc, id: :desc) }
+  # Shown at the top of every tab of the server, the last pinned first.
+  scope :pinned, -> { where.not(pinned_at: nil).order(pinned_at: :desc, id: :desc) }
 
   # Text search of the server's journal (JournalSearch): the Markdown and the author.
   def self.search(text) = left_joins(:user).where("server_notes.body ILIKE :q OR users.email ILIKE :q", q: JournalSearch.like(text))
@@ -23,6 +25,16 @@ class ServerNote < ApplicationRecord
   def editable_by?(viewer) = viewer.present? && user_id == viewer.id
 
   def deletable_by?(viewer) = editable_by?(viewer) || viewer&.role == "admin"
+
+  # Pinned or unpinned by whoever may delete it (its author, an admin).
+  def pinnable_by?(viewer) = deletable_by?(viewer)
+
+  def pinned? = pinned_at.present?
+
+  # Pinning is not an edit: the note keeps its updated_at (edited?).
+  def pin! = update_columns(pinned_at: Time.current)
+
+  def unpin! = update_columns(pinned_at: nil)
 
   def edited? = updated_at != created_at
 

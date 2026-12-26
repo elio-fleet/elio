@@ -152,6 +152,14 @@ fr:
         over: "%{label} sur 30 jours"
         start: il y a 30 jours
         middle: 15 jours
+      90d:
+        over: "%{label} sur 90 jours"
+        start: il y a 90 jours
+        middle: 45 jours
+      1y:
+        over: "%{label} sur 1 an"
+        start: il y a 1 an
+        middle: 6 mois
     now_axis: maintenant
     breadcrumb: Fil d'Ariane
     more_actions: Plus d'actions

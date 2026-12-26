@@ -6,6 +6,7 @@ class SettingsController < ApplicationController
   def show
     @ssh_key = SshKey.current
     @rotation = KeyRotation.in_progress
+    @journal = JournalSize.current
     @configuration = Installation::Configuration.new.groups
     return unless @ssh_key
 
@@ -13,11 +14,11 @@ class SettingsController < ApplicationController
     @key_presence = KeyPresence.new
   end
 
-  # The one Save of the General page: default language, health thresholds and
-  # prompt instructions together. Changed thresholds recompute every health.
+  # The one Save of the General page: default language, health thresholds,
+  # retention and prompt instructions together. Changed thresholds recompute every health.
   def update
     setting = AppSetting.current
-    setting.assign_attributes(params.expect(app_setting: [ :default_locale, *THRESHOLDS ]))
+    setting.assign_attributes(params.expect(app_setting: [ :default_locale, *THRESHOLDS, *AppSetting::RETENTION_FIELDS ]))
     if params.key?(:prompt_instructions)
       setting.prompt_instructions_form = params.permit(prompt_instructions: AppSetting::PROMPT_KINDS)[:prompt_instructions]&.to_h || {}
     end

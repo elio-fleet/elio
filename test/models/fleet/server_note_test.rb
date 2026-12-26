@@ -60,4 +60,25 @@ class ServerNoteTest < ActiveSupport::TestCase
     assert mine.deletable_by?(users(:one))
     assert_not note("x", user: nil).editable_by?(nil)
   end
+
+  test "pinned: the last pinned first, pinning does not mark the note edited" do
+    first = ServerNote.create!(server: servers(:web), user: users(:viewer), body: "first")
+    second = ServerNote.create!(server: servers(:web), user: users(:viewer), body: "second")
+    ServerNote.create!(server: servers(:web), user: users(:viewer), body: "not pinned")
+    second.pin!
+    travel 1.minute
+    first.pin!
+
+    assert_equal [ first, second ], servers(:web).notes.pinned.to_a
+    assert_not first.reload.edited?
+    first.unpin!
+    assert_equal [ second ], servers(:web).notes.pinned.to_a
+  end
+
+  test "pinned by whoever may delete it" do
+    mine = note("x", user: users(:viewer))
+    assert mine.pinnable_by?(users(:viewer))
+    assert mine.pinnable_by?(users(:one))
+    assert_not mine.pinnable_by?(users(:operator))
+  end
 end

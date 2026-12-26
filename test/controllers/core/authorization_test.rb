@@ -37,6 +37,9 @@ class AuthorizationTest < ActionDispatch::IntegrationTest
     view: {
       "dashboard" => -> { get root_path },
       "own language" => -> { patch locale_account_path, params: { user: { locale: "en" } } },
+      "change own email" => -> { patch account_email_path, params: { user: { email: "new@example.com", current_password: "password1234" } } },
+      "confirm own email" => -> { get confirm_account_email_path(token: "x") },
+      "cancel own email change" => -> { delete account_email_path },
       "servers index" => -> { get servers_path },
       "export the fleet list" => -> { get servers_path(format: :csv) },
       "choose the fleet columns" => -> { patch server_columns_path, params: { columns: %w[disk] } },
@@ -134,6 +137,7 @@ class AuthorizationTest < ActionDispatch::IntegrationTest
       "extend a temporary access" => -> { patch server_temporary_access_path(servers(:web), 0), params: { duration: "60" } }
     },
     administer: {
+      "pin someone else's note" => -> { post server_note_pin_path(servers(:web), servers(:web).notes.create!(body: "x", user: nil)) },
       "DNS alerts" => -> { patch settings_dns_alerts_path, params: { dns_alerts: { outside: "1" } } },
       "general settings" => -> { get settings_path },
       "save the general settings" => -> { patch settings_path, params: { app_setting: { default_locale: "fr" } } },

@@ -1,5 +1,5 @@
 # A server's health history over one of PERIODS, averaged in SQL per bucket
-# so a 30-day chart stays a few hundred points whatever the collection
+# so a long chart stays a few hundred points whatever the collection
 # interval. Read by the overview tab of a server (sparklines and charts).
 class Inventory::HealthHistory
   Period = Data.define(:key, :span, :bucket)
@@ -7,17 +7,25 @@ class Inventory::HealthHistory
   PERIODS = [
     Period.new(key: "24h", span: 24.hours, bucket: 5.minutes),
     Period.new(key: "7d", span: 7.days, bucket: 1.hour),
-    Period.new(key: "30d", span: 30.days, bucket: 6.hours)
+    Period.new(key: "30d", span: 30.days, bucket: 6.hours),
+    Period.new(key: "90d", span: 90.days, bucket: 12.hours),
+    Period.new(key: "1y", span: 365.days, bucket: 2.days)
   ].index_by(&:key).freeze
   DEFAULT = "24h"
 
   attr_reader :period, :to
 
+  # The periods the history kept can fill (AppSetting#health_retention_days).
+  def self.available_periods
+    kept = AppSetting.current.health_retention_days.days
+    PERIODS.select { |_, period| period.span <= kept }
+  end
+
   def self.period_label(key) = I18n.t("inventory.health_history.periods.#{key}")
 
   def initialize(server, period: DEFAULT, now: Time.current)
     @server = server
-    @period = PERIODS.fetch(period.to_s) { PERIODS.fetch(DEFAULT) }
+    @period = self.class.available_periods.fetch(period.to_s) { PERIODS.fetch(DEFAULT) }
     @to = now
   end
 

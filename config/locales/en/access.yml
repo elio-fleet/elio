@@ -495,6 +495,18 @@ en:
         one: A new Elio key will replace the current one on the %{count} server, without interruption. Unreachable servers can be retried afterwards.
         other: A new Elio key will replace the current one on the %{count} servers, without interruption. Unreachable servers can be retried afterwards.
       key_intro_html: Elio logs in to your servers with this key. Its public key must be added to the %{file} file of the user configured on each server. The private key stays encrypted in the database and is never shown.
+      retention:
+        title: Data retention
+        hint: How many days Elio keeps what it recorded. What is older is deleted for good every night.
+        activity_retention_days: Journal (days)
+        critical_retention_days: Critical events (days)
+        health_retention_days: Health history (days)
+        same: like the others
+        help: 'For the journal, 0 keeps everything; empty, the events follow ELIO_ACTIVITY_RETENTION_DAYS and the critical ones follow the others. Health history: 30 days at least; from 90 and 365 days, the charts of a server also show 90 days and 1 year.'
+        journal_size:
+          one: 'The journal holds %{formatted} event since %{date} (%{size}).'
+          other: 'The journal holds %{formatted} events since %{date} (%{size}).'
+        journal_empty: The journal is empty.
       configuration:
         title: Configuration
         intro_html: Read from the environment variables when Elio starts. To change one, edit %{env} and restart Elio; %{doctor} checks the installation further. Secret values are never shown.

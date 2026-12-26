@@ -7,6 +7,9 @@ Rails.application.routes.draw do
     patch :default_key_account
   end
   resources :account_keys, only: %i[create destroy], path: "account/keys"
+  resource :account_email, only: %i[update destroy], path: "account/email" do
+    get :confirm
+  end
   resource :two_factor, only: %i[new create destroy], path: "account/two_factor", controller: "two_factor_settings" do
     post :backup_codes
   end
@@ -43,6 +46,8 @@ Rails.application.routes.draw do
     resources :temporary_accesses, only: %i[index update], path: "temporary-accesses"
     resources :notes, only: %i[create edit update destroy], controller: "server_notes" do
       post :preview, on: :collection
+      # Pinned at the top of the server's page.
+      resource :pin, only: %i[create destroy], controller: "server_note_pins"
     end
   end
   resource :server_pings, only: :create, path: "servers/pings"
