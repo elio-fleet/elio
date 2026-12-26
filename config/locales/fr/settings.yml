@@ -105,6 +105,11 @@ fr:
       without_name_hint: Un avertissement sur les serveurs vers lesquels aucun enregistrement d'aucune source ne pointe.
       conflict: Un nom diffère selon la source
       conflict_hint: 'Une activité quand un nom a d''autres enregistrements dans une autre source. Désactivé par défaut : une IP publique dans l''une et privée dans l''autre est souvent voulu.'
+      dangling: "Un CNAME pointe vers un nom qui n'existe pas"
+      dangling_hint: "Une activité quand aucun enregistrement n'a le nom visé, dans une zone lue par Elio : le service est en panne, ou le nom a été oublié. Un sous-domaine géré ailleurs peut être signalé à tort."
+      now: "%{count} actuellement"
+      known_addresses: "Adresses connues hors du parc (un CDN, un partenaire), jamais signalées : des IP ou des plages"
+      invalid_addresses: "Une adresse connue n'est pas une IP ou une plage valide."
       ignored_groups: 'Groupes non concernés par « sans nom DNS » :'
       save: Enregistrer les alertes DNS
       saved: Alertes DNS enregistrées.

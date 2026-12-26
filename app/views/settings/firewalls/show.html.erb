@@ -23,6 +23,18 @@
     <p class="ssh-sources-warning mt-2 flex gap-2 rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn-ink">
       <%= icon :exclamation_triangle, class: "h-4 w-4 shrink-0" %> <%= t("settings.show.ssh_sources_elio") %>
     </p>
+    <% if @elio_addresses.any? %>
+      <div class="elio-addresses mt-3 text-xs text-ink-2">
+        <p><%= t("settings.show.elio_addresses") %></p>
+        <% taken = SshSource.pluck(:name).map(&:downcase) %>
+        <ul class="mt-1.5 flex flex-wrap gap-2">
+          <% @elio_addresses.each do |address| %>
+            <% name = taken.include?("elio") || @elio_addresses.many? ? "Elio #{address}".first(40) : "Elio" %>
+            <li><%= button_to t("settings.show.add_elio_address", address: address), settings_ssh_sources_path, params: { ssh_source: { name: name, cidr: address } }, class: "btn btn-secondary" %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
     <% sources = SshSource.ordered.to_a %>
     <% if sources.any? %>
       <ul class="ssh-sources mt-3 divide-y divide-line rounded-lg border border-line">

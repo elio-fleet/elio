@@ -9,7 +9,19 @@ class ImageRegistry::UpdateCheckTest < ActiveSupport::TestCase
 
     def initialize(digests, tags = {}) = (@digests = digests) && (@tags = tags) && (@asked = [])
 
-    def tags(reference) = @tags.fetch(reference.repository, [])
+    def tags(reference)
+      @asked << "tags #{reference.repository}" if @tags.key?(reference.repository)
+      @tags.fetch(reference.repository, [])
+    end
+
+    def details(reference)
+      raise ImageRegistry::Error, "illisible" unless @details
+
+      @asked << "details #{reference.repository}:#{reference.tag}"
+      @details
+    end
+
+    attr_writer :details
 
     def digest(reference)
       @asked << "#{reference.registry}/#{reference.repository}:#{reference.tag}"
@@ -48,6 +60,49 @@ class ImageRegistry::UpdateCheckTest < ActiveSupport::TestCase
     assert_empty again.asked, "checked less than 6 hours ago"
   end
 
+  test "the date and sources of a new version are read once, and only when a server can update" do
+    details = { published_at: Time.utc(2026, 12, 20), source_url: "https://github.com/acme/app" }
+    client = FakeClient.new("library/nginx" => PULLED, "acme/app" => NEWER, "library/redis" => PULLED)
+    ImageRegistry::UpdateCheck.call(client: client)
+    update = ImageUpdate.find_by!(reference: "ghcr.io/acme/app:2")
+    assert_nil update.published_on, "a failure does not fail the check"
+    assert_nil update.error
+
+    2.times do
+      ImageUpdate.update_all(checked_at: 1.day.ago)
+      client.details = details
+      ImageRegistry::UpdateCheck.call(client: client)
+    end
+    assert_equal 1, client.asked.count("details acme/app:2")
+    assert_empty client.asked.grep(/details library\/redis/), "up to date"
+    assert_equal [ Time.utc(2026, 12, 20), "https://github.com/acme/app/releases" ], [ update.reload.published_on, update.release_notes_url ]
+
+    update.remote_digest = "sha256:#{"3" * 64}"
+    assert_nil update.published_on, "the date of the previous version"
+  end
+
+  test "the tags of a repository are asked once; a full version is checked once a day" do
+    Inventory::Snapshot.where(category: "docker").delete_all
+    docker(servers(:web), [ image("redis:7.0.11"), image("redis:7.0.12") ])
+    client = FakeClient.new({ "library/redis" => PULLED }, { "library/redis" => %w[7.0.11 7.0.12 7.0.15] })
+    ImageRegistry::UpdateCheck.call(client: client)
+    assert_equal 1, client.asked.count("tags library/redis")
+
+    ImageUpdate.update_all(checked_at: 7.hours.ago)
+    assert_equal [ false, true ], [ ImageUpdate.first.due?, ImageUpdate.new(tag: "7", checked_at: 7.hours.ago).due? ]
+    ImageUpdate.update_all(checked_at: 25.hours.ago)
+    assert ImageUpdate.first.due?
+  end
+
+  test "the release notes come from the sources, never from another kind of address" do
+    {
+      "https://github.com/acme/app.git" => "https://github.com/acme/app/releases", "https://github.com/acme/app/tree/main/docker" => "https://github.com/acme/app/releases",
+      "https://gitlab.com/group/sub/app" => "https://gitlab.com/group/sub/app/-/releases", "https://git.example.com/acme/app" => nil,
+      "javascript:alert(1)" => nil, "http://github.com/acme/app" => nil, "https://github.com/acme" => nil, "not a url" => nil, nil => nil
+    }.each { |source, url| assert_equal([ source, url ], [ source, ImageUpdate.new(registry: "ghcr.io", repository: "acme/app", source_url: source).release_notes_url ]) }
+    assert_equal "https://hub.docker.com/_/nginx", ImageUpdate.new(registry: "docker.io", repository: "library/nginx").release_notes_url
+  end
+
   test "a rate-limited registry is left for the next run" do
     client = FakeClient.new("library/nginx" => ImageRegistry::Client::RateLimited, "acme/app" => PULLED)
     ImageRegistry::UpdateCheck.call(client: client)
@@ -66,7 +121,8 @@ class ImageRegistry::UpdateCheckTest < ActiveSupport::TestCase
   end
 
   test "registry credentials of the settings, one line each" do
-    assert_equal({ "ghcr.io" => %w[alice ghp_x], "docker.io" => %w[bob dckr] }, ImageRegistry::UpdateCheck.credentials("ghcr.io alice ghp_x\n\nindex.docker.io bob dckr\nbroken\n"))
+    AppSetting.current.update!(docker_registry_credentials: "ghcr.io alice ghp_x\n\nindex.docker.io bob dckr\nbroken\n")
+    assert_equal({ "ghcr.io" => %w[alice ghp_x], "docker.io" => %w[bob dckr] }, ImageRegistry::Credentials.all)
   end
   test "a pinned version also gets the last fix of its series (an update to make) and the last version of its major" do
     servers(:web).inventory_snapshots.destroy_all

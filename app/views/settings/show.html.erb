@@ -20,8 +20,7 @@
                         confirm: t(".rotation_confirm", count: Server.count), data: { confirm_label: t(".start_rotation") } %>
         <% end %>
         <%= menu_separator %>
-        <%= menu_item t(".regenerate_key"), ssh_key_path, icon: :exclamation_triangle, method: :post, danger: true,
-                      confirm: t(".old_key_will_deleted"), data: { confirm_label: t(".regenerate_key") } %>
+        <%= menu_item t(".regenerate_key"), new_ssh_key_path, icon: :exclamation_triangle, danger: true %>
       <% end %>
     <% end %>
   </div>
@@ -48,6 +47,7 @@
     </div>
 
     <%= render "key_install", guide: @install_guide %>
+    <% if @key_reinstallation.needed? %><%= render "key_reinstallation", reinstallation: @key_reinstallation %><% end %>
     <%= render "key_presence", presence: @key_presence %>
 
     <div id="key-rotation" class="mt-5 border-t border-line pt-4 text-xs text-ink-3">

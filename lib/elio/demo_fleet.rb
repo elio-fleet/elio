@@ -83,7 +83,7 @@ module Elio
       # db-prod: everything the server page shows.
       snapshot(db, "ports", Inventory::Collectors::Ports.parse(sections(FIX.join("ports/debian12.txt"))))
       network = Inventory::Collectors::Network.parse(sections(FIX.join("network/debian13-wireguard.txt")))
-      snapshot(db, "network", network)
+      snapshot(db, "network", network.merge("elio_address" => "203.0.113.5"))
       db.update_columns(Inventory::Collectors::Network.server_attributes(network))
       services = sections(FIX.join("services/debian12.txt"))
       units = Inventory::Collectors::Services.parse_units(services["units"], Inventory::Collectors::Services.parse_unit_details(services["unit-details"]))
@@ -93,7 +93,8 @@ module Elio
       docker["disk"] = Inventory::Collectors::Docker.parse_df(File.read(FIX.join("docker/df.txt")))
       docker["images"].each { |image| image["reference"] = image["tags"].first || image["id"] }
       snapshot(db, "docker", docker.merge("docker" => "ok", "version" => "27.3.1", "scans" => { "sha256:#{"a" * 64}" => { "method" => "elio", "at" => AGO.ago.iso8601, "count" => 12 } }))
-      ImageUpdate.create!(reference: "nginx:1.27", registry: "docker.io", repository: "library/nginx", tag: "1.27", remote_digest: "sha256:#{"9" * 64}", checked_at: AGO.ago)
+      ImageUpdate.create!(reference: "nginx:1.27", registry: "docker.io", repository: "library/nginx", tag: "1.27", remote_digest: "sha256:#{"9" * 64}", checked_at: AGO.ago,
+                          details_for: "sha256:#{"9" * 64}", published_at: 3.days.ago)
       packages = Inventory::Collectors::Packages
       debian = File.read(FIX.join("packages/debian12.txt"))
       data = packages.summarize(packages.parse_dpkg(debian.split("@@elio upgradable").first.sub("@@elio dpkg\n", ""), packages.parse_upgradable(debian)) +
