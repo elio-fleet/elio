@@ -143,6 +143,7 @@ class Activity < ApplicationRecord
   def self.record!(kind, server: nil, public_key: nil, unix_user: nil, user: Current.user, **data)
     data[:server_name] ||= server&.name
     data[:public_key_name] ||= public_key&.name
+    data[:together] = true if Current.events_together
     create!(kind: kind.to_s, server: server, public_key: public_key, unix_user: unix_user, user: user, data: data.compact)
   end
 
@@ -153,6 +154,9 @@ class Activity < ApplicationRecord
   def self.category_label(category) = I18n.t("activity.categories.#{category}")
 
   def author_name = user&.email || I18n.t("activity.system")
+
+  # One of the events of a single change made to many servers: notified with them.
+  def together? = data["together"] == true
 
   def server_name = server&.name || data["server_name"]
 

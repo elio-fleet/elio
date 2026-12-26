@@ -60,6 +60,6 @@ class ServerGroupsController < ApplicationController
   end
 
   def refresh_health(server_ids)
-    Server.where(id: server_ids).where.not(health_status: nil).includes(:server_groups).find_each(&:refresh_health!)
+    Server.refresh_health_together!(Server.where(id: server_ids).where.not(health_status: nil).includes(:server_groups))
   end
 end

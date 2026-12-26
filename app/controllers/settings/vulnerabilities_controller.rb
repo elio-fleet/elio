@@ -31,7 +31,7 @@ module Settings
       setting = AppSetting.current
       attributes = params.expect(app_setting: [ :vulnerability_alert_severity, score_bands_form: {} ])
       if setting.update(attributes)
-        Server.find_each(&:refresh_health!) if setting.saved_change_to_vulnerability_alert_severity?
+        Server.refresh_health_together! if setting.saved_change_to_vulnerability_alert_severity?
         redirect_to settings_vulnerabilities_path(anchor: (attributes.key?(:score_bands_form) ? "score-colors" : nil)),
                     notice: attributes.key?(:score_bands_form) ? t("vulnerabilities_controller.colors_saved") : t("vulnerabilities_controller.alerts_saved")
       else

@@ -12,7 +12,7 @@ class Settings::DnsAlertsController < ApplicationController
 
     settings.update!(dns_alert_outside: values[:outside] == "1", dns_alert_without_name: values[:without_name] == "1", dns_alert_conflict: values[:conflict] == "1", dns_alert_dangling: values[:dangling] == "1",
                      dns_without_name_ignored_group_ids: Array(values[:ignored_group_ids]).compact_blank.map(&:to_i) & ServerGroup.ids)
-    Server.includes(:inventory_snapshots).find_each(&:refresh_health!)
+    Server.refresh_health_together!(Server.includes(:inventory_snapshots))
     redirect_to settings_integrations_path(anchor: "dns-alerts"), notice: t("settings.dns_alerts.saved"), status: :see_other
   end
 end

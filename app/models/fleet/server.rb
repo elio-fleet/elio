@@ -227,6 +227,13 @@ class Server < ApplicationRecord
     record_state_change(previous[:docker], (previous[:docker_reasons] if new_reasons), docker, DOCKER_KINDS)
   end
 
+  # The same after a change of the rules (a threshold, an alert) that may move
+  # many servers at once: each keeps its events, notified together, one
+  # message per kind, instead of one per server.
+  def self.refresh_health_together!(servers = all, **options)
+    Current.set(events_together: true) { servers.find_each { |server| server.refresh_health!(**options) } }
+  end
+
   # Translation keys of the reasons raised by the extensions (Integration.health_reasons).
   EXTENSION_REASON_PREFIXES = %w[integrations. dns.health.].freeze
 

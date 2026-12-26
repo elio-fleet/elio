@@ -26,7 +26,7 @@ class SettingsController < ApplicationController
     thresholds_changed = (setting.changed & THRESHOLDS.map(&:to_s)).any?
 
     if setting.save
-      Server.find_each(&:refresh_health!) if thresholds_changed
+      Server.refresh_health_together! if thresholds_changed
       redirect_to settings_path, notice: t("settings_controller.saved")
     else
       redirect_to settings_path, alert: setting.errors.full_messages.to_sentence
