@@ -35,7 +35,7 @@ class Ssh::KeyGeneratorTest < ActiveSupport::TestCase
 
     signature = private_key.ssh_do_sign("payload")
     assert public_key.ssh_do_verify(signature, "payload")
-    assert_raises(Ed25519::VerifyError) { public_key.ssh_do_verify(signature, "tampered") }
+    assert_not public_key.ssh_do_verify(signature, "tampered")
   end
 
   test "fingerprint is the SHA256 fingerprint of the public key" do
