@@ -595,7 +595,7 @@ fr:
       available: nouvelle version
       newer: "%{version} disponible"
       in_major: "dernière %{major}.x : %{version}"
-      published: "construite"
+      published: "construite "
       release_notes: "Ce qui change"
       current: à jour
       unknown: Pas encore vérifiée, image sans tag ou privée

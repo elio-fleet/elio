@@ -595,7 +595,7 @@ en:
       available: new version
       newer: "%{version} available"
       in_major: "newest %{major}.x: %{version}"
-      published: "built"
+      published: "built "
       release_notes: "What changed"
       current: up to date
       unknown: Not checked yet, image without a tag, or private
