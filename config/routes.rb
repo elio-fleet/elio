@@ -149,7 +149,7 @@ Rails.application.routes.draw do
   resources :packages, only: :index, path: "updates"
   resources :ports, only: :index
   resources :scheduled_tasks, only: :index, path: "scheduled-tasks"
-  resources :vulnerabilities, only: %i[index show], param: :cve, constraints: { cve: /[A-Za-z0-9-]+/ }
+  resources :vulnerabilities, only: %i[index show], param: :cve, constraints: { cve: Vulnerability::ID }
   get "docker", to: "docker#index", as: :docker
   get "docker/image_cves", to: "docker#image_cves", as: :docker_image_cves
   # Uptime Kuma extension.

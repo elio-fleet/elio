@@ -306,6 +306,25 @@ class Keys::AuthorizedKeysAccountsTest < ActiveSupport::TestCase
     end
   end
 
+  test "root creates the .ssh folder only in a home of root that nobody else can write to" do
+    chowned = @root.join("chown.log")
+    @bin.join("chown").write("#!/bin/sh\necho \"$@\" >> #{chowned}\n")
+    @bin.join("chown").chmod(0o755)
+    # The test runner is not root: `find -user 0` answers for the home named in @rooted.
+    @bin.join("find").write("#!/bin/sh\n[ \"$1\" = \"#{@root.join("dave")}\" ] && [ -e \"#{@root.join("rooted")}\" ] && echo \"$1\"\nexit 0\n")
+    @bin.join("find").chmod(0o755)
+
+    assert authorize("dave").added?
+    assert_not chowned.exist?, "the account makes the folder itself: root changes the owner of nothing"
+
+    FileUtils.rm_rf(@root.join("dave", ".ssh"))
+    @root.join("rooted").write("")
+    assert authorize("dave").added?
+    assert_equal "-h dave: #{@root.join("dave", ".ssh")}", chowned.read.strip
+    script = YAML.load_file(Rails.root.join("config/ssh_commands.yml"))["keys"]
+    %w[append_to_account replace_in_account].each { |command| assert_includes script.dig(command, "default"), '"$(find "$home" -prune -user 0 ! -perm /022)"', command }
+  end
+
   test "adding never writes through a link nor in a file the account does not own, and needs root" do
     without_chown
     root_file = @root.join("root", ".ssh", "authorized_keys")

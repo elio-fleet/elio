@@ -98,7 +98,7 @@ class ServerPrompt
   def document(kind, sections, variant: nil)
     key = [ kind, variant ].compact.join(".")
     instructions = [ AppSetting.current.prompt_instruction(kind), *group_instructions ].compact.join("\n\n").presence
-    [ t("#{key}.intro"), *sections.compact, "## #{t("task")}\n#{t("#{key}.task", ssh_port: @server.port)}",
+    [ t("#{key}.intro"), *sections.compact, "## #{t("task")}\n#{t("data_only")}\n\n#{t("#{key}.task", ssh_port: @server.port)}",
       ("## #{t("instructions")}\n#{instructions}" if instructions) ].compact.join("\n\n")
   end
 

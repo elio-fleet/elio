@@ -8,10 +8,10 @@
 #
 # Scans are kept per image ID (data["scans"]): Trivy / Grype at most once a
 # day per image, Elio's own matching again only after an update of the feed;
-# at most MAX_SCANS images per collection. An image ID is the same on every
-# server that pulled it: a fresh scan of another server is copied, with its
-# rows, instead of scanning again ("shared_from"). The disk usage
-# (`docker system df`, slow on big hosts) is read every DF_EVERY.
+# at most MAX_SCANS images per collection. Each server scans its own images,
+# even one already scanned elsewhere: a compromised server could otherwise
+# hide the CVEs of the others. The disk usage (`docker system df`, slow on
+# big hosts) is read every DF_EVERY.
 class Inventory::Collectors::Docker < Inventory::Collector
   MAX_SCANS = 10
   SCAN_COMMANDS = { "trivy" => "inventory.trivy_scan", "grype" => "inventory.grype_scan" }.freeze
@@ -226,7 +226,7 @@ class Inventory::Collectors::Docker < Inventory::Collector
         next
       end
       cve, package, installed, fixed, severity, title = fields
-      next if cve.blank? || package.blank?
+      next unless Vulnerability.valid_id?(cve) && package.present?
 
       { cve: cve, source_package: package, packages: [ package ], installed_version: installed.presence,
         fixed_version: fixed.to_s.split(",").first&.strip.presence, severity: SEVERITIES.fetch(severity.to_s.downcase, "unknown"),
@@ -238,8 +238,10 @@ class Inventory::Collectors::Docker < Inventory::Collector
   # Grype JSON: matches[] with vulnerability and artifact (and distro).
   def self.parse_grype(json)
     report = JSON.parse(json)
-    rows = Array(report["matches"]).map do |match|
+    rows = Array(report["matches"]).filter_map do |match|
       vulnerability, artifact = match["vulnerability"] || {}, match["artifact"] || {}
+      next unless Vulnerability.valid_id?(vulnerability["id"]) && artifact["name"].present?
+
       { cve: vulnerability["id"], source_package: artifact["name"], packages: [ artifact["name"] ], installed_version: artifact["version"],
         fixed_version: (Array(vulnerability.dig("fix", "versions")).first if vulnerability.dig("fix", "state") == "fixed"),
         severity: SEVERITIES.fetch(vulnerability["severity"].to_s.downcase, "unknown"), description: vulnerability["description"].to_s.squish.truncate(240).presence }
@@ -290,8 +292,7 @@ class Inventory::Collectors::Docker < Inventory::Collector
 
   # Scans the images that need it (never scanned, or a result older than
   # SCAN_EVERY with Trivy / Grype; with Elio's own matching, after an update
-  # of the feed), the oldest scans first, at most MAX_SCANS per collection; an
-  # image freshly scanned on another server is copied from it instead. The
+  # of the feed), the oldest scans first, at most MAX_SCANS per collection. The
   # others keep their previous scan and rows.
   def scan_images(data)
     previous_scans = previous&.dig("scans") || {}
@@ -306,16 +307,7 @@ class Inventory::Collectors::Docker < Inventory::Collector
     candidates = data["images"].reject do |image|
       keep?(previous_scans[image["id"]], data["scanner"]) || (data["scanner"].nil? && containers.fetch(image["id"], []).empty?)
     end
-    shared = fleet_scans(candidates.map { |image| image["id"] }, data["scanner"])
-    scanned = 0
-    candidates.sort_by { |image| previous_scans.dig(image["id"], "at").to_s }.each do |image|
-      if (copy = copy_scan(image, shared[image["id"]], data))
-        data["scans"][image["id"]] = copy
-        next
-      end
-      next if scanned >= MAX_SCANS
-
-      scanned += 1
+    candidates.sort_by { |image| previous_scans.dig(image["id"], "at").to_s }.first(MAX_SCANS).each do |image|
       data["scans"][image["id"]] = scan(image, containers.fetch(image["id"], []), data)
       break if data["scans"][image["id"]]["session_lost"]
     end
@@ -357,47 +349,6 @@ class Inventory::Collectors::Docker < Inventory::Collector
     @feeds ||= {}
     refreshed = @feeds.fetch(target.first) { @feeds[target.first] = VulnerabilityFeed.for(target.first).refreshed_at }
     refreshed.present? && Time.zone.parse(scan["at"]) > refreshed
-  end
-
-  # The fresh, successful scans of these images on the other servers, by the
-  # same method: { image ID => [scan, server, reference] }, the most recent
-  # one of each image.
-  def fleet_scans(ids, scanner)
-    return {} if ids.empty?
-
-    found = {}
-    Inventory::Snapshot.where(category: "docker").where.not(server_id: ssh.server.id)
-                       .where("jsonb_exists_any(inventory_snapshots.data->'scans', ARRAY[:ids]::text[])", ids: ids).includes(:server).each do |snapshot|
-      references = Array(snapshot.data["images"]).to_h { |image| [ image["id"], image["reference"] ] }
-      snapshot.data["scans"].slice(*ids).each do |id, scan|
-        next unless references[id] && scan["count"] && scan["error"].blank? && keep?(scan, scanner)
-        next if found[id] && found[id].first["at"] >= scan["at"]
-
-        found[id] = [ scan, snapshot.server, references[id] ]
-      end
-    end
-    found
-  end
-
-  # Copies the scan of the same image on another server with its rows, or
-  # nil when its rows are not all there (scanned here instead).
-  def copy_scan(image, shared, data)
-    return unless shared
-
-    scan, server, reference = shared
-    rows = server.server_vulnerabilities.images.where(image: reference).to_a
-    return unless rows.size == scan["count"].to_i
-
-    image["os"] = scan["os"]
-    store(data, image, rows.map { |row| shared_row(row) }, rows.first&.source || "image")
-    scan.slice("method", "at", "count", "os").merge("shared_from" => server.name)
-  end
-
-  # A row of another server as the scanner found it (its severity is set
-  # again from the score when the scanner did not rate the CVE).
-  def shared_row(row)
-    { "cve" => row.cve, "source_package" => row.source_package, "packages" => row.packages, "installed_version" => row.installed_version,
-      "fixed_version" => row.fixed_version, "severity" => row.distro_severity || row.severity, "distro_status" => row.distro_status, "description" => row.description }
   end
 
   def scan(image, users, data)

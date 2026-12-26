@@ -34,8 +34,9 @@ class PasswordResetTest < ActionDispatch::IntegrationTest
   test "the link is sent in the background, in the language of the user" do
     users(:one).update!(locale: "en")
 
-    assert_enqueued_emails(1) { post user_password_path, params: { user: { email: "one@example.com" } } }
+    assert_enqueued_with(job: SendPasswordResetJob, args: [ users(:one), "fr" ]) { post user_password_path, params: { user: { email: "one@example.com" } } }
     assert_empty ActionMailer::Base.deliveries # nothing sent during the request
+    assert_nil users(:one).reload.reset_password_token, "the token is made in the job: never one of its arguments"
     perform_enqueued_jobs
     assert_equal "Reset password instructions", ActionMailer::Base.deliveries.last.subject
   end
@@ -44,9 +45,9 @@ class PasswordResetTest < ActionDispatch::IntegrationTest
     get new_user_password_path
     assert_select "form[action=?] input[name='user[email]']", user_password_path
 
-    assert_emails(1) { post user_password_path, params: { user: { email: "one@example.com" } } }
+    assert_enqueued_jobs(1, only: SendPasswordResetJob) { post user_password_path, params: { user: { email: "one@example.com" } } }
     known = flash[:notice]
-    assert_emails(0) { post user_password_path, params: { user: { email: "nobody@example.com" } } }
+    assert_no_enqueued_jobs { post user_password_path, params: { user: { email: "nobody@example.com" } } }
 
     assert_equal known, flash[:notice]
     assert_redirected_to new_user_session_path

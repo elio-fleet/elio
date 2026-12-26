@@ -21,7 +21,8 @@ class VulnerabilitiesController < ApplicationController
   # opened from (?server_id=), the other servers and images touched. In the
   # modal of the vulnerabilities lists (turbo-frame), or as a page.
   def show
-    @cve = params[:cve].to_s.upcase
+    @cve = params[:cve].to_s
+    @cve = @cve.upcase if @cve.match?(/\Acve-/i)
     @rows = ServerVulnerability.where(cve: @cve).includes(:server).to_a
     @feed_entries = Vulnerability.where(cve: @cve).order(:source, :release).to_a
     return head(:not_found) if @rows.empty? && @feed_entries.empty? && !CveScore.exists?(cve: @cve)

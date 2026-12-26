@@ -1,7 +1,11 @@
 # "My account": password, two-factor authentication and preferences of the signed-in user.
 class AccountsController < ApplicationController
+  include Throttled
+
   skip_before_action :require_two_factor_setup, :redirect_to_password_change
   require_permission :operate, only: :default_key_account
+
+  throttle only: :password, to: 10, within: 10.minutes, redirect: :account_path, by: -> { current_user.id }
 
   def show
   end

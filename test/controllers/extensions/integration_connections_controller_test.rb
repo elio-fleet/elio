@@ -83,10 +83,14 @@ class IntegrationConnectionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name='connection[values][token]']:not([value])"
     assert_not_includes response.body, "secret-token"
 
-    patch settings_integration_connection_path("demo_multi", connection), params: { connection: { name: "Prod", values: { url: "https://b.example", token: "" } } }
+    patch settings_integration_connection_path("demo_multi", connection), params: { connection: { name: "Prod", values: { url: "https://a.example/team", token: "" } } }
     assert_redirected_to edit_settings_integration_path("demo_multi")
     connection.reload
-    assert_equal [ "Prod", "https://b.example", "secret-token" ], [ connection.name, connection.value(:url), connection.value(:token) ]
+    assert_equal [ "Prod", "https://a.example/team", "secret-token" ], [ connection.name, connection.value(:url), connection.value(:token) ]
+
+    patch settings_integration_connection_path("demo_multi", connection), params: { connection: { name: "Prod", values: { url: "https://b.example", token: "" } } }
+    assert_response :unprocessable_content
+    assert_equal "https://a.example/team", connection.reload.value(:url), "another host: the token must be typed again"
   end
 
   test "testing a new or a saved connection, without saving" do

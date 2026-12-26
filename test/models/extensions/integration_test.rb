@@ -25,12 +25,24 @@ class IntegrationTest < ActiveSupport::TestCase
 
   test "assign_form casts the values and keeps a blank secret" do
     integration = enable_demo
-    integration.assign_form("url" => " https://other.example ", "api_key" => "", "verify_ssl" => "0", "products" => [ "", "dns", "evil" ], "threshold" => "7")
-    assert_equal [ "https://other.example", "secret-key", false, %w[dns], 7 ], %i[url api_key verify_ssl products threshold].map { |key| integration.value(key) }
+    integration.assign_form("url" => " https://demo.example/other ", "api_key" => "", "verify_ssl" => "0", "products" => [ "", "dns", "evil" ], "threshold" => "7")
+    assert_equal [ "https://demo.example/other", "secret-key", false, %w[dns], 7 ], %i[url api_key verify_ssl products threshold].map { |key| integration.value(key) }
 
     integration.assign_form("api_key" => "new-key")
     assert_equal "new-key", integration.value(:api_key)
     assert_equal false, integration.value(:alert), "an unchecked box is false"
+  end
+
+  test "a new scheme, host or port asks for the secret again: it is never sent to another address" do
+    [ "https://other.example", "http://demo.example", "https://demo.example:8443" ].each do |url|
+      integration = enable_demo.tap { |demo| demo.assign_form("url" => "https://demo.example", "api_key" => "secret-key") }
+      integration.assign_form("url" => url, "api_key" => "")
+      assert_not integration.valid?, url
+      assert_nil integration.value(:api_key), url
+      integration.assign_form("url" => url, "api_key" => "typed-again")
+      assert integration.valid?, url
+      Integration.delete_all
+    end
   end
 
   test "required fields only to enable it" do
@@ -43,7 +55,7 @@ class IntegrationTest < ActiveSupport::TestCase
 
   test "URL fields must be http(s)" do
     integration = enable_demo
-    integration.assign_form("url" => "javascript:alert(1)")
+    integration.assign_form("url" => "javascript:alert(1)", "api_key" => "key")
     assert_not integration.valid?
     assert_equal [ "URL : adresse http(s) attendue (ex. https://uptime.example.com)" ], integration.errors.full_messages
     assert Integration.http_url?("https://demo.example/path")

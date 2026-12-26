@@ -64,6 +64,12 @@ class Ssh::Connection
     def title = I18n.t("ssh.connection.timeout")
   end
 
+  # The command wrote more than MAX_OUTPUT: stopped like a timeout (the
+  # session is lost too), so that a server cannot fill Elio's memory.
+  class OutputTooLargeError < CommandTimeoutError
+    def title = I18n.t("ssh.connection.output_too_large_title")
+  end
+
   class CommandError < Error
     attr_reader :result
 
@@ -82,6 +88,7 @@ class Ssh::Connection
   KNOWN_HOSTS_FILE = Rails.root.join("storage", "ssh", "known_hosts")
   DEFAULT_TIMEOUT = 10 # seconds, to connect (AppSetting#connect_timeout replaces it)
   DEFAULT_COMMAND_TIMEOUT = 60 # seconds, per command
+  MAX_OUTPUT = 32.megabytes # of each stream of a command
 
   attr_reader :server
 
@@ -144,8 +151,8 @@ class Ssh::Connection
       opened.exec(command) do |_channel, started|
         next stderr << "the server refused to run the command" unless started
 
-        opened.on_data { |_, data| stdout << data }
-        opened.on_extended_data { |_, _, data| stderr << data }
+        opened.on_data { |_, data| append(stdout, data, label) }
+        opened.on_extended_data { |_, _, data| append(stderr, data, label) }
         opened.on_request("exit-status") { |_, data| exit_status = data.read_long }
       end
     end
@@ -208,6 +215,15 @@ class Ssh::Connection
   # be written as JSON (json 3.1 raises) nor compared with UTF-8 text; bytes
   # that are not UTF-8 become "\uFFFD".
   def text(bytes) = bytes.force_encoding(Encoding::UTF_8).scrub
+
+  def append(output, data, command)
+    output << data
+    return if output.bytesize <= MAX_OUTPUT
+
+    @session.shutdown!
+    @timed_out = true
+    raise OutputTooLargeError, I18n.t("ssh.connection.output_too_large", host: server.host, command: command.truncate(80))
+  end
 
   def raise_timeout(command, timeout)
     @session.shutdown!

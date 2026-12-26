@@ -99,6 +99,14 @@ class Vulnerabilities::FixCommandsTest < ActiveSupport::TestCase
     assert_equal [ "sudo docker pull postgres:16" ], fix.image_update("postgres:16"), "no container: pulled only"
   end
 
+  test "a Compose folder named by the labels of an image inside Docker's data is never suggested" do
+    server = servers(:web)
+    folders = [ "/var/lib/docker/volumes/x/_data", "/srv/../var/lib/docker/volumes/x/_data", "relative" ]
+    server.inventory_snapshots.create!(category: "services", status: "ok", collected_at: Time.current, checked_at: Time.current, data: { "containers" =>
+      folders.each_with_index.map { |folder, index| { "name" => "c#{index}", "image" => "nginx:1.27", "working_dir" => folder, "project" => "x", "service" => "web" } } })
+    assert_equal [ "sudo docker pull nginx:1.27" ], Vulnerabilities::FixCommands.new(server, ServerVulnerability.none).image_update("nginx:1.27")
+  end
+
   test "the system and each image get their own plan" do
     server = servers(:backup)
     host = row(server, cve: "CVE-2024-9143", source_package: "openssl", packages: [ "libssl3" ], installed: "3.0.14-1~deb12u1", fixed: "3.0.15-1~deb12u1")

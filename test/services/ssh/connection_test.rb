@@ -266,6 +266,19 @@ class Ssh::ConnectionTest < ActiveSupport::TestCase
     assert_equal [ "other" ], fake.started_with[:key_data]
   end
 
+  test "a command writing without end is stopped, on both streams" do
+    big = "x" * (Ssh::Connection::MAX_OUTPUT + 1)
+    [ [ big, "" ], [ "", big ] ].each do |stdout, stderr|
+      fake = FakeSsh.new(responses: { "yes" => FakeSsh::Response.new(stdout, stderr, 0) })
+      connect(servers(:web), fake) do |ssh|
+        error = assert_raises(Ssh::Connection::OutputTooLargeError) { ssh.exec("yes") }
+        assert_equal "La commande a trop écrit sur 192.168.1.10, elle a été arrêtée : yes", error.message
+        assert_raises(Ssh::Connection::CommandTimeoutError) { ssh.exec("uname") }
+      end
+      assert fake.sessions.sole.shut_down?
+    end
+  end
+
   test "a command running past its time limit raises and shuts the session down" do
     fake = FakeSsh.new(responses: { "sleep 30" => FakeSsh::Response.new("", "", 0, true), "uname" => FakeSsh::Response.new("Linux\n", "", 0) })
     errors = []

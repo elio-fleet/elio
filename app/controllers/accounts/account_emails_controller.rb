@@ -3,7 +3,11 @@
 # current one a warning; the address changes when the link is followed, signed
 # in as the same user. Without emails, it changes at once.
 class AccountEmailsController < ApplicationController
+  include Throttled
+
   skip_before_action :require_two_factor_setup, :redirect_to_password_change
+
+  throttle only: :update, to: 10, within: 10.minutes, redirect: :account_path, by: -> { current_user.id }
 
   def update
     attributes = params.expect(user: %i[email current_password])

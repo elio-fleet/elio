@@ -1,7 +1,12 @@
 # Enabling / disabling 2FA and regenerating backup codes for the signed-in user.
 # The secret being set up stays in the session until a code confirms it.
 class TwoFactorSettingsController < ApplicationController
+  include Throttled
+
   skip_before_action :require_two_factor_setup, only: %i[new create]
+
+  # A session left open must not allow guessing the code.
+  throttle only: %i[destroy backup_codes], to: 10, within: 10.minutes, redirect: :account_path, by: -> { current_user.id }
 
   def new
     return redirect_to(account_path, alert: t("flash.two_factor.already_enabled")) if current_user.two_factor_enabled?

@@ -305,6 +305,7 @@ fr:
       present: déjà présente
       removed: retirée
       absent: déjà absente
+      internal_error: "erreur interne (%{class})"
   ssh:
     diagnosis:
       steps:
@@ -356,6 +357,8 @@ fr:
       host_key_details: La clé d'hôte de %{host} a changé (%{fingerprint}). Connexion refusée.
       connection_details: 'Impossible de se connecter à %{host}:%{port} (%{class}: %{message})'
       session_closed: La session a été fermée après un délai dépassé.
+      output_too_large_title: Sortie trop volumineuse
+      output_too_large: "La commande a trop écrit sur %{host}, elle a été arrêtée : %{command}"
       command_timeout: 'La commande n''a pas répondu en %{timeout} s sur %{host} : %{truncate}'
   public_key_accesses_controller:
     choose_server: Choisissez au moins un serveur.

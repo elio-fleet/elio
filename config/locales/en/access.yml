@@ -305,6 +305,7 @@ en:
       present: already present
       removed: removed
       absent: already absent
+      internal_error: "internal error (%{class})"
   ssh:
     diagnosis:
       steps:
@@ -356,6 +357,8 @@ en:
       host_key_details: The host key of %{host} has changed (%{fingerprint}). Connection refused.
       connection_details: 'Cannot connect to %{host}:%{port} (%{class}: %{message})'
       session_closed: The session was closed after a timeout.
+      output_too_large_title: Output too large
+      output_too_large: "The command wrote too much on %{host}, it was stopped: %{command}"
       command_timeout: 'The command did not answer within %{timeout} s on %{host}: %{truncate}'
   public_key_accesses_controller:
     choose_server: Choose at least one server.

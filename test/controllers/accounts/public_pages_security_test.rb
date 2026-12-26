@@ -2,6 +2,8 @@ require "test_helper"
 
 # Rate limits and first setup token of the public pages (AUDIT.md S2, S4).
 class PublicPagesSecurityTest < ActionDispatch::IntegrationTest
+  include Devise::Test::IntegrationHelpers
+
   setup { Throttled::STORE.clear }
   teardown { Throttled::STORE.clear }
 
@@ -16,6 +18,18 @@ class PublicPagesSecurityTest < ActionDispatch::IntegrationTest
     travel 6.minutes do
       post user_session_path, params: { user: { email: users(:one).email, password: "password1234" } }
       assert_redirected_to root_path
+    end
+  end
+
+  test "the pages of the account that check a password or a code: 10 attempts per user" do
+    sign_in users(:one)
+    { [ :post, backup_codes_two_factor_path ] => { code: "000000" }, [ :patch, password_account_path ] => { user: { current_password: "wrong" } },
+      [ :patch, account_email_path ] => { user: { email: "new@example.com", current_password: "wrong" } } }.each do |(verb, path), params|
+      10.times { public_send(verb, path, params: params) }
+      assert_no_match "Trop de tentatives", flash[:alert].to_s, path
+      public_send(verb, path, params: params, env: { "REMOTE_ADDR" => "203.0.113.7" })
+      assert_redirected_to account_path
+      assert_match "Trop de tentatives", flash[:alert], path
     end
   end
 
