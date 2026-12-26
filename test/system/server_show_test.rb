@@ -43,6 +43,8 @@ class ServerShowTest < ApplicationSystemTestCase
     execute_script("window.noFullReload = true")
 
     within("#server-health") do
+      # Turbo loses a click on a link of a frame that is still finishing its load.
+      assert_selector "turbo-frame[complete]:not([busy])", text: "Diagnostiquer"
       click_on "Diagnostiquer"
       assert_selector ".ssh-diagnosis-result", text: "Échec : Port SSH ouvert"
       assert_selector ".ssh-diagnosis-step[data-step=dns][data-status=ok]"
