@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_230000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_240000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -425,6 +425,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_230000) do
     t.string "matched_address"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["expires_at"], name: "index_ovh_resources_on_expires_at"
     t.index ["kind", "external_id"], name: "index_ovh_resources_on_kind_and_external_id", unique: true
     t.index ["server_id"], name: "index_ovh_resources_on_server_id"
   end

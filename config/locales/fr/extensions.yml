@@ -141,11 +141,12 @@ fr:
         ipv6_not_covered: 'Ports joignables en IPv6 sans le firewall réseau OVH : %{ports}'
         no_reverse: Pas de reverse DNS pour %{ip}
         reverse_mismatch: Reverse DNS de %{ip} (%{reverse}) ≠ hostname
+        reverses_mismatch: "Reverse DNS différents du hostname : %{ips}"
       endpoint: Point d'accès
       ovh_eu: OVHcloud Europe (ovh-eu)
       ovh_ca: OVHcloud Canada (ovh-ca)
       ovh_us: OVHcloud US (ovh-us)
-      consumer_key_hint: 'créée avec seulement des droits GET : voir « Droits à donner à la clé API ».'
+      consumer_key_hint: 'créée avec seulement des droits GET : voir les étapes pour créer la clé.'
       products: Ressources à lire
       zones: Zones DNS
       zones_hint: vide = toutes les zones du compte.
@@ -156,6 +157,9 @@ fr:
       expiring_days: Seuil d'expiration (jours)
       expiring_ignore_auto_renew: Ignorer les services en renouvellement automatique
       alert_firewall_disabled: Firewall réseau OVH désactivé sur une IP d'un serveur
+      alert_mitigation: "Attaque sur une IP, filtrée par l'anti-DDoS"
+      alert_mitigation_hint: "vue seulement lors d'une synchronisation : une attaque plus courte peut passer inaperçue."
+      missing_rights: ". Droits manquants : %{rights}"
       alert_reverse_mismatch: Reverse DNS absent ou différent du hostname
       alert_unmanaged_service: Service OVH rattaché à aucun serveur du parc
       alert_unmanaged_service_hint: une machine payée mais pas suivie par Elio.
@@ -166,6 +170,16 @@ fr:
       help:
         create_key: créer la clé (%{value})
         rights_give_api_key: Droits à donner à la clé API
+        first_key: "Créer la clé d'API"
+        granted_writes: "La clé peut écrire : recréez-en une en lecture seule"
+        right_missing: "manquant"
+        right_writes: "peut écrire, inutile"
+        granted_missing:
+          one: "%{count} droit manque à la clé"
+          other: "%{count} droits manquent à la clé"
+        granted_ok:
+          one: "Droits de la clé : %{count}, en lecture seule"
+          other: "Droits de la clé : %{count}, en lecture seule"
         rights_ovhcloud_api_key: Droits de la clé API OVHcloud
         close: Fermer
         open_ovhcloud_key_creation: 'Ouvrez la page de création de clé d''OVHcloud, déjà remplie avec ces droits :'
@@ -216,10 +230,10 @@ fr:
             one: "%{count} enregistrement DNS"
             other: "%{count} enregistrements DNS"
       product_labels:
-        ip: service
+        ip: "Adresses IP (type, service, reverse)"
         firewall: Firewall réseau des IP
         mitigation: Anti-DDoS (mitigation)
-        dns: AAAA
+        dns: "Zones DNS (A, AAAA, CNAME)"
         dedicated: Serveurs dédiés
         vps: VPS
         cloud: Instances Public Cloud
@@ -349,6 +363,8 @@ fr:
       description: Les enregistrements A, AAAA et CNAME de vos domaines servis par Gandi LiveDNS, rattachés aux serveurs vers lesquels ils pointent, et vos domaines avec leur date d'expiration (alerte en option).
       api_token: Jeton d'accès personnel
       api_token_hint: Un jeton avec des droits de lecture seulement (voir ci-dessous). Les jetons Gandi expirent, renouvelez-le à temps.
+      token_expires_on: "Le jeton expire le"
+      token_expires_on_hint: "comme indiqué par Gandi à la création du jeton. Elio prévient avant cette date : Gandi ne la donne pas à son API."
       organization: Organisation (ID de partage)
       organization_hint: "Facultatif : l'ID de l'organisation Gandi propriétaire des domaines. Vide : seulement les domaines de votre organisation personnelle."
       domains: Domaines à lire
@@ -382,6 +398,7 @@ fr:
         step4_html: "Collez le jeton ici ; si les domaines appartiennent à une autre organisation que votre organisation personnelle, collez son ID dans <strong>Organisation</strong>."
         reads_html: "Elio ne fait que lire, avec le jeton dans un en-tête <code>Authorization: Bearer</code> : <code>GET /v5/livedns/domains</code>, <code>GET /v5/livedns/domains/{domaine}/records</code> et <code>GET /v5/domain/domains</code>. Pas encore essayé sur un vrai compte Gandi."
         domains: Domaines
+        open_admin: "Ouvrir dans l'admin Gandi"
         domains_count:
           one: "%{count} domaine à la dernière synchronisation"
           other: "%{count} domaines à la dernière synchronisation"
@@ -584,6 +601,9 @@ fr:
   ovh:
     index:
       none_services: Aucun service OVHcloud
+      pick: "Cocher %{name}"
+      add_to_fleet: "Ajouter au parc"
+      bulk_attach: "Rattacher les ressources cochées à"
       none_ips: Aucune adresse IP OVHcloud
       none_hint: Le compte relié n'a ni serveur dédié, ni VPS, ni instance, ni bloc d'IP à rattacher.
       services: Services
@@ -674,6 +694,14 @@ fr:
     detached: Sonde « %{monitor_name} » rattachée à aucun serveur.
     automatic: 'Sonde « %{monitor_name} » : rattachement automatique.'
     automatic_on: 'Sonde « %{monitor_name} » : rattachement automatique à « %{server_name} ».'
+  ovh_link_batches_controller:
+    attached:
+      one: "%{count} ressource rattachée à « %{server_name} »."
+      other: "%{count} ressources rattachées à « %{server_name} »."
+    detached:
+      one: "%{count} ressource rattachée à aucun serveur."
+      other: "%{count} ressources rattachées à aucun serveur."
+    none_selected: "Cochez au moins une ressource et choisissez un serveur."
   ovh_links_controller:
     attached: "« %{resource_name} » rattaché à « %{server_name} »."
     detached: "« %{resource_name} » rattaché à aucun serveur."
@@ -687,6 +715,7 @@ fr:
     data_deleted: Données de l'extension %{label} supprimées.
     turn_off_first: Désactivez l'extension avant de supprimer ses données.
   ovh_helper:
+    manager: "Ouvrir chez OVHcloud"
     from_source: depuis %{source}
     no_firewall: 'OVH : pas de firewall'
     in_days:
