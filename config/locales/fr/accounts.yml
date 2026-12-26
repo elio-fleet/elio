@@ -10,6 +10,10 @@ fr:
       release_confirm: "« %{name} » ne sera plus votre clé. Elle reste dans le trousseau et sur les serveurs."
       missing_html: Votre clé n'est pas dans le trousseau ? %{link}, puis revenez ici.
       add_to_keyring: Ajoutez-la
+      default_account: Compte par défaut
+      default_account_placeholder: Le compte d'Elio
+      default_account_hint: Choisi d'abord par « Ajouter ma clé temporairement » sur un serveur où Elio a lu ce compte (root, deploy…). Vide, ou non lu sur le serveur, le compte d'Elio.
+      save_default_account: Enregistrer
     my_accesses:
       title: Mes accès temporaires
       intro: Vos clés ajoutées pour un temps sur des serveurs (« Ajouter ma clé temporairement ») et pas encore terminées. Prolongez ou retirez-en une depuis les accès temporaires de son serveur.
@@ -23,10 +27,6 @@ fr:
       new_email: Nouvel email
       current_password: Mot de passe actuel
       submit: Changer l'email
-      default_account: Compte par défaut
-      default_account_placeholder: Le compte d'Elio
-      default_account_hint: Choisi d'abord par « Ajouter ma clé temporairement » sur un serveur où Elio a lu ce compte (root, deploy…). Vide, ou non lu sur le serveur, le compte d'Elio.
-      save_default_account: Enregistrer
     language:
       title: Langue
       hint: La langue de l'interface pour vous. Automatique suit votre navigateur, sinon la langue de cet Elio.
