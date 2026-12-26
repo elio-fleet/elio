@@ -10,7 +10,7 @@ module Settings
     def update
       setting = AppSetting.current
       if setting.update(params.expect(app_setting: FIELDS))
-        Server.find_each(&:refresh_health!)
+        Server.refresh_health_together!
         redirect_to settings_path(anchor: "health-thresholds"), notice: t("health_thresholds_controller.saved")
       else
         redirect_to settings_path(anchor: "health-thresholds"), alert: t("health_thresholds_controller.invalid", full_messages_to_sentence: setting.errors.full_messages.to_sentence)

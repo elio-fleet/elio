@@ -3,7 +3,7 @@
 class CheckKeyRotationJob < ApplicationJob
   include TracksTaskItem
 
-  queue_as :default
+  runs_in :inventory
 
   discard_on ActiveJob::DeserializationError
 

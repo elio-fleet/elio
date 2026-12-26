@@ -120,4 +120,48 @@ class ServerNotesControllerTest < ActionDispatch::IntegrationTest
       servers(:web).destroy!
     end
   end
+
+  test "a note written from an event: on its page, in the journal of the server, kept once the event is gone" do
+    event = Activity.record!(:server_rebooted, server: servers(:web), user: nil)
+    sign_in users(:viewer)
+
+    get activities_path
+    assert_select "##{ActionView::RecordIdentifier.dom_id(event)} a.activity-note[href=?]", activity_path(event, anchor: "event-notes"), "Ajouter une note"
+    get activity_path(event)
+    assert_select "#event-notes form[action=?] input[type=hidden][name='server_note[activity_id]'][value=?]", server_notes_path(servers(:web)), event.id.to_s
+
+    post server_notes_path(servers(:web)), params: { server_note: { body: "New kernel", activity_id: event.id } }
+    assert_redirected_to activity_path(event, anchor: "event-notes")
+    note = servers(:web).notes.sole
+    assert_equal [ event, event.summary ], [ note.activity, note.about ]
+
+    get activity_path(event)
+    assert_select "#event-notes article.server-note .note-body", "New kernel"
+    assert_select "#event-notes .note-about", 0
+    get server_path(servers(:web), tab: "journal")
+    assert_select "article.server-note .note-about a[href=?]", activity_path(event), event.summary
+    assert_select "a.activity-note", text: "1 note"
+
+    Activity.where(id: event.id).delete_all
+    get server_path(servers(:web), tab: "journal")
+    assert_select "article.server-note .note-about", text: /#{Regexp.escape(event.summary)}/
+    assert_select "article.server-note .note-about a", 0
+  end
+
+  test "an event of another server is refused; a deleted server's or a note's takes none" do
+    other = Activity.record!(:server_rebooted, server: servers(:db), user: nil)
+    sign_in users(:viewer)
+    assert_no_difference -> { ServerNote.count } do
+      post server_notes_path(servers(:web)), params: { server_note: { body: "x", activity_id: other.id } }
+    end
+    assert_response :not_found
+    assert_not servers(:web).notes.new(body: "x", activity: other).valid?
+
+    assert_not Activity.record!(:server_note_added, server: servers(:web), user: nil, excerpt: "x").annotatable?
+    alone = Activity.record!(:server_rebooted, user: nil, server_name: "Gone")
+    sign_in users(:viewer)
+    get activity_path(alone)
+    assert_response :success
+    assert_select "#event-notes", 0
+  end
 end

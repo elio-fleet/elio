@@ -173,13 +173,13 @@ class Installation::Doctor
     check(:failure, "mail", :failed, fix: :failed_fix, server: server, error: e.message.strip.truncate(150))
   end
 
-  # Connects as Action Mailer would (STARTTLS when offered, authentication
+  # Connects as Action Mailer would (SMTPS, or STARTTLS when offered; authentication
   # with a user name), then leaves without sending anything.
   def try_smtp(settings)
     smtp = Net::SMTP.new(settings[:address], settings[:port])
     smtp.open_timeout = settings[:open_timeout]
     smtp.read_timeout = settings[:read_timeout]
-    smtp.enable_starttls_auto if settings[:enable_starttls_auto]
+    settings[:tls] ? smtp.enable_tls : smtp.enable_starttls_auto
     smtp.start(helo: @env["ELIO_HOST"].presence || "localhost", user: settings[:user_name], secret: settings[:password], authtype: settings[:authentication]) { }
   end
 

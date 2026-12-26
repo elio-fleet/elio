@@ -12,7 +12,7 @@ class IntegrationDataTest < ApplicationSystemTestCase
     visit edit_settings_integration_path("uptime_kuma")
     assert_text "Les données lues sur le service sont gardées pour une prochaine activation."
     find("#integration-actions summary").click
-    accept_app_confirm { click_on "Supprimer les données" }
+    accept_app_confirm(type: "Uptime Kuma") { click_on "Supprimer les données" }
 
     assert_text "Données de l'extension Uptime Kuma supprimées."
     assert_no_selector "#integration-actions"

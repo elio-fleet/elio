@@ -20,6 +20,9 @@ en:
       one: "%{first_names} and %{count} other failed"
       other: "%{first_names} and %{count} others failed"
     clock: Clock not synchronized
+    package_lists_old:
+      one: "Package lists not refreshed for %{count} day: updates may be missing"
+      other: "Package lists not refreshed for %{count} days: updates may be missing"
     oom_kills:
       one: "%{count} process killed for lack of memory in 24 h"
       other: "%{count} processes killed for lack of memory in 24 h"
@@ -65,6 +68,7 @@ en:
       commands: the commands marked root
       fix_html: "These details can be read only as root: log in as root, or let this account use sudo without a password (<code>NOPASSWD</code>, command on the settings page, SSH key section). For Docker alone, adding the account to the docker group is enough. Elio does not offer a sudoers line restricted to its own commands: it runs too many different ones as root (see %{commands}) for such a line to stay complete."
     system_card:
+      time_zone_expected: "expected: %{zone}"
       restarts: Reboots and upgrades
       machine: Machine
       system: System
@@ -245,6 +249,8 @@ en:
       firewall_html: 'Firewall: %{firewall_label}'
       expected_ports_html: 'Expected ports: %{filter_map}'
       docker_publishes_ports_adding: 'Docker publishes ports by adding its own rules: the firewall (ufw, firewalld) does not filter them. Publish them on 127.0.0.1 (“127.0.0.1:8080:80”) or filter them in the DOCKER-USER chain.'
+      ipv6_only: "IPv6 only"
+      ipv6_only_hint: "Nothing answers on this port in IPv4: a rule or a test in IPv4 does not concern it."
       port: Port
       listening: Listening on
       service_container: Service / container
@@ -454,7 +460,8 @@ en:
       docker_drop: "# To close it: uncomment the next line. It covers IPv4 through %{interface}, the local network included, and is lost at reboot unless you save it (netfilter-persistent)."
       elio_added: "# %{address} is the address Elio connects from: it is in none of these sources, so it is added here."
       ssh_sources_elio: "# Elio's own address must be among them, otherwise Elio loses its SSH access."
-      ipv6_blocked: "# All the incoming IPv6 is blocked: the ports below are allowed from IPv4 only (from 0.0.0.0/0). Keep IPV6=yes in /etc/default/ufw."
+      ipv6_blocked: "# The incoming IPv6 is blocked: the ports allowed “from 0.0.0.0/0” are allowed in IPv4 only. Keep IPV6=yes in /etc/default/ufw."
+      ipv6_only: "# %{key} (%{label}) listens in IPv6 only, which is blocked: nothing will reach it. Keep this port open in IPv6 if it is needed."
       docker: "# %{key} published by Docker (%{container}): ufw does not filter it. Publish it on 127.0.0.1 or filter it in the DOCKER-USER chain."
       unexpected: "# %{key} (%{label}): unexpected port, to close or to add to the expected ports of the group"
       no_expected_ports: "# No expected ports for the groups of this server: only SSH, 80 and 443 are allowed below, the others are commented. List the expected ports of the group (Servers → Groups) to allow them."

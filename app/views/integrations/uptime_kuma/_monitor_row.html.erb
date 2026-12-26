@@ -1,4 +1,4 @@
-<%# One probe; `show_server`: column of the server it is attached to (fleet page); `show_uptime`: the uptime column (only when the instance publishes it). %>
+<%# One probe; `response_times`: UptimeKumaSample.last_day; `show_server`: column of the server it is attached to (fleet page); `show_uptime`: the uptime column (only when the instance publishes it). %>
 <tr id="<%= dom_id(monitor) %>" class="monitor-row" data-state="<%= monitor.state %>">
   <td class="pl-4">
     <%= link_to monitor.name, monitor.dashboard_url(base_url), target: "_blank", rel: "noopener", class: "font-medium hover:text-accent hover:underline" %>
@@ -22,16 +22,14 @@
   <td class="monitor-target font-mono text-xs">
     <%= monitor.target || "—" %>
     <% if (via = monitor_via(monitor)) %><span class="block font-sans text-[11px] text-ink-3">via <%= via %></span><% end %>
+    <% if (resource = coolify_monitored_resource(monitor)) %><span class="monitor-resource block font-sans text-[11px] text-ink-3"><%= source_tag "Coolify" %> <%= resource.name %></span><% end %>
   </td>
   <td><%= monitor_status_badge(monitor) %></td>
-  <td class="monitor-response whitespace-nowrap text-xs tabular-nums"><%= monitor.response_time_ms ? "#{number_with_precision(monitor.response_time_ms, precision: 1, strip_insignificant_zeros: true)} ms" : "—" %></td>
+  <td class="monitor-response whitespace-nowrap text-xs tabular-nums"><%= monitor.response_time_ms ? "#{number_with_precision(monitor.response_time_ms, precision: 1, strip_insignificant_zeros: true)} ms" : "—" %>
+    <%= response_sparkline(response_times[monitor.id]) %></td>
   <% if local_assigns.fetch(:show_uptime, true) %><td class="monitor-uptime whitespace-nowrap text-xs"><%= uptime_percent(monitor.uptime_ratio("1d")) %> · <%= uptime_percent(monitor.uptime_ratio("30d")) %></td><% end %>
   <td class="whitespace-nowrap text-xs">
-    <% if monitor.cert_days_remaining %>
-      <span class="<%= monitor.cert_days_remaining <= 14 ? "text-warn-ink" : "text-ink-2" %>"><%= monitor.cert_days_remaining %> j</span>
-    <% else %>
-      <span class="text-ink-3">—</span>
-    <% end %>
+    <%= certificate_expiry(monitor) %>
   </td>
   <% if can?(:operate) %>
     <td class="pr-4 text-right">

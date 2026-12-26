@@ -100,14 +100,15 @@ class Inventory::HealthStatus
   # 10: a Coolify backup is late after the time between two runs of its schedule when longer than the setting.
   # 11: alert severity of the server's groups, exploited CVEs (KEV) alert whatever their severity.
   # 12: every timer and container kept with the reasons that count them (names_all), problems set aside left out (MutedProblem).
-  VERSION = 12
+  # 13: one OVHcloud reason per kind of problem, whatever the number of addresses.
+  VERSION = 13
 
   def self.refresh_outdated!
     setting = AppSetting.current
     return if setting.health_version >= VERSION
 
     AdvisoryLock.try("health_version") do
-      Server.find_each { |server| server.refresh_health!(new_reasons: false) }
+      Server.refresh_health_together!(new_reasons: false)
       setting.update_columns(health_version: VERSION)
     end
   end
@@ -175,8 +176,21 @@ class Inventory::HealthStatus
     reasons << self.class.reason("warn", :oom_kills, count: oom_kills) if oom_kills.positive?
     if @os&.collected? && Inventory::EndOfLife.status(@os.data["id"], @os.data["version_id"]).ended?
       reasons << self.class.reason("warn", :unsupported, name: @os.data["name"])
+    elsif package_lists_age && package_lists_age >= PACKAGE_LISTS_MAX_AGE
+      reasons << self.class.reason("warn", :package_lists_old, count: package_lists_age)
     end
     reasons
+  end
+
+  # Days without new package lists from which the pending updates cannot be
+  # trusted: the security repositories change almost every day. Not said of a
+  # system no longer supported, whose lists do not change any more.
+  PACKAGE_LISTS_MAX_AGE = 30
+
+  def package_lists_age
+    at = Time.zone.parse(data["package_lists_at"].to_s) or return
+
+    ((Time.current - at) / 1.day).floor
   end
 
   # Processes the kernel killed for lack of memory in the last

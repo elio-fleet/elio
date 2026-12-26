@@ -45,6 +45,7 @@ class Inventory::Collectors::Health < Inventory::Collector
       "failed_units" => sections["failed"].to_s.lines.filter_map { |line| line.split.first.presence },
       "failed_units_details" => parse_failed_details(sections["failed_details"]).presence,
       **updates(sections, previous, now),
+      "package_lists_at" => package_lists_at(sections["lists_at"]),
       "ntp_synchronized" => { "yes" => true, "no" => false }[sections["ntp"].to_s.strip],
       **oom_kills(sections, previous, now)
     }.compact
@@ -138,6 +139,14 @@ class Inventory::Collectors::Health < Inventory::Collector
     updates ? { "updates" => updates, "updates_stamp" => stamp, "updates_checked_at" => now.utc.iso8601 } : {}
   end
   private_class_method :updates
+
+  # When apt last received package lists: the pending updates are only those
+  # known then. Not `lists/partial`, touched by a refresh that failed too.
+  def self.package_lists_at(text)
+    seconds = text.to_s[/\A\s*(\d+)/, 1].to_i
+    Time.at(seconds).utc.iso8601 if seconds.positive?
+  end
+  private_class_method :package_lists_at
 
   # The kernel counts the processes it killed for lack of memory since boot
   # (/proc/vmstat oom_kill, Linux >= 4.13, readable without root). The new

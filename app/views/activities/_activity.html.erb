@@ -13,6 +13,10 @@
       <% if activity.server && local_assigns.fetch(:show_server, true) %>
         · <%= link_to activity.server.name, server_path(activity.server), class: "hover:text-accent hover:underline", data: { turbo_frame: "_top" } %>
       <% end %>
+      <% if activity.annotatable? %>
+        · <%= link_to activity.notes.size.positive? ? t("activities.activity.notes", count: activity.notes.size) : t("activities.activity.add_note"), activity_path(activity, anchor: "event-notes"),
+                class: "activity-note hover:text-accent hover:underline", data: { turbo_frame: "_top" } %>
+      <% end %>
     </p>
     <% if repeats.any? %>
       <details class="activity-repeat-list mt-1 text-xs text-ink-3">

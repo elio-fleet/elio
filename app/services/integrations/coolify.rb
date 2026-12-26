@@ -171,7 +171,7 @@ class Integrations::Coolify < Integrations::Base
       return [] unless integration.value(:alert_stale_key) && resources.none? { |resource| resource.kind == "server" }
 
       hosts = integration.connections.filter_map(&:group)
-      return [] if hosts.any? { |host| ServerDirectory.new([ server ]).by_host(host) }
+      return [] if hosts.any? { |host| ServerDirectory.new([ server ]).at(host) }
 
       known = known_keys(integration)
       server.account_snapshots.flat_map(&:keys).map(&:fingerprint).uniq.filter_map { |fingerprint| known[fingerprint] }.uniq.map do |key|

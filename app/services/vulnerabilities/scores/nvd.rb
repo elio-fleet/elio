@@ -57,20 +57,25 @@ class Vulnerabilities::Scores::Nvd < Vulnerabilities::Scores::Base
     raise
   end
 
+  # The feed of a year (or of the last changes), imported by hand.
+  def import(path, cves) = read_file(path, File.basename(path), cves.to_set).size
+
   # Stores the scores of the wanted CVEs of a feed; returns their ids.
   def read_feed(name, wanted)
+    Vulnerabilities::Download.open(format(FEED, name: name)) { |path| return read_file(path, name, wanted) }
+  end
+
+  def read_file(path, name, wanted)
     found = []
     batch = []
-    Vulnerabilities::Download.open(format(FEED, name: name)) do |path|
-      Zlib::GzipReader.open(path) do |gzip|
-        Vulnerabilities::JsonObjectStream.each_element(gzip, key: "vulnerabilities") do |item|
-          cve = item.dig("cve", "id")
-          next unless wanted.include?(cve)
+    Zlib::GzipReader.open(path) do |gzip|
+      Vulnerabilities::JsonObjectStream.each_element(gzip, key: "vulnerabilities") do |item|
+        cve = item.dig("cve", "id")
+        next unless wanted.include?(cve)
 
-          found << cve
-          batch << { cve: cve, **(score_of(item["cve"])&.to_h || { score: nil }) }
-          (CveScore.store(provider.key, batch); batch.clear) if batch.size >= 1000
-        end
+        found << cve
+        batch << { cve: cve, **(score_of(item["cve"])&.to_h || { score: nil }) }
+        (CveScore.store(provider.key, batch); batch.clear) if batch.size >= 1000
       end
     end
     CveScore.store(provider.key, batch)

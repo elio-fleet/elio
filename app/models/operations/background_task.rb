@@ -12,13 +12,14 @@ class BackgroundTask < ApplicationRecord
   # Runs that can be started again on their servers (all, or only the failed
   # ones), with the job of each server; a key rotation check is for admins.
   SERVER_JOBS = { "inventory" => "Inventory::CollectJob", "keys_scan" => "ScanServerJob", "key_rotation_check" => "CheckKeyRotationJob" }.freeze
-  ADMIN_RERUNS = %w[key_rotation_check automation].freeze
+  ADMIN_RERUNS = %w[key_rotation_check automation integration].freeze
   RERUN_KEYS = %w[background_task.rerun_label background_task.rerun_failed_label].freeze
   # A server is "slow" in a run from this duration (and twice the median).
   SLOW_MIN = 10.seconds
 
   belongs_to :user, optional: true
   belongs_to :automation, optional: true
+  belongs_to :integration, optional: true
   has_many :items, -> { order(:server_name, :id) }, class_name: "BackgroundTaskItem", inverse_of: :task, dependent: :delete_all
 
   validates :kind, inclusion: { in: KINDS }
@@ -68,10 +69,10 @@ class BackgroundTask < ApplicationRecord
   # the caller enqueues its job: BackgroundTask.enqueue!(…) { |item| Job.perform_later(item.server, task_item: item) }.
   # `label`: a text, or a LocalizedText.part written in each reader's language
   # (the plain label, in the current language, stays for the text search).
-  def self.enqueue!(kind:, label:, servers:, user: Current.user, automation: nil)
+  def self.enqueue!(kind:, label:, servers:, user: Current.user, automation: nil, integration: nil)
     localized = label.to_json if label.is_a?(Hash)
     task = transaction do
-      create!(kind: kind, label: localized ? LocalizedText.render(localized) : label, localized_label: localized, user: user, automation: automation).tap { |created| created.add_items!(servers) }
+      create!(kind: kind, label: localized ? LocalizedText.render(localized) : label, localized_label: localized, user: user, automation: automation, integration: integration).tap { |created| created.add_items!(servers) }
     end
     task.items.each { |item| yield item } if block_given?
     task.refresh!
@@ -145,10 +146,11 @@ class BackgroundTask < ApplicationRecord
   def rerun_permission = ADMIN_RERUNS.include?(kind) ? :administer : :operate
 
   # Whether the run can be started again: finished, on servers still there
-  # (or an automation still offered).
+  # (or an automation still offered, an extension still on).
   def rerunnable?
     return false if unfinished?
     return automation&.available? || false if kind == "automation"
+    return integration&.enabled? || false if kind == "integration"
 
     SERVER_JOBS.key?(kind) && items.any?(&:server_id)
   end
@@ -163,18 +165,11 @@ class BackgroundTask < ApplicationRecord
   # only those that failed. The servers that already wait or run for the
   # same kind of run are left out (they would be collected twice at the
   # same time). An automation started again in full goes through
-  # start_now! (it waits for a run already there). Returns the new task, or
-  # nil when every server is already busy.
+  # start_now! (it waits for a run already there). The failed jobs of this
+  # run leave the job queue: the new run replaces them. Returns the new task,
+  # or nil when every server is already busy.
   def rerun!(user:, only_failed: false)
-    return automation.start_now!(user: user).first if kind == "automation" && !only_failed
-
-    new_kind, job = rerun_server_job
-    return unless job
-
-    servers = Server.where(id: rerun_items(only_failed: only_failed).map(&:server_id)).where.not(id: BackgroundTask.busy_server_ids(new_kind)).order(:name).to_a
-    return if servers.empty?
-
-    BackgroundTask.enqueue!(kind: new_kind, label: rerun_label(only_failed, servers.size), servers: servers, user: user) { |item| job.call(item) }
+    start_again(user, only_failed)&.tap { discard_failed_jobs }
   end
 
   # Whether the servers still waiting can be called off: a run on servers
@@ -194,6 +189,26 @@ class BackgroundTask < ApplicationRecord
   end
 
   private
+
+  def start_again(user, only_failed)
+    return integration.enqueue_sync!(user: user) if kind == "integration"
+    return automation.start_now!(user: user).first if kind == "automation" && !only_failed
+
+    new_kind, job = rerun_server_job
+    return unless job
+
+    servers = Server.where(id: rerun_items(only_failed: only_failed).map(&:server_id)).where.not(id: BackgroundTask.busy_server_ids(new_kind)).order(:name).to_a
+    return if servers.empty?
+
+    BackgroundTask.enqueue!(kind: new_kind, label: rerun_label(only_failed, servers.size), servers: servers, user: user) { |item| job.call(item) }
+  end
+
+  def discard_failed_jobs
+    return unless JobWorkers.solid_queue?
+
+    ids = [ active_job_id, *items.map(&:active_job_id) ].compact
+    SolidQueue::FailedExecution.joins(:job).where(solid_queue_jobs: { active_job_id: ids }).find_each(&:discard)
+  end
 
   def assign_result(value)
     localized = value.is_a?(String) && value.start_with?(LocalizedText::PREFIX)

@@ -1,9 +1,13 @@
-<%# Sets the theme before the first paint, to avoid a flash of the wrong one (see theme_controller.js). %>
+<%# Sets the theme and the contrast before the first paint, to avoid a flash of the wrong one (see theme_controller.js, contrast_controller.js). %>
 <script nonce="<%= content_security_policy_nonce %>">
   (function () {
     var theme = localStorage.getItem("elio-theme")
     if (theme === "dark" || (theme !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
       document.documentElement.classList.add("dark")
+    }
+    var contrast = localStorage.getItem("elio-contrast")
+    if (contrast === "more" || (contrast !== "normal" && window.matchMedia("(prefers-contrast: more)").matches)) {
+      document.documentElement.classList.add("contrast")
     }
   })()
 </script>

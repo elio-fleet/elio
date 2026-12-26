@@ -1,8 +1,13 @@
 class ApplicationJob < ActiveJob::Base
-  # Notification jobs (queue "notifications") pass before the jobs already
-  # waiting, such as the inventories of a whole fleet: Solid Queue takes the
-  # lowest priority first (0 by default).
-  NOTIFICATIONS_PRIORITY = -10
+  # The queues and their priority: Solid Queue takes the lowest first, so that
+  # a notification or an access to remove never waits behind the inventories
+  # of a whole fleet, nor behind a long download (JobQueues shows them).
+  QUEUES = { "notifications" => -10, "default" => 0, "inventory" => 10, "feeds" => 20 }.freeze
+
+  def self.runs_in(queue)
+    queue_as queue
+    queue_with_priority QUEUES.fetch(queue.to_s)
+  end
 
   # Results and errors written by the jobs (tasks, last errors) are in the
   # instance's language, whoever started them. Notifications switch to their
