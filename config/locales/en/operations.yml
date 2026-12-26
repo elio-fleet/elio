@@ -1,5 +1,9 @@
 en:
   automation:
+    triggered_label: "%{label} (%{reason})"
+    reasons:
+      new_cves: CVEs without a score
+      new_release: "%{server} runs %{releases}"
     kinds:
       health_check:
         label: Health check
@@ -131,6 +135,7 @@ en:
       kind: Kind
       all_kinds: All kinds
     show:
+      technical: "The technical errors of the jobs:"
       kind: Type
       partial: partial
       rerun: Run again

@@ -77,6 +77,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
     t.integer "critical_retention_days"
     t.integer "health_retention_days", default: 30, null: false
     t.jsonb "os_support_alerts", default: {}, null: false
+    t.text "fleet_note"
+    t.jsonb "dns_known_addresses", default: [], null: false
+    t.boolean "dns_alert_dangling", default: false, null: false
   end
 
   create_table "automations", force: :cascade do |t|
@@ -215,6 +218,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
     t.string "error"
     t.string "latest_patch"
     t.string "latest_in_major"
+    t.datetime "published_at"
+    t.string "source_url"
+    t.string "details_for"
     t.index ["reference"], name: "index_image_updates_on_reference", unique: true
   end
 
@@ -471,6 +477,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
     t.jsonb "health_thresholds", default: {}, null: false
     t.string "expected_ports_proto"
     t.string "vulnerability_alert_severity"
+    t.text "note"
+    t.text "prompt_instructions"
     t.index "lower((name)::text)", name: "index_server_groups_on_lower_name", unique: true
   end
 

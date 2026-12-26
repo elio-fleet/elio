@@ -37,12 +37,17 @@
     <h2 class="flex items-center gap-2 font-semibold"><%= icon :globe, class: "h-5 w-5 text-ink-3" %><%= t("settings.dns_alerts.title") %></h2>
     <p class="mt-1 text-sm text-ink-2"><%= t("settings.dns_alerts.intro", sources: Dns.source_integrations.map { |integration| integration.definition.label }.to_sentence) %></p>
     <%= form_with url: settings_dns_alerts_path, method: :patch, scope: :dns_alerts, class: "mt-4 space-y-3 text-sm" do |f| %>
-      <% [ [ :outside, settings.dns_alert_outside ], [ :without_name, settings.dns_alert_without_name ], [ :conflict, settings.dns_alert_conflict ] ].each do |key, checked| %>
+      <% counts = Dns.alert_counts %>
+      <% [ [ :outside, settings.dns_alert_outside ], [ :without_name, settings.dns_alert_without_name ], [ :conflict, settings.dns_alert_conflict ], [ :dangling, settings.dns_alert_dangling ] ].each do |key, checked| %>
         <label class="flex cursor-pointer items-start gap-2 text-ink-2">
           <%= f.check_box key, { checked: checked, class: "mt-0.5 h-4 w-4 rounded border-line text-accent" }, "1", "0" %>
-          <span><%= t("settings.dns_alerts.#{key}") %> <span class="block text-xs text-ink-3"><%= t("settings.dns_alerts.#{key}_hint") %></span></span>
+          <span><%= t("settings.dns_alerts.#{key}") %> <span class="dns-alert-count text-xs text-ink-3" data-alert="<%= key %>">· <%= t("settings.dns_alerts.now", count: counts[key]) %></span> <span class="block text-xs text-ink-3"><%= t("settings.dns_alerts.#{key}_hint") %></span></span>
         </label>
       <% end %>
+      <div class="pl-6">
+        <%= f.label :known_addresses, t("settings.dns_alerts.known_addresses"), class: "text-xs text-ink-3" %>
+        <%= f.text_area :known_addresses, value: settings.dns_known_addresses.join("\n"), rows: 2, placeholder: "203.0.113.7, 198.51.100.0/24", class: "input mt-1 max-w-md font-mono text-xs" %>
+      </div>
       <% groups = ServerGroup.order(:name).to_a %>
       <% if groups.any? %>
         <fieldset class="pl-6">

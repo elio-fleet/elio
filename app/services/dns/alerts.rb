@@ -1,7 +1,8 @@
 # The DNS alerts common to every source (AppSetting, Settings → Extensions →
 # DNS), after each change of the DNS of the fleet: a record pointing to an IP
 # outside the fleet (dns_record_outside_fleet) and, optionally, a name whose
-# records differ between sources (dns_record_conflict). Each one once, until
+# records differ between sources (dns_record_conflict) and a CNAME to a name
+# that does not exist (dns_cname_dangling). Each one once, until
 # it goes away. Nothing for a source's first records (everything would be
 # new: enabling a second source must not flood the activity), and a record
 # already known through another source is not new.
@@ -32,6 +33,13 @@ module Dns::Alerts
       end
     end
     state["conflicts"] = conflicts
+
+    dangling = DnsRecord.dangling.distinct.order(:name).pluck(:name, :value).to_h
+    # Known the first time, and with a new source, like the conflicts.
+    unless state["dangling"].nil? || first_run.any? || (sources - known.keys).any?
+      dangling.except(*state["dangling"]).each { |name, target| Activity.record!(:dns_cname_dangling, user: nil, record: name, target: target) if settings.dns_alert_dangling }
+    end
+    state["dangling"] = dangling.keys
 
     settings.update_columns(dns_alert_state: state)
   end

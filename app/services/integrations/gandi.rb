@@ -18,7 +18,8 @@ class Integrations::Gandi < Integrations::Base
                                 hint: I18n.t("integrations.gandi.domains_hint")),
         Integrations::Field.new(key: :alert_expiring, label: I18n.t("integrations.gandi.alert_expiring"), type: :boolean, default: false, section: alerts),
         Integrations::Field.new(key: :expiring_days, label: I18n.t("integrations.gandi.expiring_days"), type: :number, default: 30, section: alerts),
-        Integrations::Field.new(key: :expiring_ignore_auto_renew, label: I18n.t("integrations.gandi.expiring_ignore_auto_renew"), type: :boolean, default: true, section: alerts)
+        Integrations::Field.new(key: :expiring_ignore_auto_renew, label: I18n.t("integrations.gandi.expiring_ignore_auto_renew"), type: :boolean, default: true, section: alerts),
+        Integrations::Field.new(key: :alert_autorenew_off, label: I18n.t("integrations.gandi.alert_autorenew_off"), type: :boolean, default: false, section: alerts)
       ]
     end
 

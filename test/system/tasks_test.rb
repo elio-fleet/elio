@@ -30,6 +30,19 @@ class TasksTest < ApplicationSystemTestCase
     assert_selector "tr.background-task", count: 1
   end
 
+  test "a run open in a hidden tab is not reloaded until the tab is shown again" do
+    task = BackgroundTask.enqueue!(kind: "inventory", label: "Inventaire", servers: [ servers(:web) ], user: users(:one))
+    visit task_path(task)
+    assert_selector "#task-status[data-status=queued]"
+    execute_script("Object.defineProperty(document, 'hidden', { configurable: true, get: () => window.tabHidden }); window.tabHidden = true")
+    sleep 2.5 # a reload under way when the tab was hidden ends
+    task.items.sole.start!
+    assert_no_selector "#task-status[data-status=running]", wait: 4
+
+    execute_script("window.tabHidden = false; document.dispatchEvent(new Event('visibilitychange'))")
+    assert_selector "#task-status[data-status=running]", wait: 1.5
+  end
+
   test "a run is started again on its failed servers only" do
     task = BackgroundTask.enqueue!(kind: "inventory", label: "Inventaire du parc", servers: [ servers(:web), servers(:db) ], user: users(:one))
     task.items.find_by!(server_name: "Web").finish!(:failed, "Délai dépassé")

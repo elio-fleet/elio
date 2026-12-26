@@ -371,11 +371,18 @@ en:
       none: No known vulnerability in the Docker images of the fleet.
       none_matches: No vulnerable image matches this search.
   settings:
+    docker_registries:
+      create:
+        saved: "Account saved for %{registry}."
+        refused: "Account refused: a registry is a host such as ghcr.io, and the user and the token hold no space."
+      test:
+        accepted: "%{registry} accepts the account."
+        not_asked: "%{registry} answers without asking for an account: nothing to check."
+        failed: "%{registry} did not accept the account: %{error}"
+      destroy:
+        deleted: "Account of %{registry} deleted."
     docker:
       show:
-        credentials_saved_leave_empty: 'Credentials saved for: %{registries_join}. Leave empty to keep them.'
-        credentials_saved: No credentials saved.
-        registry_credentials: Registry credentials
         save: Save
         automation_off: 'off'
         what_containers_images_report: 'What the containers and images report: the Docker state of the server (apart from its health) and an activity (can be notified). Red for containers, orange for images.'
@@ -383,7 +390,6 @@ en:
         restarting_state_least_restarts_html: "“restarting” state, or at least %{_} restarts since the previous collection and up for less than %{in_minutes_to_i} minutes (a container that restarted at boot then stays up is not looping)."
         handy_latest_1_27: Handy for “latest” or “1.27” tags; no effect on a pinned tag.
         private_registries: Private registries
-        delete_saved_credentials_html: "%{clear_credentials} Delete the saved credentials"
         image_checks: Image checks
         automation_html: 'Automation “%{label}”:'
         last_run_html: "— last run: %{last_result}"
@@ -396,11 +402,14 @@ en:
         updates_html: Image in use whose registry publishes a <strong>new version</strong> of the same tag
         vulnerabilities_html: Image with <strong>serious fixable vulnerabilities</strong>
         vulnerabilities_hint: From the severity chosen in Settings → Vulnerabilities; fixed by updating the image, not the server.
-        registries_html: 'Elio asks the registries for the digest of each tag in use (read-only, HEAD requests that do not count in the Docker Hub limits). Public images need nothing; for a private image, a <strong>read-only</strong> token per registry, one line each:'
-        registries_example: |-
-          ghcr.io my-account ghp_…
-          docker.io my-account dckr_pat_…
-          registry.example.com:5000 elio token
+        registries_html: "Elio asks the registries for the digest of each tag in use (read-only, HEAD requests that do not count in the Docker Hub limits). Public images need nothing; for private images, an account per registry with a <strong>read-only</strong> token, kept encrypted and never shown again. Adding a registry again replaces its account."
+        no_account: "No account saved."
+        user: "User"
+        token: "Token"
+        add_account: "Save the account"
+        test_account: "Test"
+        delete_account: "Delete the account"
+        delete_account_confirm: "Delete the account of %{registry}? Its private images are no longer checked."
     vulnerabilities:
       show:
         releases_fleet: 'Releases of the fleet: %{releases_join}'
@@ -564,7 +573,6 @@ en:
     import_label: 'Import: %{fetch}'
     import_started: Import started (%{fetch}).
   docker_controller:
-    credentials_refused: 'Credentials refused: %{errors_to_sentence}'
     saved: Docker settings saved.
     check_started: Registry check started.
   score_providers_controller:

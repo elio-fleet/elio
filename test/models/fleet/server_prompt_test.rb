@@ -2,6 +2,8 @@ require "test_helper"
 
 class ServerPromptTest < ActiveSupport::TestCase
   include PortHelpers
+  include PackageHelpers
+  include VulnerabilityHelpers
 
   setup do
     @server = servers(:web)
@@ -66,10 +68,34 @@ class ServerPromptTest < ActiveSupport::TestCase
     assert_not_includes text, "## Sondes"
   end
 
+  test "the instructions of the server's groups follow those of the settings" do
+    AppSetting.current.update!(prompt_instructions: { "firewall" => "SSH en dernier." })
+    server_groups(:production).update!(prompt_instructions: "Pas de redémarrage avant 20 h.")
+
+    assert ServerPrompt.new(@server).firewall.end_with?("## Consignes supplémentaires\nSSH en dernier.\n\nPour le groupe Production : Pas de redémarrage avant 20 h.")
+    assert ServerPrompt.new(@server).monitors.end_with?("## Consignes supplémentaires\nPour le groupe Production : Pas de redémarrage avant 20 h.")
+  end
+
+  test "the updates prompt: the fix plan most serious first, the exploited CVEs, every update, what waits for a reboot" do
+    @server.inventory_snapshots.create!(category: "health", status: "ok", data: { "reboot_required" => true, "failed_units" => %w[backup.service] }, collected_at: Time.current, checked_at: Time.current)
+    record_packages(@server, [ dpkg("openssh-server", "1:9.2p1-2", source: "openssh").merge("available_version" => "1:9.2p1-3", "security" => true), dpkg("curl", "8.1").merge("available_version" => "8.2") ])
+    @server.server_vulnerabilities.create!(origin: "host", source: "debian", cve: "CVE-2024-6387", source_package: "openssh", packages: [ "openssh-server" ],
+                                           installed_version: "1:9.2p1-2", fixed_version: "1:9.2p1-3", severity: "high")
+    CveRating.find_or_initialize_by(cve: "CVE-2024-6387").update!(exploited: true)
+
+    text = ServerPrompt.new(@server).updates
+    assert_includes text, "## Son état\n- Un redémarrage est déjà en attente (une mise à jour déjà installée en a besoin)\n- Unités déjà en échec : backup.service"
+    assert_match(/paquets du système : openssh-server — corrige 1 CVE — exploitées : CVE-2024-6387 — commandes : sudo apt-get install --only-upgrade openssh-server/, text)
+    assert_includes text, "- curl 8.1 → 8.2\n- openssh-server 1:9.2p1-2 → 1:9.2p1-3 (sécurité)"
+    assert_includes text, "Garde l'accès SSH ouvert sur le port 22"
+    assert_no_match(/translation missing/i, text)
+    I18n.with_locale(:en) { assert_includes ServerPrompt.new(@server).updates, "## Updates that fix vulnerabilities, most serious first" }
+  end
+
   test "never anything secret" do
     Integration.create!(kind: "ovh", enabled: true, settings: { "application_key" => "AK-public-looking" }, secrets: { "application_secret" => "SECRET-AS", "consumer_key" => "SECRET-CK" })
     @server.notes.create!(body: "password: hunter2", user: users(:one))
-    [ ServerPrompt.new(@server).monitors, ServerPrompt.new(@server).firewall ].each do |text|
+    [ ServerPrompt.new(@server).monitors, ServerPrompt.new(@server).firewall, ServerPrompt.new(@server).updates ].each do |text|
       [ "SECRET-AS", "SECRET-CK", "AK-public-looking", "hunter2", ssh_keys(:main).public_key.split[1], "PRIVATE KEY" ].each do |secret|
         assert_not_includes text, secret
       end

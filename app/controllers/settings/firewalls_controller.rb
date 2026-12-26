@@ -5,6 +5,7 @@ module Settings
     require_permission :administer
 
     def show
+      @elio_addresses = SshSource.missing_elio_addresses.first(5)
     end
   end
 end

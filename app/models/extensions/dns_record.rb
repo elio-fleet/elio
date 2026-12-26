@@ -19,8 +19,38 @@ class DnsRecord < ApplicationRecord
   scope :unattached, -> { where(server_id: nil) }
   scope :addresses, -> { where(record_type: %w[A AAAA]) }
   scope :of_source, ->(source) { where(source: source.to_s) }
-  # A / AAAA records whose IP belongs to no server of the fleet.
-  scope :outside_fleet, -> { addresses.unattached.where(disabled: false) }
+  # A / AAAA records whose IP belongs to no server of the fleet, nor is one
+  # of the known addresses outside it (Settings → Extensions → DNS).
+  def self.outside_fleet
+    scope = addresses.unattached.where(disabled: false)
+    known = AppSetting.current.dns_known_addresses
+    return scope if known.empty?
+
+    scope.where.not(value: scope.distinct.pluck(:value).select { |value| known_address?(value, known) })
+  end
+
+  def self.known_address?(value, known = AppSetting.current.dns_known_addresses)
+    known.any? && known.any? { |range| IPAddr.new(range).include?(IPAddr.new(value)) }
+  rescue IPAddr::Error
+    false
+  end
+
+  # CNAMEs to a name that does not exist, although its zone is read: no
+  # record of any source has this name, not even a wildcard. A name in a zone
+  # Elio does not read cannot be told.
+  def self.dangling
+    names = where(disabled: false).distinct.pluck(:name).to_set
+    zones = distinct.pluck(:zone).to_set
+    candidates = unattached.where(record_type: "CNAME", disabled: false).pluck(:id, :value)
+    where(id: candidates.filter_map { |id, target| id if missing_name?(target, names, zones) })
+  end
+
+  def self.missing_name?(target, names, zones)
+    labels = target.split(".")
+    parents = (1...labels.size).map { |index| labels.drop(index).join(".") }
+    ([ target ] + parents).any? { |name| zones.include?(name) } && names.exclude?(target) && parents.none? { |parent| names.include?("*.#{parent}") }
+  end
+  private_class_method :missing_name?
 
   # Names whose records differ between two sources (split horizon: a public
   # IP at OVH, a private one in Technitium) — the same records do not count.

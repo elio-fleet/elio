@@ -89,13 +89,14 @@ class Automation < ApplicationRecord
   # Runs an automation now because something needs it (a release new to the
   # fleet needs the vulnerability feeds, new CVEs need their scores), unless
   # it is disabled — a closed network turns it off — or already waiting or
-  # running. Returns the task, or nil.
-  def self.trigger(kind)
+  # running. `reason`: why, a LocalizedText.part shown with the label of the
+  # run. Returns the task, or nil.
+  def self.trigger(kind, reason:)
     automation = all_kinds.find { |candidate| candidate.kind == kind.to_s }
     start = automation.with_lock do
       automation.enabled? && automation.available? && !BackgroundTask.unfinished.exists?(automation: automation)
     end
-    automation.enqueue!(tracked: true) if start
+    automation.enqueue!(tracked: true, reason: reason) if start
   end
 
   delegate :label, :description, :inventory?, :available?, to: :definition
@@ -157,8 +158,12 @@ class Automation < ApplicationRecord
   # activity (except for the quiet ones).
   # Enqueues a run, followed on the "Tâches" page except for the quiet
   # automations started on schedule. Returns the task (or nil).
-  def enqueue!(user: nil, tracked: !definition.quiet)
-    task = BackgroundTask.enqueue!(kind: "automation", label: LocalizedText.part("automation.kinds.#{kind}.label"), servers: [], user: user, automation: self) if tracked
+  def enqueue!(user: nil, tracked: !definition.quiet, reason: nil)
+    if tracked
+      label = LocalizedText.part("automation.kinds.#{kind}.label")
+      label = LocalizedText.part("automation.triggered_label", label: label, reason: reason) if reason
+      task = BackgroundTask.enqueue!(kind: "automation", label: label, servers: [], user: user, automation: self)
+    end
     RunAutomationJob.perform_later(self, task)
     task
   end
@@ -235,16 +240,19 @@ class Automation < ApplicationRecord
   # could not connect, and the server has been unreachable for less time
   # since then than before (an hour down → next try in an hour, at most a
   # day), unless a check saw it answer again since. Spares an SSH timeout on
-  # every pass for a server that is off.
+  # every pass for a server that is off, and a refused login on every pass
+  # for one that does not have a regenerated key yet (it answers the ping).
   def backing_off(servers, now = Time.current)
     last_checks = Inventory::Snapshot.where(server_id: servers.map(&:id), category: definition.categories)
                                      .order(:checked_at).pluck(:server_id, :status, :checked_at)
                                      .index_by(&:first)
+    key_created_at = SshKey.current&.created_at
     servers.select do |server|
       _, status, checked_at = last_checks[server.id]
       last_success = server.inventoried_at || server.created_at
       next false unless status == "error" && checked_at > last_success
-      next false if server.reachable && server.last_checked_at && server.last_checked_at > checked_at
+      refuses_new_key = key_created_at && last_success < key_created_at && server.ssh_ok == false && server.ssh_checked_at && server.ssh_checked_at > key_created_at
+      next false if !refuses_new_key && server.reachable && server.last_checked_at && server.last_checked_at > checked_at
 
       now < checked_at + (checked_at - last_success).clamp(0, BACKOFF_MAX.to_i)
     end
@@ -297,7 +305,7 @@ class Automation < ApplicationRecord
     end.join(" · ").tap do
       # CVEs never asked to the score providers (the first download, a new
       # release): their scores now, not at the next run in a few hours.
-      Automation.trigger(:cve_scores_update) if ServerVulnerability.where.not(cve: CveScore.select(:cve)).exists?
+      Automation.trigger(:cve_scores_update, reason: LocalizedText.part("automation.reasons.new_cves")) if ServerVulnerability.where.not(cve: CveScore.select(:cve)).exists?
     end
   end
 

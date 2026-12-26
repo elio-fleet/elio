@@ -30,6 +30,12 @@ class ServerGroup < ApplicationRecord
   validates :vulnerability_alert_severity, inclusion: { in: AppSetting::VULNERABILITY_ALERTS }, allow_nil: true
   normalizes :vulnerability_alert_severity, with: ->(value) { value.presence }
 
+  # Shown on the pages of its servers and of the group (Markdown).
+  normalizes :note, :prompt_instructions, with: ->(value) { value.to_s.gsub("\r\n", "\n").strip.presence }
+  validates :note, length: { maximum: ServerNote::MAX_LENGTH }
+  # Added to the prompts for an AI of its servers (ServerPrompt).
+  validates :prompt_instructions, length: { maximum: AppSetting::PROMPT_INSTRUCTIONS_MAX }
+
   # The SSH sources chosen for the group (none = the whole list, SshSource).
   def ssh_sources = SshSource.where(id: ssh_source_ids).ordered
 

@@ -20,8 +20,7 @@
                         confirm: t(".rotation_confirm", count: Server.count), data: { confirm_label: t(".start_rotation") } %>
         <% end %>
         <%= menu_separator %>
-        <%= menu_item t(".regenerate_key"), ssh_key_path, icon: :exclamation_triangle, method: :post, danger: true,
-                      confirm: t(".old_key_will_deleted"), data: { confirm_label: t(".regenerate_key") } %>
+        <%= menu_item t(".regenerate_key"), new_ssh_key_path, icon: :exclamation_triangle, danger: true %>
       <% end %>
     <% end %>
   </div>
@@ -48,6 +47,7 @@
     </div>
 
     <%= render "key_install", guide: @install_guide %>
+    <% if @key_reinstallation.needed? %><%= render "key_reinstallation", reinstallation: @key_reinstallation %><% end %>
     <%= render "key_presence", presence: @key_presence %>
 
     <div id="key-rotation" class="mt-5 border-t border-line pt-4 text-xs text-ink-3">
@@ -81,6 +81,10 @@
       <%= f.label :default_locale, t("settings.language.label"), class: "label" %>
       <%= f.select :default_locale, locale_options, {}, class: "input mt-1" %>
     </div>
+  <% end %>
+
+  <%= form_section t(".fleet_note"), t(".fleet_note_hint"), id: "fleet-note" do %>
+    <%= f.text_area :fleet_note, rows: 4, maxlength: ServerNote::MAX_LENGTH, aria: { label: t(".fleet_note") }, placeholder: t(".fleet_note_placeholder"), class: "input font-mono text-sm" %>
   <% end %>
 
   <%= form_section t(".health_thresholds"), safe_join([ t(".beyond_them_server_watch"), ". ", t(".also_watch_reboot_required") ]), id: "health-thresholds" do %>

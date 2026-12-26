@@ -218,6 +218,7 @@ fr:
       whole_group: 'Tout le groupe :'
   dashboard:
     index:
+      fleet_note: "Note du parc"
       see_all: Tout voir
       welcome: Bienvenue dans Elio
       welcome_subtitle: Aucun serveur pour l'instant. Suivez les étapes pour commencer.
@@ -295,7 +296,14 @@ fr:
       check_port_again: Revérifier le port
       checked_html: vérifié %{last_checked_at}
   server_groups:
+    note_of: "Note du groupe %{name}"
     form:
+      note: "Note"
+      note_placeholder: "Ce que l'équipe doit savoir : qui appeler, quand il peut s'arrêter… (Markdown)"
+      note_hint: "Affichée en haut de la page de chacun de ses serveurs, et de la liste filtrée sur le groupe. N'y mettez jamais de mot de passe."
+      prompt_instructions: "Consignes pour une IA"
+      prompt_instructions_placeholder: "Ex. : Ces serveurs ne peuvent pas redémarrer avant 20 h."
+      prompt_instructions_hint: "Ajoutées aux prompts pour une IA de ses serveurs, après celles des réglages. N'y mettez jamais de mot de passe ni de jeton."
       name: Nom
       production: Production
       cancel: Annuler
