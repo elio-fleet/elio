@@ -404,6 +404,7 @@ All notable changes to Elio. The format follows [Keep a Changelog](https://keepa
 
 #### Updates and vulnerabilities
 
+- **Vulnerabilities page** opened by a client other than a browser (`curl`, a monitoring tool): it answered an error 500.
 - **Kernel waiting for a reboot** on the Vulnerabilities tab of a server: when the fixed kernel is already installed but the server still runs the old one, the kernel shows "installed, reboot needed" (with both versions) instead of "not in the repositories yet", and the fix plan and the CVE window ask for a reboot instead of an `apt-get update` and a reinstall that fixed nothing.
 - Opening the CVEs of one package from the Vulnerabilities tab no longer switches the remembered view to "By CVE" for good: the package view stays the default until the toggle is used.
 - With Elio in English, a few CVEs in a row unknown to Red Hat or CVE.org stopped that provider for the whole run.

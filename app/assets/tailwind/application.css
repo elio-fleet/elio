@@ -183,7 +183,7 @@
   }
   /* The column that takes the room left by the others: its long lines are cut or wrapped, so the table fits its card. */
   .table-dense .col-fill {
-    @apply w-full max-w-0 min-w-64;
+    @apply w-full max-w-0 min-w-44;
   }
   .table-dense .col-nowrap {
     @apply whitespace-nowrap;

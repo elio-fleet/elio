@@ -14,6 +14,14 @@ class VulnerabilitiesTest < ActionDispatch::IntegrationTest
     [ servers(:web), servers(:db) ].each(&:refresh_health!)
   end
 
+  test "a client that accepts anything (curl, a monitoring tool) gets the page" do
+    sign_in users(:viewer)
+    get vulnerabilities_path, headers: { "Accept" => "*/*" }
+
+    assert_response :success
+    assert_select ".vulnerability-origin-tabs"
+  end
+
   test "the server tab lists the CVEs, fixable and most serious first, with filters" do
     sign_in users(:viewer)
 

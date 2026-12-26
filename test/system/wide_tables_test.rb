@@ -9,7 +9,6 @@ class WideTablesTest < ApplicationSystemTestCase
 
   setup do
     page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 1400, height: 900, deviceScaleFactor: 1, mobile: false)
-    users(:one).update!(locale: "en")
     sign_in users(:one)
   end
 
@@ -17,17 +16,11 @@ class WideTablesTest < ApplicationSystemTestCase
 
   test "the automations, with their last run" do
     Automation.all_kinds.each { |automation| automation.update!(last_run_at: 7.minutes.ago, last_result: "7/7 servers inventoried") }
-    visit settings_automations_path
-
-    assert_selector "#automations .automation"
-    assert_fits "#automations"
+    assert_fits "#automations", on: settings_automations_path
   end
 
   test "what each role can do" do
-    visit settings_users_path
-
-    assert_selector ".permissions-matrix td"
-    assert_fits ".permissions-matrix"
+    assert_fits ".permissions-matrix", on: settings_users_path
   end
 
   test "the probes, one of them attached to no server" do
@@ -38,16 +31,20 @@ class WideTablesTest < ApplicationSystemTestCase
     ))
     Integration.find_by!(kind: "uptime_kuma").sync!
     UptimeKumaMonitor.find_by!(monitor_id: "2").update!(server: servers(:web), matched_by: "manual", response_time_ms: 1234.5)
-    visit monitors_path
-
+    assert_fits "#monitors", on: monitors_path
     assert_selector "#monitors .monitor-unmatched"
-    assert_fits "#monitors"
   end
 
   private
 
-  def assert_fits(table)
-    overflow = evaluate_script("(() => { const table = document.querySelector(arguments[0]); return table.scrollWidth - table.parentElement.clientWidth })()".sub("arguments[0]", table.to_json))
-    assert_operator overflow, :<=, 0, "#{table} is cut by #{overflow} px"
+  # In both languages: the French texts are longer.
+  def assert_fits(table, on:)
+    %w[en fr].each do |locale|
+      users(:one).update!(locale: locale)
+      visit on
+      assert_selector "html[lang=#{locale}] #{table} td"
+      overflow = evaluate_script("(() => { const table = document.querySelector(#{table.to_json}); return table.scrollWidth - table.parentElement.clientWidth })()")
+      assert_operator overflow, :<=, 0, "#{table} is cut by #{overflow} px (#{locale})"
+    end
   end
 end
