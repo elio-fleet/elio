@@ -56,7 +56,8 @@ class Inventory::Collectors::Os < Inventory::Collector
       changes << { kind: :os_upgraded, data: { from: previous["name"], to: data["name"] } }
     end
     if previous["booted_at"] && data["booted_at"] && Time.iso8601(data["booted_at"]) - Time.iso8601(previous["booted_at"]) > REBOOT_TOLERANCE
-      changes << { kind: :server_rebooted, data: { booted_at: data["booted_at"] } }
+      kernel = { from_kernel: previous["kernel"], to_kernel: data["kernel"] } if previous["kernel"] && data["kernel"] && previous["kernel"] != data["kernel"]
+      changes << { kind: :server_rebooted, data: { booted_at: data["booted_at"], previous_boot_at: previous["booted_at"], **kernel.to_h } }
     end
     changes
   end

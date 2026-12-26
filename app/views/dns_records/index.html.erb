@@ -25,7 +25,8 @@
 <div class="filter-bar mb-3 flex flex-wrap items-center gap-2">
   <nav class="dns-filters flex flex-wrap gap-2" aria-label="<%= t("dns_records.index.filters") %>">
     <% [ [ t("dns_records.index.all"), nil ], [ t("dns_records.index.outside"), "outside" ], [ t("dns_records.index.unattached"), "unattached" ],
-         *([ [ t("dns_records.index.conflicts"), "conflicts", @counts[:conflicts] ] ] if @sources.size > 1 || @counts[:conflicts].positive?) ].each do |label, filter, count| %>
+         *([ [ t("dns_records.index.conflicts"), "conflicts", @counts[:conflicts] ] ] if @sources.size > 1 || @counts[:conflicts].positive?),
+         *([ [ t("dns_records.index.dangling"), "dangling", @counts[:dangling] ] ] if @counts[:dangling].positive? || @filter == "dangling") ].each do |label, filter, count| %>
       <%= filter_chip label, dns_records_path(filter: filter, zone: @zone, source: @source), active: @filter == filter, count: count&.nonzero?, data: { filter: filter || "all" } %>
     <% end %>
   </nav>
@@ -71,6 +72,8 @@
                 <% if record.server %>
                   <%= link_to record.server.name, server_path(record.server, tab: "dns"), class: "font-medium hover:text-accent hover:underline" %>
                   <span class="block text-[11px] text-ink-3"><%= record.matched_label %></span>
+                <% elsif record.address? && DnsRecord.known_address?(record.value) %>
+                  <span class="dns-known text-ink-3"><%= t("dns_records.index.known_address") %></span>
                 <% elsif record.address? %>
                   <%= status_badge :warn, t("dns_records.index.outside_fleet"), class: "dns-outside" %>
                 <% else %>
