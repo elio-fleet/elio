@@ -97,8 +97,19 @@
     </label>
     <label class="flex cursor-pointer items-start gap-2 text-sm text-ink-2">
       <%= f.check_box :daily_digest, class: "mt-0.5 h-4 w-4 rounded border-line text-accent" %>
-      <span><%= t(".daily_digest") %> <span class="text-ink-3"><%= t(".every_morning_8_00") %></span></span>
+      <span><%= t(".daily_digest") %> <span class="text-ink-3"><%= t(".digest_hint") %></span></span>
     </label>
+    <div class="channel-digest-options space-y-2 pl-6">
+      <div class="flex flex-wrap items-center gap-2 text-sm text-ink-2">
+        <%= f.label :digest_hour, t(".digest_hour") %>
+        <%= f.select :digest_hour, Automation.hour_options, {}, class: "input w-auto py-1" %>
+        <%= f.select :digest_time_zone, options_for_select(NotificationChannel.time_zones, channel.digest_zone), {}, aria: { label: t(".digest_time_zone") }, class: "input w-auto max-w-full py-1" %>
+      </div>
+      <label class="flex cursor-pointer items-start gap-2 text-sm text-ink-2">
+        <%= f.check_box :digest_skip_quiet, class: "mt-0.5 h-4 w-4 rounded border-line text-accent" %>
+        <span><%= t(".digest_skip_quiet") %> <span class="text-ink-3"><%= t(".digest_skip_quiet_hint") %></span></span>
+      </label>
+    </div>
     <label class="flex cursor-pointer items-start gap-2 text-sm text-ink-2">
       <%= f.check_box :enabled, class: "mt-0.5 h-4 w-4 rounded border-line text-accent" %>
       <span><%= t("words.active") %> <span class="text-ink-3"><%= t(".uncheck_pause_channel") %></span></span>

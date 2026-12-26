@@ -5,7 +5,8 @@
 # network when the administrator allows it on the channel (allow_http). Each channel
 # picks the activity kinds it receives (Activity::KINDS), whether messages
 # mention everyone (Slack, Discord), how long it groups the non-critical ones
-# (by kind, and by server if asked), and whether it gets a daily digest.
+# (by kind, and by server if asked), and whether it gets a daily digest, at
+# which hour of which time zone.
 # A failing channel backs off (1, 2, 4… minutes, an hour at most): what it
 # cannot send meanwhile waits in its batches, and one attempt at a time is
 # made; after a day without success it is turned off and an activity says so.
@@ -18,6 +19,9 @@ class NotificationChannel < ApplicationRecord
   # (0: right away), a day at most. With group_by_server, one message per kind and server.
   MAX_GROUP_MINUTES = 24 * 60
   NOTIFIERS = { "slack" => "Notifications::Slack", "slack_compatible" => "Notifications::Slack", "discord" => "Notifications::Discord", "webhook" => "Notifications::Webhook", "email" => "Notifications::Email" }.freeze
+
+  # Hours after its own during which a digest is still sent (Elio was stopped, or the delivery failed).
+  DIGEST_CATCH_UP = 2
 
   SLACK_WEBHOOK = %r{\Ahttps://hooks\.slack\.com/services/[A-Za-z0-9/_-]+\z}
   DISCORD_WEBHOOK = %r{\Ahttps://(?:(?:ptb|canary)\.)?discord(?:app)?\.com/api/webhooks/\d+/[A-Za-z0-9_-]+\z}
@@ -34,6 +38,7 @@ class NotificationChannel < ApplicationRecord
   normalizes :name, with: ->(value) { value.squish }
   normalizes :webhook_url, with: ->(value) { value.strip.presence }
   normalizes :recipients, with: ->(value) { value.split(/[\s,;]+/).compact_blank.map(&:downcase).uniq.join(", ").presence }
+  normalizes :digest_time_zone, with: ->(value) { value.strip.presence }
   normalizes :activity_kinds, with: ->(kinds) { Array(kinds).compact_blank.map(&:to_s).uniq }
 
   before_validation :generate_signing_secret, if: -> { kind == "webhook" && signing_secret.blank? }
@@ -46,6 +51,8 @@ class NotificationChannel < ApplicationRecord
   validates :name, presence: true, uniqueness: { case_sensitive: false }
   validates :kind, inclusion: { in: KINDS }
   validates :group_minutes, numericality: { only_integer: true, in: 0..MAX_GROUP_MINUTES }
+  validates :digest_hour, numericality: { only_integer: true, in: 0..23 }
+  validates :digest_time_zone, inclusion: { in: ->(_) { time_zones.map(&:last) } }, allow_nil: true
   validate :destination_must_match_kind
   validate :activity_kinds_must_be_known
 
@@ -64,6 +71,17 @@ class NotificationChannel < ApplicationRecord
   def delivery_locale = locale || AppSetting.current.default_locale
 
   def in_language(&) = I18n.with_locale(delivery_locale, &)
+
+  # [["(GMT+01:00) Europe/Paris", "Europe/Paris"], …], west to east.
+  def self.time_zones = ActiveSupport::TimeZone.all.uniq { |zone| zone.tzinfo.name }.map { |zone| [ "(GMT#{zone.formatted_offset}) #{zone.tzinfo.name}", zone.tzinfo.name ] }
+
+  def digest_zone = digest_time_zone || Time.zone_default.tzinfo.name
+
+  # Its hour has come today in its time zone, and today's digest is not sent yet.
+  def digest_due?(now = Time.current)
+    local = now.in_time_zone(digest_zone)
+    local.hour.between?(digest_hour, digest_hour + DIGEST_CATCH_UP) && (last_digest_at.nil? || last_digest_at.in_time_zone(digest_zone).to_date < local.to_date)
+  end
 
   def notifier = NOTIFIERS.fetch(kind).constantize
 
