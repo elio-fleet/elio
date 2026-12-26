@@ -244,6 +244,9 @@ en:
       integration_disabled:
         label: Extension turned off
         description: An administrator has turned off an extension.
+      jobs_failing:
+        label: Jobs failing in a loop
+        description: The same background job failed at least 5 times within an hour.
       notification_channel_disabled:
         label: Notification channel turned off
         description: "A notification channel failed for a day without a single delivery: Elio turned it off."
@@ -348,6 +351,9 @@ en:
         one: "%{name}: security support ends on %{date} (less than %{months} months left), %{count} server"
         other: "%{name}: security support ends on %{date} (less than %{months} months left), %{count} servers"
       vulnerability_feed_failed: 'Vulnerability feed %{feed} not updated: %{error}'
+      jobs_failing:
+        one: "“%{job}” failed %{count} time within an hour: %{error}"
+        other: "“%{job}” failed %{count} times within an hour: %{error}"
       vulnerability_feed_stale:
         one: Vulnerability feed %{feed} not updated for %{count} day
         other: Vulnerability feed %{feed} not updated for %{count} days

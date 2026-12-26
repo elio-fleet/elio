@@ -244,6 +244,9 @@ fr:
       integration_disabled:
         label: Extension désactivée
         description: Un administrateur a désactivé une extension.
+      jobs_failing:
+        label: Tâches en échec répété
+        description: La même tâche de fond a échoué au moins 5 fois en une heure.
       notification_channel_disabled:
         label: Canal de notification désactivé
         description: "Un canal de notification a échoué pendant une journée sans un seul envoi réussi : Elio l'a désactivé."
@@ -348,6 +351,9 @@ fr:
         one: "%{name} : le support de sécurité se termine le %{date} (dans moins de %{months} mois), %{count} serveur"
         other: "%{name} : le support de sécurité se termine le %{date} (dans moins de %{months} mois), %{count} serveurs"
       vulnerability_feed_failed: 'Base de vulnérabilités %{feed} non mise à jour : %{error}'
+      jobs_failing:
+        one: "« %{job} » a échoué %{count} fois en une heure : %{error}"
+        other: "« %{job} » a échoué %{count} fois en une heure : %{error}"
       vulnerability_feed_stale:
         one: Base de vulnérabilités %{feed} non mise à jour depuis %{count} jour
         other: Base de vulnérabilités %{feed} non mise à jour depuis %{count} jours

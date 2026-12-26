@@ -131,6 +131,7 @@ fr:
       kind: Type
       all_kinds: Tous les types
     show:
+      technical: "Les erreurs techniques des tâches :"
       kind: Type
       partial: partiel
       rerun: Relancer
