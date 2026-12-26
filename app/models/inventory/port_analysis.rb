@@ -10,6 +10,9 @@ class Inventory::PortAnalysis
   Port = Data.define(:port, :proto, :addresses, :scope, :process, :unit, :container, :firewall, :unexpected) do
     def key = "#{port}/#{proto}"
     def public? = scope == "public"
+
+    # Listens in IPv6 and not in IPv4 ("*" and "0.0.0.0" are not IPv6 addresses).
+    def ipv6_only? = addresses.any? && addresses.all? { |address| address.include?(":") && !address.include?(".") }
   end
 
   RULE = %r{\A(\d+(?:[:,]\d+)*)(?:/(tcp|udp))?\z}
@@ -76,26 +79,34 @@ class Inventory::PortAnalysis
   # an exporter opened to the whole Internet by default.
   DEFAULT_ALLOWED = [ [ 80, "tcp" ], [ 443, "tcp" ] ].freeze
 
-  # Commands to copy, SSH first so the session is not cut. With "block all
-  # the incoming IPv6" (AppSetting#ufw_block_ipv6), the ports are allowed from
-  # IPv4 only: the default policy then denies every IPv6 connection (an SSH
-  # source in IPv6 stays allowed). Never IPV6=no in /etc/default/ufw: ufw
+  # The most ports ufw takes in one rule.
+  MAX_PORTS_PER_RULE = 15
+
+  # Commands to copy, SSH first so the session is not cut. When the incoming
+  # IPv6 is blocked (Server#ufw_ipv6_policy), the ports are allowed from IPv4
+  # only: the default policy then denies every IPv6 connection, except to the
+  # ports kept open in it (an SSH source in IPv6 stays allowed). The ports of
+  # one service make one rule. Never IPV6=no in /etc/default/ufw: ufw
   # would stop managing IPv6 and leave it open.
-  def suggested_ufw_rules(block_ipv6: AppSetting.current.ufw_block_ipv6)
-    @block_ipv6 = block_ipv6
+  def suggested_ufw_rules(ipv6: server.ufw_ipv6_policy)
+    @ipv6 = ipv6
     ssh_port = server.port
     lines = [ I18n.t("inventory.port_analysis.header", server_name: server.name),
-              *(I18n.t("inventory.port_analysis.ipv6_blocked") if block_ipv6),
+              *(I18n.t("inventory.port_analysis.ipv6_blocked") if ipv6.blocked),
               *(I18n.t("inventory.port_analysis.no_expected_ports") if expected_ports.empty?),
               "sudo ufw default deny incoming", "sudo ufw default allow outgoing", *ssh_rules(ssh_port) ]
+    allowed = filterable_ports.reject(&:container).select { |entry| expected?(entry) && !(entry.ipv6_only? && ipv4_only?(entry.port, entry.proto)) }.group_by { |entry| [ comment_for(entry), entry.proto, ipv4_only?(entry.port, entry.proto) ] }
     filterable_ports.each do |entry|
       label = comment_for(entry)
       lines << if entry.container
         [ I18n.t("inventory.port_analysis.docker", key: entry.key, container: container_label(entry.container)), *docker_drop_rule(entry) ].join("\n")
       elsif entry.unexpected
         I18n.t("inventory.port_analysis.unexpected", key: entry.key, label: label)
+      elsif expected?(entry) && entry.ipv6_only? && ipv4_only?(entry.port, entry.proto)
+        I18n.t("inventory.port_analysis.ipv6_only", key: entry.key, label: label)
       elsif expected?(entry)
-        allow_rule(entry.port, entry.proto, label)
+        together = allowed.delete([ label, entry.proto, ipv4_only?(entry.port, entry.proto) ]) or next
+        together.each_slice(MAX_PORTS_PER_RULE).map { |entries| allow_rule(entries.map(&:port), entry.proto, label) }
       else
         [ I18n.t("inventory.port_analysis.not_expected", key: entry.key, label: label), "# #{allow_rule(entry.port, entry.proto, label)}" ].join("\n")
       end
@@ -233,11 +244,16 @@ class Inventory::PortAnalysis
     [ I18n.t("inventory.port_analysis.elio_added", address: elio_address), "sudo ufw allow from #{elio_address} to any port #{ssh_port} proto tcp comment 'ssh (Elio)'" ]
   end
 
-  def allow_rule(port, proto, comment)
-    return "sudo ufw allow #{port}/#{proto} comment '#{comment}'" unless @block_ipv6
+  # One rule for the ports (several of one service: "80,443/tcp").
+  def allow_rule(ports, proto, comment)
+    ports = Array(ports)
+    list = ports.join(",")
+    return "sudo ufw allow #{list}/#{proto} comment '#{comment}'" unless ipv4_only?(ports.first, proto)
 
-    "sudo ufw allow from 0.0.0.0/0 to any port #{port} proto #{proto} comment '#{comment}'"
+    "sudo ufw allow from 0.0.0.0/0 to any port #{list} proto #{proto} comment '#{comment}'"
   end
+
+  def ipv4_only?(port, proto) = @ipv6.blocked && @ipv6.ports.none? { |list| list.include?(port, proto) }
 
   # Process or unit name, limited to safe characters for a ufw comment.
   # "Coolify billing-db" for a container of a Coolify resource (its own name

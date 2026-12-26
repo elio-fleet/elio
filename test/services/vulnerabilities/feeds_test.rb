@@ -73,8 +73,8 @@ class Vulnerabilities::FeedsTest < ActiveSupport::TestCase
   end
 
   test "the kind of an imported file is recognized from its content" do
-    assert_equal "debian", Vulnerabilities::Update.detect(debian_tracker_path)
-    assert_equal "ubuntu", Vulnerabilities::Update.detect(ubuntu_osv_zip)
-    assert_nil Vulnerabilities::Update.detect(file_fixture("inventory/scheduled_tasks/none.txt").to_s)
+    assert_equal "debian", Vulnerabilities::FileImport.new(debian_tracker_path).kind
+    assert_equal "ubuntu", Vulnerabilities::FileImport.new(ubuntu_osv_zip).kind
+    assert_nil Vulnerabilities::FileImport.new(file_fixture("inventory/scheduled_tasks/none.txt").to_s).kind
   end
 end

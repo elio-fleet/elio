@@ -29,6 +29,8 @@ class Integrations::Ovh < Integrations::Base
         Integrations::Field.new(key: :expiring_days, label: I18n.t("integrations.ovh.expiring_days"), type: :number, default: 30, section: I18n.t("integrations.sections.alerts")),
         Integrations::Field.new(key: :expiring_ignore_auto_renew, label: I18n.t("integrations.ovh.expiring_ignore_auto_renew"), type: :boolean, default: true, section: I18n.t("integrations.sections.alerts")),
         Integrations::Field.new(key: :alert_firewall_disabled, label: I18n.t("integrations.ovh.alert_firewall_disabled"), type: :boolean, default: false, section: I18n.t("integrations.sections.alerts")),
+        Integrations::Field.new(key: :alert_mitigation, label: I18n.t("integrations.ovh.alert_mitigation"), type: :boolean, default: true, section: I18n.t("integrations.sections.alerts"),
+                  hint: I18n.t("integrations.ovh.alert_mitigation_hint")),
         Integrations::Field.new(key: :alert_reverse_mismatch, label: I18n.t("integrations.ovh.alert_reverse_mismatch"), type: :boolean, default: false, section: I18n.t("integrations.sections.alerts")),
         Integrations::Field.new(key: :alert_unmanaged_service, label: I18n.t("integrations.ovh.alert_unmanaged_service"), type: :boolean, default: false, section: I18n.t("integrations.sections.alerts"),
                   hint: I18n.t("integrations.ovh.alert_unmanaged_service_hint"))
@@ -44,14 +46,10 @@ class Integrations::Ovh < Integrations::Base
     # when the key could change something (a right other than GET).
     def test_connection(integration)
       credential = client(integration).get("/auth/currentCredential")
-      rules = Array(credential["rules"])
-      writes = rules.reject { |rule| rule["method"] == "GET" }.map { |rule| "#{rule["method"]} #{rule["path"]}" }
-      missing = Integrations::Ovh::Fetch.rights(products(integration)).reject do |path|
-        rules.any? { |rule| rule["method"].in?(%w[GET ALL]) && File.fnmatch(rule["path"], path) }
-      end
+      rights = Integrations::Ovh::KeyRights.new(credential["rules"], products(integration))
       message = I18n.t("integrations.ovh.valid_key", status: credential["status"] || I18n.t("integrations.ovh.validated"))
-      message += ". Droits manquants : #{missing.map { |path| "GET #{path}" }.join(", ")}" if missing.any?
-      message += I18n.t("integrations.ovh.writable", writes_first: (writes.first(4).join(", "))) if writes.any?
+      message += I18n.t("integrations.ovh.missing_rights", rights: rights.missing.join(", ")) if rights.missing.any?
+      message += I18n.t("integrations.ovh.writable", writes_first: rights.writes.first(4).join(", ")) if rights.writes.any?
       message
     end
 
@@ -62,8 +60,11 @@ class Integrations::Ovh < Integrations::Base
     end
 
     # A consumer key can be created for a limited time (its "expiration").
+    # Its rights come in the same answer: kept for the settings.
     def credential_expires_at(integration)
-      expiration = client(integration).get("/auth/currentCredential")["expiration"]
+      credential = client(integration).get("/auth/currentCredential")
+      integration.update_columns(state: integration.state.merge("rights" => Array(credential["rules"]).map { |rule| rule.slice("method", "path") }))
+      expiration = credential["expiration"]
       Time.zone.parse(expiration.to_s) if expiration.present?
     rescue ArgumentError
       nil
@@ -82,6 +83,12 @@ class Integrations::Ovh < Integrations::Base
     # Rights to give to the API key, and the prefilled token creation page.
     def rights(integration) = Integrations::Ovh::Fetch.rights(products(integration))
 
+    # Those the key had at the last synchronization, nil before the first one.
+    def granted_rights(integration)
+      rules = integration.state["rights"]
+      Integrations::Ovh::KeyRights.new(rules, products(integration)) if rules
+    end
+
     def token_url(integration)
       base = Integrations::Ovh::Client::TOKEN_PAGES.fetch(integration.value(:endpoint).to_s, Integrations::Ovh::Client::TOKEN_PAGES["ovh-eu"])
       "#{base}?#{rights(integration).map { |path| "GET=#{path}" }.join("&")}" # (paths are made of / and * only, like in OVH docs)
@@ -99,7 +106,15 @@ class Integrations::Ovh < Integrations::Base
       integration.value(:expiring_ignore_auto_renew) ? scope.where("NOT COALESCE((ovh_resources.data->>'renew_automatic')::boolean, false)") : scope
     end
 
+    # The addresses under an attack OVH is filtering right now: { ip => resource }
+    # (a permanent mitigation is a choice, not an attack).
+    def mitigated_ips
+      OvhResource.of_kind("ip").where("ovh_resources.data ? 'mitigation'").flat_map do |block|
+        block.data["mitigation"].to_h.select { |_ip, state| state["auto"] && !state["permanent"] }.keys.map { |ip| [ ip, block ] }
+      end.to_h
+    end
 
+    # One reason per kind of problem, whatever the number of addresses.
     def health_reasons(integration, server)
       return [] unless integration.last_synced_at
 
@@ -117,19 +132,21 @@ class Integrations::Ovh < Integrations::Base
         missing = ip_blocks.select { |block| block.data.key?("firewall") && block.data["firewall"].empty? }.map(&:name)
         # OVH has no network firewall for IPv6: its blocks always come back
         # without one, which is not something to fix (see ipv6_not_covered).
-        (disabled + missing).uniq.reject { |ip| Integrations::Ovh::Firewall.ipv6?(ip) }.each { |ip| reasons << reason("warn", :firewall_disabled, ip: ip) }
+        ips = (disabled + missing).uniq.reject { |ip| Integrations::Ovh::Firewall.ipv6?(ip) }
+        reasons << reason("warn", :firewall_disabled, ip: ips.join(", ")) if ips.any?
       end
       if AppSetting.current.ovh_ipv6_health
         ports = FirewallOverview.new(server).ipv6_bypassing_ovh
         reasons << reason("warn", :ipv6_not_covered, ports: ports.map(&:key).join(", ")) if ports.any?
       end
       if integration.value(:alert_reverse_mismatch) && server.hostname.present?
-        ip_blocks.each do |block|
-          Array(block.data["reverse"]).each do |ip, reverse|
-            next if reverse.to_s.casecmp?(server.hostname)
-
-            reasons << (reverse.blank? ? reason("warn", :no_reverse, ip: ip) : reason("warn", :reverse_mismatch, ip: ip, reverse: reverse))
-          end
+        reverses = ip_blocks.flat_map { |block| block.data["reverse"].to_a }.reject { |_ip, reverse| reverse.to_s.casecmp?(server.hostname) }
+        without, other = reverses.partition { |_ip, reverse| reverse.blank? }
+        reasons << reason("warn", :no_reverse, ip: without.map(&:first).join(", ")) if without.any?
+        if other.one?
+          reasons << reason("warn", :reverse_mismatch, ip: other.first.first, reverse: other.first.last)
+        elsif other.any?
+          reasons << reason("warn", :reverses_mismatch, ips: other.map(&:first).join(", "))
         end
       end
       reasons

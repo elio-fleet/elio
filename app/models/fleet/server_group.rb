@@ -2,6 +2,7 @@
 # server list and to select several servers at once.
 class ServerGroup < ApplicationRecord
   include HealthThresholdOverrides
+  include Ipv6Ports
 
   # Badge classes are written out in full so Tailwind generates them.
   COLORS = {
@@ -29,6 +30,11 @@ class ServerGroup < ApplicationRecord
   # Blank: the alert severity of the settings (VulnerabilityAlert).
   validates :vulnerability_alert_severity, inclusion: { in: AppSetting::VULNERABILITY_ALERTS }, allow_nil: true
   normalizes :vulnerability_alert_severity, with: ->(value) { value.presence }
+
+  # IPv6 in the suggested firewall rules (Server#ufw_ipv6_policy); blank: as in the settings.
+  UFW_IPV6 = %w[open blocked].freeze
+  normalizes :ufw_ipv6, with: ->(value) { value.presence }
+  validates :ufw_ipv6, inclusion: { in: UFW_IPV6 }, allow_nil: true
 
   # Shown on the pages of its servers and of the group (Markdown).
   normalizes :note, :prompt_instructions, with: ->(value) { value.to_s.gsub("\r\n", "\n").strip.presence }

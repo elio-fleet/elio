@@ -22,7 +22,7 @@ class Installation::Configuration
     [
       Group.new(:secrets, checks[:secrets], [ secret("ELIO_DATABASE_PASSWORD"), secret("ELIO_SETUP_TOKEN"), secret("ELIO_HEALTH_TOKEN") ]),
       Group.new(:address, checks[:address], [ plain("ELIO_HOST"), plain("ELIO_FORCE_SSL", "true") ]),
-      Group.new(:mail, checks[:mail], [ plain("SMTP_ADDRESS"), integer("SMTP_PORT"), secret("SMTP_USERNAME"), secret("SMTP_PASSWORD"),
+      Group.new(:mail, checks[:mail], [ plain("SMTP_ADDRESS"), plain("SMTP_PORT", Elio::Mail.port(@env).to_s), plain("SMTP_TLS", Elio::Mail.tls?(@env).to_s), secret("SMTP_USERNAME"), secret("SMTP_PASSWORD"),
                                         plain("SMTP_AUTHENTICATION", "plain"), plain("ELIO_MAIL_FROM", "elio@localhost") ]),
       Group.new(:limits, nil, [ integer("ELIO_PARALLEL_LIMIT"), integer("ELIO_ACTIVITY_RETENTION_DAYS") ]),
       Group.new(:feeds, nil, FEEDS.map { |name| Variable.new(name, without_credentials(@env[name]), false, :official_feed) })

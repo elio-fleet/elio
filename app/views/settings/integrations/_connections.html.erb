@@ -27,6 +27,10 @@
             <div class="flex items-center gap-1">
               <%= link_to t("settings.integrations.connections.edit"), edit_settings_integration_connection_path(integration.kind, connection), class: "btn btn-ghost" %>
               <%= actions_menu do %>
+                <% if integration.kind == Integrations::ManualDns.key %>
+                  <%= menu_item t("settings.integrations.connections.records"), settings_manual_dns_records_path(connection), icon: :list_bullet %>
+                  <%= menu_item t("settings.manual_dns_records.index.export"), settings_manual_dns_records_path(connection, format: :csv), icon: :arrow_down_tray, data: { turbo: false } %>
+                <% end %>
                 <%= menu_item integration_text(integration.kind, "settings.integrations.connections.delete"), settings_integration_connection_path(integration.kind, connection), icon: :trash, method: :delete, danger: true,
                       confirm: integration_text(integration.kind, "settings.integrations.connections.delete_confirm", label: connection.label) %>
               <% end %>

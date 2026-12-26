@@ -27,6 +27,7 @@
               <pre class="command-template mt-2 overflow-x-auto rounded-lg bg-subtle px-3 py-2 font-mono text-xs text-ink-2"><%= command.template(@distros).strip %></pre>
               <p class="mt-1 text-xs text-ink-3">
                 <%= [ (t(".shell") if command.shell),
+                      (t(".low_priority") if command.low_priority),
                       (t(".sudo") if command.root? && @server.privilege == "sudo"),
                       t(".timeout", count: command.timeout) ].compact.join(" · ") %>
               </p>

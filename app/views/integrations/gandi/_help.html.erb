@@ -24,7 +24,7 @@
           <% expiring = Integrations::Gandi.expiring_domains(integration).map { |domain| domain["fqdn"] } %>
           <% domains.sort_by { |domain| domain["expires_at"].to_s }.each do |domain| %>
             <tr class="gandi-domain" data-fqdn="<%= domain["fqdn"] %>">
-              <td class="pl-4 font-mono text-xs"><%= domain["fqdn"] %></td>
+              <td class="pl-4 font-mono text-xs"><%= link_to domain["fqdn"], Integrations::Gandi.admin_url(domain), target: "_blank", rel: "noopener", class: "text-accent hover:underline", title: t("integrations.gandi.help.open_admin") %></td>
               <td class="text-xs <%= expiring.include?(domain["fqdn"]) ? "font-medium text-warn-ink" : "text-ink-2" %>">
                 <%= domain["expires_at"] ? l(Time.zone.parse(domain["expires_at"]).to_date, format: :long) : "—" %>
               </td>

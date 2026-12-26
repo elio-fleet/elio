@@ -55,6 +55,11 @@ en:
     show:
       title: My account
       two_factor: Two-factor authentication
+      contrast: "Contrast"
+      contrast_hint: "Darker texts and visible borders, in this browser."
+      contrast_auto: "As the system asks"
+      contrast_more: "More contrast"
+      contrast_normal: "Normal"
       two_factor_intro: A code from your authenticator app (Google Authenticator, 1Password, Bitwarden…) is asked after the password.
       enabled: true
       disabled: false
