@@ -8,7 +8,7 @@
   <div class="prose-elio mt-10">
     <h2><%= t en: "Principles", fr: "Principes" %></h2>
     <ul>
-      <li><strong><%= t en: "Read-only.", fr: "Lecture seule." %></strong> <%= t en: "Elio only reads, except when you add or remove an SSH key. It never changes the firewall, never installs or updates anything: suggested ufw rules and update commands are for you to review and run.", fr: "Elio ne fait que lire, sauf quand vous ajoutez ou retirez une clé SSH. Il ne modifie jamais le firewall, n'installe et ne met à jour rien : les règles ufw suggérées et les commandes de mise à jour sont à relire et lancer vous-même." %></li>
+      <li><strong><%= t en: "Read-only.", fr: "Lecture seule." %></strong> <%= t en: "Elio only reads, except when you add, extend or remove an SSH key. It never changes the firewall, never installs or updates anything: suggested ufw rules and update commands are for you to review and run.", fr: "Elio ne fait que lire, sauf quand vous ajoutez, prolongez ou retirez une clé SSH. Il ne modifie jamais le firewall, n'installe et ne met à jour rien : les règles ufw suggérées et les commandes de mise à jour sont à relire et lancer vous-même." %></li>
       <li><strong><%= t en: "Every command in one file.", fr: "Chaque commande dans un seul fichier." %></strong> <%= t en: "config/ssh_commands.yml is the only place commands are written; a test fails if one is sent from anywhere else. Values are always shell-escaped.", fr: "config/ssh_commands.yml est le seul endroit où les commandes sont écrites ; un test échoue si une commande est envoyée d'ailleurs. Les valeurs insérées sont toujours échappées." %></li>
       <li><strong><%= t en: "Its own key only.", fr: "Sa propre clé seulement." %></strong> <%= t en: "Elio logs in with its own Ed25519 key — never your SSH agent or keys — and pins each server's host key on first connection: a change blocks the connection until an administrator accepts it.", fr: "Elio se connecte avec sa propre clé Ed25519 — jamais votre agent SSH ni vos clés — et mémorise l'empreinte de chaque serveur à la première connexion : un changement bloque la connexion jusqu'à ce qu'un administrateur l'accepte." %></li>
     </ul>
@@ -35,7 +35,7 @@
     <ul>
       <li><%= t en: "Its SSH key, API keys of the extensions, webhook addresses, registry tokens and two-factor secrets are <strong>encrypted in the database</strong> (Active Record Encryption, keys of your installation) and never sent back to the browser.", fr: "Sa clé SSH, les clés d'API des extensions, les adresses de webhooks, les jetons des registres et les secrets de double authentification sont <strong>chiffrés en base</strong> (Active Record Encryption, clés de votre installation) et jamais renvoyés au navigateur." %></li>
       <li><%= t en: "Docker containers' environment variables are never read: they often hold secrets.", fr: "Les variables d'environnement des conteneurs Docker ne sont jamais lues : elles contiennent souvent des secrets." %></li>
-      <li><%= t en: "The activity log is kept 365 days by default (ELIO_ACTIVITY_RETENTION_DAYS).", fr: "Le journal d'activité est gardé 365 jours par défaut (ELIO_ACTIVITY_RETENTION_DAYS)." %></li>
+      <li><%= t en: "The activity log is kept 365 days by default (Settings → General).", fr: "Le journal d'activité est gardé 365 jours par défaut (Paramètres → Général)." %></li>
     </ul>
 
     <h2><%= t en: "Who can do what", fr: "Qui peut faire quoi" %></h2>
@@ -50,7 +50,7 @@
     <ul>
       <li><%= t en: "Your servers, over SSH.", fr: "Vos serveurs, en SSH." %></li>
       <li><%= t en: "Vulnerability feeds and score providers — Debian, OSV, NVD, Red Hat, CVE.org, FIRST (EPSS), CISA (KEV) — for the releases and CVEs of your fleet only. Each provider can be disabled; the feeds can be imported by hand in a closed network.", fr: "Les bases de vulnérabilités et fournisseurs de notes — Debian, OSV, NVD, Red Hat, CVE.org, FIRST (EPSS), CISA (KEV) — pour les versions et CVE de votre parc seulement. Chaque fournisseur peut être désactivé ; les bases peuvent être importées à la main en réseau fermé." %></li>
-      <li><%= t en: "Docker registries, with HEAD requests on the manifests of the images you use.", fr: "Les registres Docker, par des requêtes HEAD sur les manifestes des images utilisées." %></li>
+      <li><%= t en: "Docker registries, for the images you use: HEAD requests on the manifests, the list of tags of a pinned version, the labels of a new one.", fr: "Les registres Docker, pour les images utilisées : requêtes HEAD sur les manifestes, liste des tags d'une version figée, labels d'une nouvelle version." %></li>
       <li><%= t en: "The extensions you enable (Uptime Kuma, OVHcloud, Technitium DNS, Gandi, Coolify), read-only. Nothing else: no telemetry.", fr: "Les extensions que vous activez (Uptime Kuma, OVHcloud, Technitium DNS, Gandi, Coolify), en lecture seule. Rien d'autre : aucune télémétrie." %></li>
     </ul>
 

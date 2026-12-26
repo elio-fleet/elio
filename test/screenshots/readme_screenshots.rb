@@ -65,6 +65,9 @@ class ReadmeScreenshots < ApplicationSystemTestCase
                          last_run_at: 7.minutes.ago)
     end
 
+    # A channel, so the getting started list is done and hidden.
+    NotificationChannel.create!(name: "#ops-alerts", kind: "webhook", webhook_url: "https://hooks.example.com/elio", activity_kinds: %w[server_unreachable health_critical])
+
     # One set per language (docs/screenshots/<language>/), the user's
     # language deciding over the browser's.
     access = Activity.of_kind(:key_added).last
@@ -100,8 +103,8 @@ class ReadmeScreenshots < ApplicationSystemTestCase
       shoot.("fleet", servers_path(view: "list"))
       shoot.("fleet-grid", servers_path(view: "grid"))
       shoot.("fleet-dark", servers_path(view: "list"), theme: "dark")
-      shoot.("server", server_path(db))
-      shoot.("server-dark", server_path(db), theme: "dark")
+      shoot.("server", server_path(db, tab: "overview"))
+      shoot.("server-dark", server_path(db, tab: "overview"), theme: "dark")
       shoot.("vulnerabilities-by-package", server_path(db, tab: "vulnerabilities", view: "packages")) do
         find("li.vulnerability-package[data-package=linux] summary").click
       end
@@ -121,9 +124,11 @@ class ReadmeScreenshots < ApplicationSystemTestCase
       shoot.("score-providers", settings_vulnerabilities_path) { find("#score-providers").scroll_to(:top) }
       shoot.("automations", settings_automations_path)
       shoot.("uptime-kuma-monitors", monitors_path)
-      shoot.("ovh", server_path(db)) { find("#server-hosting").scroll_to(:top) }
+      shoot.("ovh", server_path(db, tab: "overview")) { find("#server-hosting").scroll_to(:top) }
       shoot.("dns", dns_records_path)
       shoot.("notes", server_path(db, tab: "journal"))
+      shoot.("docker-containers", docker_path(tab: "containers"))
+      shoot.("server-commands", server_commands_path(db))
       shoot.("docker-cves", docker_path(tab: "cves")) { first("section.image-vulnerabilities details summary").click }
       shoot.("keyring-outside", public_keys_path(kind: "outside"))
       shoot.("coolify", server_path(web, tab: "coolify"))
