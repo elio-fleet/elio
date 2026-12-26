@@ -538,7 +538,7 @@ fr:
       ssh_key_has_been: Aucune clé SSH n'a encore été générée.
       health_thresholds: Seuils de santé
       beyond_them_server_watch: au-delà, un serveur est « à surveiller » ou « critique »
-      also_watch_reboot_required: 'Sont aussi « à surveiller » : redémarrage requis, service en échec, horloge non synchronisée, système plus supporté.'
+      also_watch_reboot_required: 'Sont aussi « à surveiller » : redémarrage requis, service en échec, horloge non synchronisée, listes de paquets pas actualisées depuis 30 jours, système plus supporté.'
       rotation_confirm:
         one: Une nouvelle clé Elio va remplacer l'actuelle sur le serveur, sans coupure. Les serveurs injoignables pourront être relancés ensuite.
         other: Une nouvelle clé Elio va remplacer l'actuelle sur les %{count} serveurs, sans coupure. Les serveurs injoignables pourront être relancés ensuite.

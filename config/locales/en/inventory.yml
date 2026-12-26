@@ -20,6 +20,9 @@ en:
       one: "%{first_names} and %{count} other failed"
       other: "%{first_names} and %{count} others failed"
     clock: Clock not synchronized
+    package_lists_old:
+      one: "Package lists not refreshed for %{count} day: updates may be missing"
+      other: "Package lists not refreshed for %{count} days: updates may be missing"
     oom_kills:
       one: "%{count} process killed for lack of memory in 24 h"
       other: "%{count} processes killed for lack of memory in 24 h"

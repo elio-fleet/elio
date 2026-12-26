@@ -71,7 +71,7 @@ inventory:
       echo "@@elio client"; echo "${SSH_CONNECTION%% *}"
 
   health:
-    description: "Health: load, memory, disks (space and inodes), reboot required, failed units (name, description, result, since when), pending updates, clock sync, processes killed for lack of memory (kernel counter since boot). The apt simulation, the costly part, is skipped when the package database and the package lists have not changed since the last one (updates_stamp: their modification times then)."
+    description: "Health: load, memory, disks (space and inodes), reboot required, failed units (name, description, result, since when), pending updates, clock sync, processes killed for lack of memory (kernel counter since boot). The apt simulation, the costly part, is skipped when the package database and the package lists have not changed since the last one (updates_stamp: their modification times then); lists_at: when apt last received package lists."
     shell: true
     debian: |
       excluded="-x tmpfs -x devtmpfs -x overlay -x squashfs -x efivarfs -x ramfs -x nsfs -x fuse.lxcfs -x fuse.snapfuse"
@@ -85,6 +85,7 @@ inventory:
       echo "@@elio failed_details"; units=$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{ print $1 }'); [ -z "$units" ] || systemctl show --timestamp=unix -p Id -p Description -p Result -p StateChangeTimestamp $units 2>/dev/null || systemctl show -p Id -p Description -p Result -p StateChangeTimestamp $units 2>/dev/null || true
       echo "@@elio updates_stamp"; stamp=$(stat -c %Y /var/lib/dpkg/status /var/lib/apt/lists 2>/dev/null | tr '\n' '.'); echo "$stamp"
       echo "@@elio updates"; if [ -n "$stamp" ] && [ "$stamp" = @{updates_stamp} ]; then echo unchanged; else nice -n 10 apt-get -s -o Debug::NoLocking=true dist-upgrade 2>/dev/null | grep '^Inst ' || true; fi
+      echo "@@elio lists_at"; stat -c %Y /var/lib/apt/lists /var/lib/apt/lists/*Release /var/lib/apt/periodic/update-success-stamp 2>/dev/null | sort -n | tail -n 1
       echo "@@elio ntp"; timedatectl show -p NTPSynchronized --value 2>/dev/null || true
       echo "@@elio oom_kill"; awk '$1 == "oom_kill" { print $2 }' /proc/vmstat 2>/dev/null
       echo "@@elio boot_id"; cat /proc/sys/kernel/random/boot_id 2>/dev/null
