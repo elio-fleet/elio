@@ -48,7 +48,7 @@ class Vulnerabilities::Scores::Base
         done = []
       end
     rescue Integrations::Error => e
-      raise Vulnerabilities::Error, e.message if e.message.include?(" 429") || (errors += 1) >= MAX_ERRORS
+      raise Vulnerabilities::Error, e.message if answered?(e, 429) || (errors += 1) >= MAX_ERRORS
     end
     due.size
   ensure
@@ -61,10 +61,14 @@ class Vulnerabilities::Scores::Base
   def get(url, accept: "application/json")
     Integrations::Http.get(url, service: provider.name, headers: { "Accept" => accept })
   rescue Integrations::Error => e
-    raise unless e.message.include?(" 404 ")
+    raise unless answered?(e, 404)
 
     nil # the provider does not know this CVE
   end
+
+  # Whether an Integrations::Error is this HTTP answer, in any language
+  # ("a répondu 404 : …", "answered 404: …").
+  def answered?(error, code) = error.message.match?(/ #{code}\b/)
 
   def url_for(template, cve) = template.gsub("{cve}", ERB::Util.url_encode(cve))
 

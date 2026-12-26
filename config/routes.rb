@@ -97,6 +97,7 @@ Rails.application.routes.draw do
       member do
         patch :move
         patch :toggle
+        patch :api_key
         post :test
       end
       post :preview, on: :collection

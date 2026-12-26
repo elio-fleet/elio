@@ -25,6 +25,55 @@ class Vulnerabilities::Scores::ProvidersTest < ActiveSupport::TestCase
     end
   end
 
+  test "NVD with an API key: sent with the request, a faster pace, a refused key is an error and not an unknown CVE" do
+    nvd = provider("nvd")
+    assert_equal [ 6500, 200 ], [ nvd.setting("delay_ms"), nvd.setting("max_per_run") ]
+    nvd.update!(api_key: " 11111111-2222-3333-4444-555555555555 ")
+    assert_equal [ 700, 2000 ], [ nvd.setting("delay_ms"), nvd.setting("max_per_run") ]
+
+    sent = nil
+    empty = { vulnerabilities: [] }.to_json
+    stub_method(Integrations::Http, :get, ->(_, headers:, **) { (sent = headers) && empty }) { assert_nil lookup("nvd") }
+    assert_equal "11111111-2222-3333-4444-555555555555", sent["apiKey"]
+    I18n.available_locales.each do |locale|
+      I18n.with_locale(locale) do
+        refused = ->(*, service:, **) { raise Integrations::Error, I18n.t("integrations.http.answered", service: service, code: 404, truncate: "") }
+        stub_method(Integrations::Http, :get, refused) do
+          assert_equal I18n.t("vulnerabilities.scores.nvd.key_refused"), assert_raises(Integrations::Error) { lookup("nvd") }.message
+        end
+      end
+    end
+    assert_not nvd.update(api_key: "short"), "not a key"
+  end
+
+  test "the CVEs that can be fixed, then the most serious ones, are asked first" do
+    server = servers(:web)
+    vulnerable(server, "CVE-2024-0001", severity: "critical", fixed: nil)
+    vulnerable(server, "CVE-2024-0002", severity: "low")
+    vulnerable(server, "CVE-2024-0003", severity: "critical")
+    vulnerable(server, "CVE-2024-0004", severity: "high")
+    vulnerable(server, "GHSA-xxxx", severity: "critical")
+    cves = Vulnerabilities::Scores.fleet_cves
+    assert_equal %w[CVE-2024-0003 CVE-2024-0004 CVE-2024-0002 CVE-2024-0001], cves
+
+    CveScore.store("redhat", [ { cve: "CVE-2024-0003", score: 9 }, { cve: "CVE-2024-0002", score: nil } ])
+    CveScore.update_all(fetched_at: 1.year.ago)
+    assert_equal %w[CVE-2024-0004 CVE-2024-0001 CVE-2024-0003 CVE-2024-0002], CveScore.due("redhat", cves)
+
+    coverage = ScoreProvider.coverage
+    assert_equal [ 1, 2, 4, 2, 25 ], coverage["redhat"].then { [ it.scored, it.asked, it.total, it.never_asked, it.percent ] }
+    assert_equal [ 0, 4 ], coverage["nvd"].then { [ it.scored, it.never_asked ] }
+  end
+
+  test "a CVE unknown to a provider is not an error, whatever the language of the installation" do
+    I18n.available_locales.each do |locale|
+      I18n.with_locale(locale) do
+        unknown = ->(*, service:, **) { raise Integrations::Error, I18n.t("integrations.http.answered", service: service, code: 404, truncate: "") }
+        stub_method(Integrations::Http, :get, unknown) { assert_nil lookup("redhat"), locale }
+      end
+    end
+  end
+
   test "an unexpected error stops its provider only" do
     stub_method(Vulnerabilities::Scores::RedHat, :new, ->(*) { raise NoMethodError, "boom" }) do
       with_score_downloads({}) do

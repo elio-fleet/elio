@@ -25,6 +25,20 @@ class ScoreProvider < ApplicationRecord
   BUILTIN_DEFAULTS = { "redhat" => { "delay_ms" => 250, "max_per_run" => 2000 }, "cveorg" => { "delay_ms" => 250, "max_per_run" => 2000 },
                        "nvd" => { "delay_ms" => 6500, "max_per_run" => 200 } }.freeze
 
+  # With an API key the NVD takes 50 requests per 30 s instead of 5.
+  NVD_KEY_DEFAULTS = { "delay_ms" => 700, "max_per_run" => 2000 }.freeze
+
+  encrypts :api_key
+  normalizes :api_key, with: ->(value) { value.to_s.strip.presence }
+  validates :api_key, format: { with: /\A[\x21-\x7e]{8,200}\z/ }, allow_nil: true
+
+  # What a provider knows of the CVEs of the fleet: how many have a score
+  # there, how many were asked (a CVE it does not know was asked too).
+  Coverage = Data.define(:scored, :asked, :total) do
+    def never_asked = total - asked
+    def percent = total.zero? ? 0 : (scored * 100.0 / total).floor
+  end
+
   scope :ordered, -> { order(:position, :id) }
   scope :active, -> { where(enabled: true) }
 
@@ -41,15 +55,25 @@ class ScoreProvider < ApplicationRecord
     ordered.to_a
   end
 
+  # { key => Coverage } on the CVEs of the fleet, in one query.
+  def self.coverage
+    fleet = Vulnerabilities::Scores.fleet
+    total = fleet.distinct.count(:cve)
+    known = CveScore.where(cve: fleet.select(:cve)).group(:provider_key).pluck(:provider_key, Arel.sql("COUNT(score)"), Arel.sql("COUNT(*)"))
+    found = known.to_h { |key, scored, asked| [ key, Coverage.new(scored: scored, asked: asked, total: total) ] }
+    Hash.new(Coverage.new(scored: 0, asked: 0, total: total)).merge!(found)
+  end
+
   def self.cvss = all_providers.select(&:cvss?)
 
   def builtin = BUILTINS[kind]
   def custom? = kind == "custom"
+  def api_key? = kind == "nvd"
   def category = custom? ? "cvss" : builtin.category
   def cvss? = category == "cvss"
   def description = custom? ? I18n.t("score_provider.custom_description", fetch: (FORMATS.include?(setting("format")) ? self.class.format_label(setting("format")) : ""), setting: (setting("url_template"))) : builtin.description
 
-  def setting(name) = settings.fetch(name.to_s) { BUILTIN_DEFAULTS.dig(kind, name.to_s) || DEFAULTS[name.to_s] }
+  def setting(name) = settings.fetch(name.to_s) { (NVD_KEY_DEFAULTS[name.to_s] if api_key? && api_key.present?) || BUILTIN_DEFAULTS.dig(kind, name.to_s) || DEFAULTS[name.to_s] }
 
   # Page of the CVE at the provider, for people.
   def page_url(cve)

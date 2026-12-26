@@ -79,7 +79,10 @@
             <% unless provider.enabled? %><span class="badge bg-subtle text-ink-3"><%= t(".off") %></span><% end %></p>
           <p class="text-xs text-ink-3"><%= provider.description %></p>
           <p class="provider-state text-xs">
-            <span class="text-ink-2"><%= @coverage.fetch(provider.key, 0) %> CVE <%= provider.cvss? ? t(".scored") : (provider.kind == "kev" ? t(".exploited") : t(".epss")) %></span>
+            <% coverage = @coverage[provider.key] %>
+            <span class="text-ink-2"><%= number_with_delimiter(coverage.scored) %> CVE <%= provider.cvss? ? t(".scored") : (provider.kind == "kev" ? t(".exploited") : t(".epss")) %></span>
+            <% if coverage.total.positive? && provider.kind != "kev" %><span class="provider-coverage text-ink-2"><%= t(".coverage", percent: coverage.percent) %></span><% end %>
+            <% if provider.enabled? && coverage.never_asked.positive? %><span class="provider-never-asked text-ink-3">· <%= t(".never_asked", count: coverage.never_asked, formatted: number_with_delimiter(coverage.never_asked)) %></span><% end %>
             <% if provider.last_run_at %><span class="text-ink-3"><%= t(".run_html", last_run_at: (relative_time_tag provider.last_run_at)) %></span><% end %>
             <% if provider.last_error %><span class="text-crit-ink">· <%= provider.last_error %></span><% end %>
           </p>
@@ -96,6 +99,19 @@
                   form: { data: { turbo_confirm: t(".delete_scores", provider_name: provider.name), confirm_variant: "danger" } } do %><%= icon :trash %><% end %>
           <% end %>
         </div>
+        <% if provider.api_key? %>
+          <details class="provider-api-key basis-full text-xs">
+            <summary class="cursor-pointer text-accent hover:underline"><%= provider.api_key ? t(".api_key_set") : t(".api_key_add") %></summary>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              <%= form_with url: api_key_settings_score_provider_path(provider), method: :patch, class: "flex flex-wrap items-center gap-2" do %>
+                <%= password_field_tag :api_key, nil, required: true, autocomplete: "off", placeholder: (provider.api_key ? "••••••••" : nil), class: "input w-72 py-1 font-mono text-xs", aria: { label: t(".api_key") } %>
+                <button type="submit" class="btn btn-secondary text-xs"><%= t(".api_key_save") %></button>
+              <% end %>
+              <% if provider.api_key %><%= button_to t(".api_key_remove"), api_key_settings_score_provider_path(provider), method: :patch, class: "btn btn-ghost text-xs" %><% end %>
+            </div>
+            <p class="mt-1 text-ink-3"><%= t(".api_key_hint_html", link: link_to("nvd.nist.gov/developers/request-an-api-key", "https://nvd.nist.gov/developers/request-an-api-key", target: "_blank", rel: "noopener noreferrer", class: "text-accent hover:underline")) %></p>
+          </details>
+        <% end %>
         <div id="score-provider-test-<%= provider.id %>" class="basis-full empty:hidden"></div>
       </li>
     <% end %>

@@ -10,7 +10,7 @@ class EncryptedRecordsTest < ActiveSupport::TestCase
   def with_keys(*keys, &block) = ActiveRecord::Encryption.with_encryption_context(key_provider: provider(*keys), &block)
 
   test "every model that holds an encrypted secret is listed" do
-    assert_equal %w[AppSetting Integration IntegrationConnection Invitation NotificationChannel SshKey User], EncryptedRecords.models.map(&:name)
+    assert_equal %w[AppSetting Integration IntegrationConnection Invitation NotificationChannel ScoreProvider SshKey User], EncryptedRecords.models.map(&:name)
   end
 
   test "after a rotation, re-encrypting moves every secret to the new key, the former one can go" do

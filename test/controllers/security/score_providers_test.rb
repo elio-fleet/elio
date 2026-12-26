@@ -8,18 +8,37 @@ class ScoreProvidersTest < ActionDispatch::IntegrationTest
   setup { sign_in users(:one) }
 
   test "the settings list the providers in order with their coverage, error and test" do
-    CveScore.store("redhat", [ { cve: "CVE-2024-6387", score: 8.1 } ])
+    vulnerable(servers(:web), "CVE-2024-6387")
+    vulnerable(servers(:web), "CVE-2024-0001")
+    CveScore.store("redhat", [ { cve: "CVE-2024-6387", score: 8.1 }, { cve: "CVE-2019-1", score: 5 } ])
     provider("nvd").update!(last_error: "HTTP 503")
 
     get settings_vulnerabilities_path
 
     assert_select "#score-providers li.score-provider", 5
     assert_select "#score-providers li.score-provider:first-child[data-key=nvd]", text: /NVD \(NIST\).*note CVSS.*0 CVE notées.*HTTP 503/m
-    assert_select "li.score-provider[data-key=redhat]", text: /1 CVE notées/
+    assert_select "li.score-provider[data-key=redhat]", text: /1 CVE notées\s+\(50 % du parc\)\s+· 1 pas encore demandée/
     assert_select "li.score-provider[data-key=kev]", text: /exploitation/
     assert_select "li.score-provider[data-key=nvd] form[action=?]", test_settings_score_provider_path(provider("nvd"))
     assert_select "li.score-provider[data-key=nvd] button[disabled][aria-label='Monter NVD (NIST)']"
     assert_select "a[href=?]", new_settings_score_provider_path
+  end
+
+  test "saves the API key of the NVD, encrypted and never shown, and removes it" do
+    nvd = provider("nvd")
+    patch api_key_settings_score_provider_path(nvd), params: { api_key: "11111111-2222-3333-4444-555555555555" }
+    assert_equal "11111111-2222-3333-4444-555555555555", nvd.reload.api_key
+    assert_not_includes ScoreProvider.connection.select_value("SELECT api_key FROM score_providers WHERE key = 'nvd'"), "11111111"
+    get settings_vulnerabilities_path
+    assert_select "li[data-key=nvd] .provider-api-key summary", text: "Clé d'API enregistrée"
+    assert_not_includes response.body, "11111111-2222"
+
+    patch api_key_settings_score_provider_path(nvd), params: { api_key: "a b" }
+    assert_equal "Cela ne ressemble pas à une clé d'API : rien n'a été modifié.", flash[:alert]
+    patch api_key_settings_score_provider_path(nvd)
+    assert_nil nvd.reload.api_key
+    patch api_key_settings_score_provider_path(provider("redhat")), params: { api_key: "11111111-2222" }
+    assert_response :not_found
   end
 
   test "reorders and toggles a provider" do
