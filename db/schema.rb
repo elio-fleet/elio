@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -215,6 +215,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_160000) do
     t.string "error"
     t.string "latest_patch"
     t.string "latest_in_major"
+    t.datetime "published_at"
+    t.string "source_url"
+    t.string "details_for"
     t.index ["reference"], name: "index_image_updates_on_reference", unique: true
   end
 

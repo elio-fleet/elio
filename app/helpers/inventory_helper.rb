@@ -99,7 +99,8 @@ module InventoryHelper
     tag.span(text, class: "container-attachments block max-w-xs truncate text-[11px] text-ink-3", title: text)
   end
 
-  # `update` (ImageUpdate): names the newer fix of a pinned version, and the last version of its major below.
+  # `update` (ImageUpdate): names the newer fix of a pinned version, and the last version of its major below;
+  # when a new version is available, since when and where to read what changed.
   def image_update_badge(state, update = nil)
     major = (tag.span(t("inventory_helper.image_update.in_major", major: update.latest_in_major[/\d+/], version: update.latest_in_major), class: "image-update-major block text-[11px] text-ink-3") if update&.latest_in_major.present?)
     badge = case state
@@ -107,7 +108,14 @@ module InventoryHelper
     when :current then tag.span(t("inventory_helper.image_update.current"), class: "image-update text-xs text-ink-3")
     else tag.span("—", class: "image-update text-xs text-ink-3", title: t("inventory_helper.image_update.unknown"))
     end
-    safe_join([ badge, major ].compact)
+    safe_join([ badge, (image_update_details(update) if state == :available && update), major ].compact)
+  end
+
+  def image_update_details(update)
+    parts = []
+    parts << relative_time_tag(update.published_on, prefix: t("inventory_helper.image_update.published")) if update.published_on
+    parts << link_to(t("inventory_helper.image_update.release_notes"), update.release_notes_url, target: "_blank", rel: "noopener noreferrer", class: "text-accent hover:underline") if update.release_notes_url
+    tag.span(safe_join(parts, " · "), class: "image-update-details block text-[11px] text-ink-3") if parts.any?
   end
 
   def scan_label(scanner) = t("inventory_helper.scanners.#{scanner.presence || "none"}", default: scanner.to_s)
