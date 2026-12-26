@@ -87,4 +87,16 @@ class KeyInstallGuideTest < ActiveSupport::TestCase
     assert_equal %(from="203.0.113.10"), parsed.options
     assert parsed.matches?(key)
   end
+
+  test "for a server: the account Elio logs in with decides the commands" do
+    server = servers(:web)
+    server.username = "root"
+    assert_nil KeyInstallGuide.for(server, ssh_keys(:main)).sudoers_command
+
+    server.username = "debian"
+    guide = KeyInstallGuide.for(server, ssh_keys(:main))
+    assert guide.sudo?
+    assert_match "NOPASSWD", guide.sudoers_command
+    assert_no_match "useradd", guide.command
+  end
 end

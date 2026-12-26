@@ -78,6 +78,7 @@ Rails.application.routes.draw do
     resources :invitations, only: %i[create destroy] do
       post :resend, on: :member
     end
+    resource :onboarding, only: :destroy
     resource :security, only: :update
     resource :health_thresholds, only: :update
     resource :prompt_instructions, only: :update

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_250000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_260000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -82,6 +82,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_250000) do
     t.boolean "dns_alert_dangling", default: false, null: false
     t.integer "parallel_servers"
     t.string "ufw_ipv6_ports"
+    t.datetime "onboarding_hidden_at"
   end
 
   create_table "automations", force: :cascade do |t|

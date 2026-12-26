@@ -64,12 +64,6 @@ class ApplicationHelperTest < ActionView::TestCase
     assert_equal "pg-main.example.internal 10.8.0.12 203.0.113.9", item[:keywords]
   end
 
-  test "ssh_key_install_command appends the public key with strict permissions" do
-    assert_equal KeyInstallGuide.new(ssh_keys(:main)).command, ssh_key_install_command(ssh_keys(:main))
-    assert_match "chmod 700 ~/.ssh", ssh_key_install_command(ssh_keys(:main))
-    assert_match "chmod 600 ~/.ssh/authorized_keys", ssh_key_install_command(ssh_keys(:main))
-  end
-
   test "pluralize_fr treats 0 and 1 as singular" do
     assert_equal [ "0 ligne", "1 ligne", "2 lignes" ], [ 0, 1, 2 ].map { |count| pluralize_fr(count, "ligne", "lignes") }
   end

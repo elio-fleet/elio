@@ -285,6 +285,9 @@ fr:
       temporary_access: Accès temporaires
       ongoing_html: "%{count} en cours"
     checklist:
+      automations: "Voir les automatisations"
+      notifications: "Ajouter un canal"
+      hide: "Masquer ces étapes"
       generate_key: Générer la clé
       add_server: Ajouter un serveur
       open_test: Ouvrir %{order} pour tester
@@ -424,6 +427,10 @@ fr:
     inventory_text: Elio relève le système, la santé, les paquets, les services et les ports du serveur.
     add_key: Ajouter une clé au trousseau
     add_key_text: La clé publique d'un membre de l'équipe ou d'un serveur.
+    automations: "Activer les automatisations"
+    automations_text: "Elio relève alors les serveurs tout seul, à l'intervalle choisi pour chaque tâche."
+    notifications: "Configurer les notifications"
+    notifications_text: "Slack, Discord, email ou webhook : être prévenu d'un problème sans ouvrir Elio."
   attention_list:
     actions:
       probes: Voir les sondes
@@ -476,6 +483,8 @@ fr:
       ask_administrator_generate: Demandez à un administrateur de la générer.
       elio_s_key_install: Commande d'installation de la clé Elio
       other_accounts: Autre compte (sudo, compte dédié) ou restriction à l'adresse d'Elio
+      sudoers: "Pour que ce compte lise tout (Docker, firewall, clés des autres comptes), donnez-lui ensuite sudo sans mot de passe, avec le même compte :"
+      sudoers_command: "Commande donnant sudo au compte"
       install_html: 'Le serveur ne connaît pas encore la clé d''Elio. Connectez-vous-y en %{login} et lancez cette commande, puis réessayez :'
   server_group:
     colors:
