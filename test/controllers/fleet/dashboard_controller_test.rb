@@ -74,7 +74,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
 
     get root_path
     assert_select "nav.main-nav a[aria-current=page]", text: "Vue d'ensemble"
-    assert_select "nav.main-nav a[href=?]", servers_path, text: /Serveurs\s*3/
+    assert_select "nav.main-nav a[href=?]", servers_path, text: /Serveurs\s*1/
     assert_select "nav.main-nav a[href=?]", public_keys_path, text: "Clés SSH"
     assert_select ".sidebar a.elio-version", "Elio #{Elio::VERSION}"
     assert_select "nav.main-nav a[href=?]", settings_automations_path, 0

@@ -84,6 +84,8 @@ fr:
       ignored_groups: Groupes dispensés de sonde
       alert_down: Sonde hors ligne / de retour
       alert_down_hint: complète les notifications d'Uptime Kuma sans les remplacer.
+      down_minutes: "Attendre avant d'alerter (minutes)"
+      down_minutes_hint: "0 : dès la première synchronisation qui la trouve hors ligne. Sinon, une sonde revenue entre-temps n'alerte pas."
       alert_cert: Certificat bientôt expiré
       cert_days: Seuil du certificat (jours)
       alert_uptime: Disponibilité sous un seuil

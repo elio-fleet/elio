@@ -28,6 +28,9 @@
   <% if @task.result.present? %>
     <p id="task-result" class="mt-4 rounded-lg bg-subtle px-4 py-2.5 text-sm text-ink-2"><%= @task.result %></p>
   <% end %>
+  <% if can?(:administer) && @task.status.in?(BackgroundTask::FILTERS["failed"]) %>
+    <p class="mt-2 text-xs text-ink-3"><%= t(".technical") %> <%= link_to t("command_palette.jobs"), "/jobs", data: { turbo: false }, class: "task-jobs-link text-accent hover:underline" %></p>
+  <% end %>
 
   <%= render "tasks/workers_warning", workers_running: @workers_running %>
 
