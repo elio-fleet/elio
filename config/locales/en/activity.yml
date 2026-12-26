@@ -309,6 +309,9 @@ en:
       server_back_online: "“%{server}” answers again"
       os_upgraded: "“%{server}” went from %{from} to %{to}"
       server_rebooted: "“%{server}” has rebooted"
+      reboot_new_kernel: "new kernel, %{from} → %{to}"
+      reboot_was_required: it was required
+      reboot_not_required: not required at the last readings
       health_warning: "“%{server}” is to watch: %{reasons}"
       health_warning_new: "New problem on “%{server}”, still to watch: %{reasons}"
       health_critical: "“%{server}” is in a critical state: %{reasons}"

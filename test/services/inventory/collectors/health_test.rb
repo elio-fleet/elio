@@ -155,4 +155,16 @@ class Inventory::Collectors::HealthTest < ActiveSupport::TestCase
     sample = servers(:web).health_samples.sole
     assert_equal [ at, 24.0, 88.0, 94.4 ], [ sample.collected_at, sample.load_percent, sample.memory_percent, sample.disk_percent ]
   end
+
+  test "remembers when a reboot was last required, once it is lifted" do
+    health = Inventory::Collectors::Health
+    now = Time.utc(2026, 12, 26, 8)
+    reboot = ->(answer) { "@@elio cpus\n2\n@@elio reboot\n#{answer}\n" }
+    required = health.parse(reboot.("yes"), now: now)
+    assert_equal [ true, "2026-12-26T08:00:00Z" ], required.values_at("reboot_required", "reboot_last_required_at")
+
+    lifted = health.parse(reboot.("no"), previous: required, now: now + 1.hour)
+    assert_equal [ false, "2026-12-26T08:00:00Z" ], lifted.values_at("reboot_required", "reboot_last_required_at")
+    assert_not health.parse(reboot.("no"), now: now).key?("reboot_last_required_at")
+  end
 end

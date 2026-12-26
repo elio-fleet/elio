@@ -32,6 +32,11 @@ class FakeHangingCollector < Inventory::Collector
   def collect = ok({ "out" => run("test.hang", timeout: 0.1).stdout })
 end
 
+class FakeBootCollector < Inventory::Collector
+  def collect = ok({ "booted_at" => run("test.release").stdout.strip })
+  def self.changes(previous, data) = Inventory::Collectors::Os.changes(previous, data)
+end
+
 class Inventory::CollectionTest < ActiveSupport::TestCase
   include InventoryHelpers
   include StubHelpers
@@ -202,5 +207,20 @@ class Inventory::CollectionTest < ActiveSupport::TestCase
     assert_equal [ 4, 1, 1 ], snapshot.data.values_at("total", "upgradable", "security")
     assert_not snapshot.data.key?("packages")
     assert_equal %w[bash core22 lxd snapd], @server.packages.order(:name).pluck(:name)
+  end
+
+  test "says why a server rebooted, even when its health was read first after the reboot" do
+    reboot = lambda do |booted_at, health|
+      @server.inventory_snapshots.find_or_initialize_by(category: "health").update!(status: "ok", data: health, collected_at: Time.current, checked_at: Time.current) if health
+      @server.reload
+      collect(FakeSsh.new(responses: responses(release: booted_at)), registry: { "boot" => "FakeBootCollector" })
+      Activity.of_kind(:server_rebooted).recent.first&.summary
+    end
+    assert_nil reboot.("2026-12-01T00:00:00Z", nil)
+    assert_equal "« Web » a redémarré", reboot.("2026-12-02T00:00:00Z", nil), "health never read"
+
+    lifted = { "reboot_required" => false, "reboot_last_required_at" => "2026-12-02T10:00:00Z" }
+    assert_equal "« Web » a redémarré (il était requis)", reboot.("2026-12-03T00:00:00Z", lifted)
+    assert_equal "« Web » a redémarré (pas requis aux derniers relevés)", reboot.("2026-12-04T00:00:00Z", lifted)
   end
 end
