@@ -7,8 +7,6 @@ require Rails.root.join("lib/elio/demo_fleet")
 #
 #   bin/rails tailwindcss:build
 #   bin/rails test test/screenshots/readme_screenshots.rb
-#
-# Then optimize them: script/optimize-screenshots.
 class ReadmeScreenshots < ApplicationSystemTestCase
   include Devise::Test::IntegrationHelpers
   include StubHelpers
