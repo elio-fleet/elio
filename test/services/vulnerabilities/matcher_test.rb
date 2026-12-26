@@ -74,6 +74,50 @@ class Vulnerabilities::MatcherTest < ActiveSupport::TestCase
     assert_equal [ "CVE-2025-0395" ], Activity.of_kind(:vulnerability_found).sole.data["cves"], "exploited, although medium"
   end
 
+  test "an inventory matches only the source packages that changed, none when nothing did" do
+    openssh, openssl = dpkg("openssh-server", "1:9.2p1-2+deb12u2", source: "openssh"), dpkg("libssl3", "3.0.14-1~deb12u1", source: "openssl")
+    packages(openssh, openssl)
+    rows = servers(:web).server_vulnerabilities
+    rows.update_all(description: "matched before")
+
+    packages(openssh, openssl)
+    assert_equal [ "matched before" ], rows.distinct.pluck(:description)
+
+    packages(openssh, dpkg("libssl3", "3.0.14-1~deb12u2", source: "openssl"), dpkg("nginx", "1.22.1-9"))
+    assert_equal [ "matched before" ], rows.where(source_package: "openssh").distinct.pluck(:description)
+    assert_equal %w[CVE-2024-9143], rows.where(source_package: "openssl").pluck(:cve), "upgraded: one fixed"
+    assert_equal %w[CVE-2023-44487], rows.where(source_package: "nginx").pluck(:cve), "installed"
+
+    packages(openssh)
+    assert_equal %w[openssh], rows.distinct.pluck(:source_package), "removed"
+  end
+
+  test "an inventory matches in full after another kernel, a feed being updated, or a match by an older Elio" do
+    openssh = dpkg("openssh-server", "1:9.2p1-2+deb12u2", source: "openssh")
+    packages(openssh)
+    rows = servers(:web).server_vulnerabilities
+    full = lambda do
+      rows.update_all(description: "matched before")
+      packages(openssh)
+      rows.distinct.pluck(:description) != [ "matched before" ]
+    end
+    assert_not full.call
+
+    os = servers(:web).inventory_snapshots.find_by!(category: "os")
+    os.update!(data: os.data.merge("kernel" => "6.1.0-99-amd64"))
+    assert full.call, "kernel"
+    assert_not full.call
+
+    VulnerabilityFeed.for("debian").update!(matching: true)
+    assert full.call, "feed being updated"
+    VulnerabilityFeed.for("debian").update!(matching: false)
+    assert full.call, "the match made meanwhile is not trusted"
+    assert_not full.call
+
+    servers(:web).update_columns(vulnerabilities_basis: servers(:web).reload.vulnerabilities_basis.sub(/\A\d+/, "0"))
+    assert full.call, "older matching"
+  end
+
   test "nothing without a feed or for another distribution" do
     record_os(servers(:db), id: "alpine", version_id: "3.20")
     record_packages(servers(:db), [ dpkg("openssl", "1.0") ])
