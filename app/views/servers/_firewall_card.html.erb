@@ -36,7 +36,8 @@
               <% analysis.public_ports.sort_by { |port| [ port.unexpected ? 0 : 1, port.port ] }.each do |port| %>
                 <tr class="firewall-port" data-port="<%= port.key %>">
                   <td class="pl-4 font-mono font-medium"><%= port.port %><span class="text-ink-3">/<%= port.proto %></span>
-                    <%= render "servers/unexpected_port", server: server, port: port %></td>
+                    <%= render "servers/unexpected_port", server: server, port: port %>
+                  <% if port.ipv6_only? %><%= status_badge :neutral, t("servers.ports_card.ipv6_only"), class: "port-ipv6-only font-sans", title: t("servers.ports_card.ipv6_only_hint") %><% end %></td>
                   <td class="text-xs text-ink-2"><%= coolify_port_owner(port, server) || (port.container ? t("words.container_name", name: port.container) : port.unit&.delete_suffix(".service") || port.process || "—") %></td>
                   <td class="text-xs"><%= render "servers/port_firewall", port: port %></td>
                   <% ovh_firewalls.each do |firewall| %>

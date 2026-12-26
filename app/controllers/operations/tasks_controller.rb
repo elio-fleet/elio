@@ -14,6 +14,7 @@ class TasksController < ApplicationController
     @kinds = BackgroundTask::KINDS & BackgroundTask.distinct.pluck(:kind)
     @upcoming_automations = Automation.where(enabled: true).select(&:available?).sort_by(&:next_run_at)
     @workers_running = JobWorkers.running?
+    @now = RunningNow.new
   end
 
   def show
