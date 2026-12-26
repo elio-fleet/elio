@@ -104,7 +104,9 @@ class EnglishInterfaceTest < ActionDispatch::IntegrationTest
     data = [ ".sidebar-groups", ".account-link", "textarea" ]
     assert_english server_path(servers(:web), tab: "firewall"), except: data
     assert_english settings_path, except: data + [ "#ssh-key", ".ssh-source" ]
+    server_groups(:production).update!(note: "Call Bob", prompt_instructions: "No restart")
     assert_english edit_server_group_path(server_groups(:production)), except: data
+    assert_english servers_path(group: server_groups(:production).id), except: data + [ "#servers", ".server-group-filter", ".group-filter" ]
     assert_english settings_firewall_path, except: data + [ ".ssh-source" ]
   end
 
@@ -113,6 +115,7 @@ class EnglishInterfaceTest < ActionDispatch::IntegrationTest
     assert_english public_keys_path, except: data
     assert_english public_key_path(public_keys(:alice)), except: data
     assert_english new_public_key_path, except: data
+    assert_english new_ssh_key_path, except: data
     assert_english edit_public_key_path(public_keys(:alice)), except: data
     assert_english server_path(servers(:web), tab: "keys"), except: data
     blob = public_keys(:alice).authorized_key.key

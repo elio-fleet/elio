@@ -19,7 +19,7 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     assert_select "textarea#ssh-public-key", key.public_key
     assert_select "textarea#ssh-install-command", text: /echo '#{Regexp.escape(key.public_key)}' >> ~\/.ssh\/authorized_keys/
     assert_select "[data-controller=clipboard] button[data-action='clipboard#copy']", 2
-    assert_select "#ssh-key-actions form[action=?][data-turbo-confirm][data-confirm-variant=danger] button", ssh_key_path, text: "Régénérer la clé"
+    assert_select "#ssh-key-actions a[href=?]", new_ssh_key_path, text: "Régénérer la clé"
   end
 
   test "one Save for the language, the thresholds and the prompt instructions" do

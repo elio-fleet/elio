@@ -1,15 +1,19 @@
 # Texts to paste into an AI assistant, generated from what Elio knows about a
 # server (its last inventory): which Uptime Kuma monitors to create, which
 # firewall rules to set (the server's own firewall, and the OVHcloud network
-# firewall when the extension is on). In the reader's language. Never
+# firewall when the extension is on), how to install its updates. In the reader's language. Never
 # anything secret: no key, token, password or API credential, only names,
 # addresses, ports and versions. The instructions of the administrator
-# (AppSetting#prompt_instructions) come last.
+# (AppSetting#prompt_instructions) come last, then those of the server's groups.
 #
 #   ServerPrompt.new(server).monitors
 #   ServerPrompt.new(server).firewall
+#   ServerPrompt.new(server).updates
 class ServerPrompt
-  KINDS = %i[monitors firewall].freeze
+  KINDS = %i[monitors firewall updates].freeze
+
+  # Lists longer than this end with the number of the others.
+  MAX_PACKAGES = 80
 
   def initialize(server)
     @server = server
@@ -31,15 +35,61 @@ class ServerPrompt
     ], variant: (ovh ? "ovh" : "local"))
   end
 
+  def updates = document(:updates, [ server_section, state_section, fix_steps_section, pending_updates_section, services_section, containers_section ].compact)
+
   private
+
+  # What an update must take care of: a reboot already waiting, units already failed.
+  def state_section
+    health = @server.inventory("health")&.data || {}
+    failed = Array(health["failed_units"])
+    section(:state, [ (t("updates.reboot_waiting") if health["reboot_required"]), (t("updates.failed_units", units: failed.join(", ")) if failed.any?) ].compact)
+  end
+
+  # The fix plan of the server (Vulnerabilities::FixCommands#steps), most serious first.
+  def fix_steps_section
+    rows = @server.server_vulnerabilities.fixable
+    exploited = CveRating.where(exploited: true, cve: rows.select(:cve)).pluck(:cve).to_set
+    section(:fix_steps, Vulnerabilities::FixCommands.new(@server, rows).steps.map do |step|
+      serious = step.cves.select { |cve| exploited.include?(cve) }
+      [ "[#{I18n.t("vulnerability.severities.#{step.severity}", default: step.severity)}] #{step_label(step)}", t("updates.cves", count: step.cves.size),
+        (t("updates.exploited", cves: serious.join(", ")) if serious.any?), (t("updates.needs_reboot") if step.reboot),
+        (t("updates.containers", names: step.containers.join(", ")) if step.containers.any?),
+        (t("updates.commands", commands: step.commands.join(" ; ")) if step.commands.any?) ].compact.join(" — ")
+    end)
+  end
+
+  def step_label(step)
+    case step.kind
+    when :packages then t("updates.packages", names: limited(step.packages))
+    when :reboot then t("updates.reboot_step", kernel: step.name)
+    when :compose then t("updates.compose", name: step.name, images: step.images.join(", "))
+    else t("updates.image", name: step.name)
+    end
+  end
+
+  def pending_updates_section
+    packages = @server.packages.upgradable.order(:name)
+    lines = packages.limit(MAX_PACKAGES).map { |package| "#{package.name} #{package.version} → #{package.available_version}#{" (#{t("updates.security")})" if package.security}" }
+    others = packages.count - lines.size
+    lines << t("updates.others", count: others) if others.positive?
+    section(:pending_updates, lines)
+  end
+
+  def limited(names) = names.first(MAX_PACKAGES).join(", ") + (names.size > MAX_PACKAGES ? " +#{names.size - MAX_PACKAGES}" : "")
 
   def t(key, **options) = I18n.t("server_prompt.#{key}", **options)
 
   def document(kind, sections, variant: nil)
     key = [ kind, variant ].compact.join(".")
-    instructions = AppSetting.current.prompt_instruction(kind)
+    instructions = [ AppSetting.current.prompt_instruction(kind), *group_instructions ].compact.join("\n\n").presence
     [ t("#{key}.intro"), *sections.compact, "## #{t("task")}\n#{t("#{key}.task", ssh_port: @server.port)}",
       ("## #{t("instructions")}\n#{instructions}" if instructions) ].compact.join("\n\n")
+  end
+
+  # A server in several groups gets the instructions of each, under its name.
+  def group_instructions
+    @server.server_groups.select { |group| group.prompt_instructions.present? }.sort_by(&:name).map { |group| t("group_instructions", name: group.name, text: group.prompt_instructions) }
   end
 
   # "## Title\n- line\n- line", or "(none)" under the title when empty.

@@ -15,8 +15,8 @@ module Settings
       @setting = AppSetting.current
       @alert_preview = VulnerabilityAlert.preview
       @providers = ScoreProvider.all_providers
-      @coverage = CveScore.scored.group(:provider_key).count
-      @fleet_cves = Vulnerabilities::Scores.fleet_cves.size
+      @coverage = ScoreProvider.coverage
+      @fleet_cves = Vulnerabilities::Scores.fleet.distinct.count(:cve)
       @scores_automation = Automation.all_kinds.find { |automation| automation.kind == "cve_scores_update" }
     end
 

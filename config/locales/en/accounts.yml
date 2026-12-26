@@ -8,8 +8,21 @@ en:
       claim: It's my key
       release: Not my key
       release_confirm: "“%{name}” will no longer be your key. It stays in the keyring and on the servers."
-      missing_html: Your key is not in the keyring? %{link}, then come back here.
-      add_to_keyring: Add it
+      no_expiry: "No expiry date."
+      set_expiry: "Set one"
+      gives_access:
+        one: "Installed on 1 account:"
+        other: "Installed on %{count} accounts:"
+      more_accesses: "and %{count} more"
+      no_access: "On no server that Elio has read."
+      add: "Add a new key of mine"
+      name: "Name"
+      name_placeholder: "My laptop"
+      expires_on: "To replace by"
+      content: "Public key"
+      content_hint_html: "The content of the <code>.pub</code> file, for example: %{command}. Never the private key."
+      expires_hint: "A year is proposed: replacing a key every year limits what a lost one can open. Elio reminds of it 14 days before; the key keeps working after the date."
+      add_submit: "Add my key"
       default_account: Default account
       default_account_placeholder: Elio's account
       default_account_hint: Picked first by "Add my key temporarily" on a server where Elio read this account (root, deploy…). Empty, or not read on the server, Elio's account.
@@ -161,6 +174,15 @@ en:
       none_left: 'You have no backup code left: generate new ones in your account.'
       not_you: 'If it was not you, someone knows your password and had one of your codes: change your password, generate new backup codes and tell an administrator.'
       account: 'Your account: %{url}'
+    elio_key_regenerated:
+      subject: "Elio's SSH key was regenerated"
+      hello: "Hello,"
+      text: "%{by} regenerated Elio's SSH key on %{date} (IP address: %{ip})."
+      effect:
+        one: "Elio can no longer log in to %{count} server until the new public key is added to it."
+        other: "Elio can no longer log in to %{count} servers until the new public key is added to them."
+      not_expected: "If nobody on the team meant to do it, someone may be using this account: sign it out, change its password and check who has access."
+      settings: "The new key and the servers left to repair: %{url}"
     email_change_confirmation:
       subject: Confirm your new email for Elio
       hello: Hello,
@@ -245,5 +267,6 @@ en:
       mandatory_both: Two-factor authentication is mandatory for administrators and operators.
       optional: Two-factor authentication is optional for everyone.
   account_keys_controller:
+    added: "“%{name}” is in the keyring, as your key."
     claimed: "“%{name}” is your key."
     released: "“%{name}” is no longer your key."

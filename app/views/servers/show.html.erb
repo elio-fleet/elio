@@ -38,6 +38,9 @@
   <% end %>
 
   <%= render "servers/health_bar", server: @server %>
+  <% @server.server_groups.sort_by(&:name).each do |group| %>
+    <%= render "shared/note_panel", title: t("server_groups.note_of", name: group.name), text: group.note, edit_path: (edit_server_group_path(group) if can?(:operate)) %>
+  <% end %>
   <%= render "server_notes/pinned", server: @server, notes: @server.notes.pinned.includes(:user) %>
 
   <% tab_list = [ [ "overview", t("servers.tabs.overview"), nil ],

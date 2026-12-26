@@ -23,6 +23,20 @@ class SshSource < ApplicationRecord
     text
   end
 
+  def covers?(address)
+    IPAddr.new(cidr).include?(IPAddr.new(address))
+  rescue IPAddr::Error
+    false
+  end
+
+  # The addresses the servers see Elio come from that no source covers, the
+  # most seen first (network inventory): to suggest in the settings.
+  def self.missing_elio_addresses
+    seen = Inventory::Snapshot.where(category: "network").pluck(Arel.sql("data->>'elio_address'")).compact.tally
+    sources = all.to_a
+    seen.sort_by { |address, count| [ -count, address ] }.map(&:first).reject { |address| sources.any? { |source| source.covers?(address) } }
+  end
+
   def ipv6? = IPAddr.new(cidr).ipv6?
 
   # Safe for a ufw comment ("ssh (Elio)").

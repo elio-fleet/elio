@@ -89,11 +89,15 @@ Rails.application.routes.draw do
     resource :language, only: :update
     resource :docker, only: %i[show update], controller: "docker" do
       post :check
+      resource :registry, only: %i[create destroy], controller: "docker_registries" do
+        post :test
+      end
     end
     resources :score_providers, only: %i[new create edit update destroy], path: "vulnerabilities/providers" do
       member do
         patch :move
         patch :toggle
+        patch :api_key
         post :test
       end
       post :preview, on: :collection
@@ -159,7 +163,7 @@ Rails.application.routes.draw do
     resource :link, only: %i[create destroy], controller: "ovh_links"
   end
   scope "settings" do
-    resource :ssh_key, only: :create
+    resource :ssh_key, only: %i[new create]
   end
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 

@@ -42,8 +42,12 @@ class AppSetting < ApplicationRecord
     self.score_bands = values.to_h.values.map { |band| { "from" => band["from"].to_s.tr(",", ".").to_f, "color" => band["color"].to_s } }
   end
 
+  # Shown at the top of the overview (Markdown).
+  normalizes :fleet_note, with: ->(value) { value.to_s.gsub("\r\n", "\n").strip.presence }
+  validates :fleet_note, length: { maximum: ServerNote::MAX_LENGTH }
+
   # Instructions of the administrator added at the end of each prompt for an AI.
-  PROMPT_KINDS = %w[monitors firewall].freeze
+  PROMPT_KINDS = %w[monitors firewall updates].freeze
   PROMPT_INSTRUCTIONS_MAX = 2000
   validate :prompt_instructions_valid
 
@@ -52,6 +56,21 @@ class AppSetting < ApplicationRecord
   # From the settings form: { "monitors" => "…", "firewall" => "…" }, blanks dropped.
   def prompt_instructions_form=(values)
     self.prompt_instructions = PROMPT_KINDS.to_h { |kind| [ kind, values.to_h[kind].to_s.strip.gsub("\r\n", "\n") ] }.compact_blank
+  end
+
+  # Addresses outside the fleet that are known (a CDN, a partner): their DNS
+  # records are not reported. IPs or CIDR ranges.
+  validate { errors.add(:dns_known_addresses, :invalid) unless dns_known_addresses.all? { |value| self.class.ip_range?(value) } }
+
+  # From the settings form: separated by commas, spaces or lines.
+  def dns_known_addresses_text=(text)
+    self.dns_known_addresses = text.to_s.split(/[\s,;]+/).compact_blank.uniq
+  end
+
+  def self.ip_range?(value)
+    IPAddr.new(value).present?
+  rescue IPAddr::Error
+    false
   end
 
   # Days of activity log and of health history kept (PurgeActivitiesJob,
@@ -68,7 +87,7 @@ class AppSetting < ApplicationRecord
 
   def critical_activity_days = critical_retention_days || activity_days
 
-  # "registry user token" lines (ImageRegistry::UpdateCheck.credentials).
+  # "registry user token" lines (ImageRegistry::Credentials).
   encrypts :docker_registry_credentials
 
   def self.current = first || create!

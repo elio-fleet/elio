@@ -83,4 +83,13 @@ class AccountMailerTest < ActionMailer::TestCase
     assert_match "prévenez tout de suite un administrateur", body
     assert_match "http://example.com/account", body
   end
+
+  test "Elio's key regenerated: who, from where, what is cut" do
+    mail = AccountMailer.elio_key_regenerated(users(:one), by: "bob@example.com", ip: "203.0.113.7", at: Time.zone.local(2026, 11, 14, 9, 30))
+
+    assert_equal "La clé SSH d'Elio a été régénérée", mail.subject
+    assert_match "bob@example.com a régénéré la clé SSH d'Elio le samedi 14 novembre 2026 09h30 (adresse IP : 203.0.113.7)", mail.body.to_s
+    assert_match "à 3 serveurs", mail.body.to_s
+    assert_match "http://example.com/settings", mail.body.to_s
+  end
 end

@@ -45,7 +45,10 @@ module Vulnerabilities
       feed = VulnerabilityFeed.for(source)
       !feed.failed? && (targets.map(&:last) - Array(feed.releases) - Array(feed.unavailable_releases)).any?
     end
-    Automation.trigger(:vulnerabilities_update) if missing.any?
+    return if missing.empty?
+
+    releases = missing.values.flatten(1).map { |source, release| "#{source.capitalize} #{release}" }.uniq.join(", ")
+    Automation.trigger(:vulnerabilities_update, reason: LocalizedText.part("automation.reasons.new_release", server: server.name, releases: releases))
   end
 
   # Feeds of a server: its own system and the systems of its Docker images.

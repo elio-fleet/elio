@@ -116,6 +116,7 @@ fr:
       kev:
         unreadable: 'Catalogue KEV illisible : %{truncate}'
       nvd:
+        key_refused: "la NVD refuse la clé d'API des réglages"
         unreadable: Réponse de NVD illisible pour %{cve}
         unreadable_feed: 'Flux NVD %{name} illisible : %{truncate}'
       red_hat:
@@ -370,11 +371,18 @@ fr:
       none: Aucune vulnérabilité connue dans les images Docker du parc.
       none_matches: Aucune image vulnérable ne correspond à cette recherche.
   settings:
+    docker_registries:
+      create:
+        saved: "Compte enregistré pour %{registry}."
+        refused: "Compte refusé : un registre est un hôte comme ghcr.io, et l'utilisateur et le jeton ne contiennent pas d'espace."
+      test:
+        accepted: "%{registry} accepte le compte."
+        not_asked: "%{registry} répond sans demander de compte : rien à vérifier."
+        failed: "%{registry} n'a pas accepté le compte : %{error}"
+      destroy:
+        deleted: "Compte de %{registry} supprimé."
     docker:
       show:
-        credentials_saved_leave_empty: 'Identifiants enregistrés pour : %{registries_join}. Laissez vide pour les garder.'
-        credentials_saved: Aucun identifiant enregistré.
-        registry_credentials: Identifiants des registres
         save: Enregistrer
         automation_off: désactivée
         what_containers_images_report: 'Ce que les conteneurs et les images signalent : l''état Docker du serveur (à part de sa santé) et une activité (notifiable). Rouge pour les conteneurs, orange pour les images.'
@@ -382,7 +390,6 @@ fr:
         restarting_state_least_restarts_html: État « restarting », ou au moins %{_} redémarrages depuis la collecte précédente et relancé il y a moins de %{in_minutes_to_i} minutes (un conteneur qui a redémarré au démarrage puis tient n'est pas en boucle).
         handy_latest_1_27: Pratique pour les tags « latest » ou « 1.27 » ; sans effet sur un tag figé.
         private_registries: Registres privés
-        delete_saved_credentials_html: "%{clear_credentials} Supprimer les identifiants enregistrés"
         image_checks: Vérification des images
         automation_html: 'Automatisation « %{label} » :'
         last_run_html: "— dernier passage : %{last_result}"
@@ -395,11 +402,14 @@ fr:
         updates_html: Image utilisée dont le registre publie une <strong>nouvelle version</strong> du même tag
         vulnerabilities_html: Image avec des <strong>vulnérabilités graves corrigeables</strong>
         vulnerabilities_hint: À partir de la gravité choisie dans Paramètres → Vulnérabilités ; corrigées en mettant à jour l'image, pas le serveur.
-        registries_html: 'Elio demande aux registres l''empreinte de chaque tag utilisé (lecture seule, requêtes HEAD qui ne comptent pas dans les limites de Docker Hub). Les images publiques n''ont besoin de rien ; pour une image privée, un jeton <strong>en lecture seule</strong> par registre, une ligne chacun :'
-        registries_example: |-
-          ghcr.io mon-compte ghp_…
-          docker.io mon-compte dckr_pat_…
-          registry.example.com:5000 elio jeton
+        registries_html: "Elio demande aux registres l'empreinte de chaque tag utilisé (lecture seule, requêtes HEAD qui ne comptent pas dans les limites de Docker Hub). Les images publiques n'ont besoin de rien ; pour des images privées, un compte par registre avec un jeton <strong>en lecture seule</strong>, gardé chiffré et jamais réaffiché. Ajouter de nouveau un registre remplace son compte."
+        no_account: "Aucun compte enregistré."
+        user: "Utilisateur"
+        token: "Jeton"
+        add_account: "Enregistrer le compte"
+        test_account: "Tester"
+        delete_account: "Supprimer le compte"
+        delete_account_confirm: "Supprimer le compte de %{registry} ? Ses images privées ne seront plus vérifiées."
     vulnerabilities:
       show:
         releases_fleet: 'Versions du parc : %{releases_join}'
@@ -423,6 +433,16 @@ fr:
         scored: notées
         exploited: exploitées
         epss: avec EPSS
+        coverage: "(%{percent} % du parc)"
+        never_asked:
+          one: "%{count} pas encore demandée"
+          other: "%{formatted} pas encore demandées"
+        api_key: "Clé d'API"
+        api_key_add: "Ajouter une clé d'API (plus rapide)"
+        api_key_set: "Clé d'API enregistrée"
+        api_key_save: "Enregistrer la clé"
+        api_key_remove: "Retirer la clé"
+        api_key_hint_html: "Gratuite et facultative : la NVD accepte alors 50 requêtes par 30 secondes au lieu de 5. À demander sur %{link}. Gardée chiffrée, envoyée seulement à la NVD."
         cve_test: CVE à tester avec %{provider_name}
         turn_off: Désactiver
         turn: Activer
@@ -553,10 +573,12 @@ fr:
     import_label: 'Import : %{fetch}'
     import_started: Import lancé (%{fetch}).
   docker_controller:
-    credentials_refused: 'Identifiants refusés : %{errors_to_sentence}'
     saved: Réglages Docker enregistrés.
     check_started: Vérification des registres lancée.
   score_providers_controller:
+    api_key_saved: "Clé d'API de %{provider_name} enregistrée. Testez-la sur une CVE."
+    api_key_removed: "Clé d'API de %{provider_name} retirée."
+    api_key_invalid: "Cela ne ressemble pas à une clé d'API : rien n'a été modifié."
     created: Fournisseur « %{provider_name} » ajouté.
     updated: Fournisseur « %{provider_name} » modifié.
     deleted: Fournisseur « %{provider_name} » supprimé.

@@ -8,7 +8,16 @@ module Vulnerabilities::Scores
   def self.fetcher(provider) = FETCHERS.fetch(provider.kind).constantize.new(provider)
 
   # CVE ids of the fleet (Trivy may also report GHSA-… ids: no CVSS providers for those).
-  def self.fleet_cves = ServerVulnerability.where("cve LIKE 'CVE-%'").distinct.pluck(:cve).sort
+  def self.fleet = ServerVulnerability.where("server_vulnerabilities.cve LIKE 'CVE-%'")
+
+  # What can be fixed and is serious first: a provider asked CVE by CVE does
+  # not reach the end of a long list in one run.
+  def self.fleet_cves
+    ranks = Vulnerability::SEVERITIES.keys
+    fleet.group(:cve).pluck(:cve, Arel.sql("BOOL_OR(fixed_version IS NOT NULL)"), Arel.sql("ARRAY_AGG(DISTINCT severity)")).sort_by do |cve, fixable, severities|
+      [ fixable ? 0 : 1, severities.map { |severity| ranks.index(severity) || ranks.size }.min, cve ]
+    end.map(&:first)
+  end
 
   # Runs every enabled provider, then recomputes the ratings. A provider that
   # fails keeps its error (shown in the settings) and does not stop the others.

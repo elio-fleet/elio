@@ -4,7 +4,7 @@ require "zlib"
 # (nvdcve-2.0-2024.json.gz, 25-45 MB, streamed), downloaded again after
 # YEAR_REFRESH, plus the feed of the last days' changes at each run. Only the
 # CVEs of the fleet are kept; a year with few of them (< bulk_from) is asked
-# through the NVD API instead (5 requests per 30 s without a key). The score is the NVD's own (Primary) one, else a
+# through the NVD API instead (5 requests per 30 s, 50 with the key of the settings). The score is the NVD's own (Primary) one, else a
 # Secondary one, the most recent CVSS version first, with the advisories and
 # fixes among its references. `test` asks the NVD API.
 class Vulnerabilities::Scores::Nvd < Vulnerabilities::Scores::Base
@@ -43,6 +43,18 @@ class Vulnerabilities::Scores::Nvd < Vulnerabilities::Scores::Base
     item && score_of(item["cve"])
   rescue JSON::ParserError
     raise Integrations::Error, I18n.t("vulnerabilities.scores.nvd.unreadable", cve: cve)
+  end
+
+  # The API answers 404 to a key it does not know (an unknown CVE gets an
+  # empty list): never to be taken for a CVE without a score.
+  def get(url, accept: "application/json")
+    return super if provider.api_key.blank?
+
+    Integrations::Http.get(url, service: provider.name, headers: { "Accept" => accept, "apiKey" => provider.api_key })
+  rescue Integrations::Error => e
+    raise Integrations::Error, I18n.t("vulnerabilities.scores.nvd.key_refused") if answered?(e, 404)
+
+    raise
   end
 
   # Stores the scores of the wanted CVEs of a feed; returns their ids.
