@@ -523,6 +523,7 @@ fr:
       preview: Aperçu
       preview_empty: Rien à afficher.
     note:
+      about: "À propos de :"
       edited: modifiée
       edit: Modifier
       delete: Supprimer

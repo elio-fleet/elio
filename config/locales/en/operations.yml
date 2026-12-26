@@ -89,6 +89,10 @@ en:
       all_kinds: All kinds
       kind: Kind
     activity:
+      add_note: "Add a note"
+      notes:
+        one: "%{count} note"
+        other: "%{count} notes"
       repeated:
         one: Happened once
         other: Happened %{count} times in a row
@@ -96,6 +100,8 @@ en:
         one: 1 earlier time
         other: "%{count} earlier times"
     show:
+      notes: "Notes on this event"
+      notes_hint: "Why it happened, what was done… Kept with the notes of %{server}."
       same_kind: Same events
       details: Details
       kind: Kind

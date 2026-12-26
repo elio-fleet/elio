@@ -115,6 +115,8 @@ class Activity < ApplicationRecord
   belongs_to :user, optional: true
   belongs_to :server, optional: true
   belongs_to :public_key, optional: true
+  # Written to explain it (nullified by the database when the event is deleted).
+  has_many :notes, class_name: "ServerNote"
 
   validates :kind, inclusion: { in: KINDS.keys.map(&:to_s) }
 
@@ -158,6 +160,9 @@ class Activity < ApplicationRecord
 
   # One of the events of a single change made to many servers: notified with them.
   def together? = data["together"] == true
+
+  # A note may say why it happened: it stays with its server. Not on a note.
+  def annotatable? = server_id.present? && kind != "server_note_added"
 
   def server_name = server&.name || data["server_name"]
 

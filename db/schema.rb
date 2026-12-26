@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_310000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_320000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -513,6 +513,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_310000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.datetime "pinned_at"
+    t.bigint "activity_id"
+    t.text "about"
+    t.index ["activity_id"], name: "index_server_notes_on_activity_id"
     t.index ["server_id", "created_at"], name: "index_server_notes_on_server_id_and_created_at"
     t.index ["server_id", "pinned_at"], name: "index_server_notes_pinned", where: "(pinned_at IS NOT NULL)"
     t.index ["user_id"], name: "index_server_notes_on_user_id"
@@ -757,6 +760,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_310000) do
   add_foreign_key "reachability_hours", "servers", on_delete: :cascade
   add_foreign_key "server_group_memberships", "server_groups", on_delete: :cascade
   add_foreign_key "server_group_memberships", "servers", on_delete: :cascade
+  add_foreign_key "server_notes", "activities", on_delete: :nullify
   add_foreign_key "server_notes", "servers", on_delete: :cascade
   add_foreign_key "server_notes", "users", on_delete: :nullify
   add_foreign_key "server_vulnerabilities", "servers", on_delete: :cascade

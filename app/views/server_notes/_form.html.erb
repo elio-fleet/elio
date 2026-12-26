@@ -2,6 +2,7 @@
 <% preview_id = "note-preview-#{note.persisted? ? note.id : "new"}" %>
 <%= form_with model: note, url: (note.persisted? ? server_note_path(server, note) : server_notes_path(server)),
       class: "note-form space-y-2" do |f| %>
+  <%= f.hidden_field :activity_id if note.new_record? && note.activity_id %>
   <%= f.label :body, t("server_notes.form.label"), class: "sr-only" %>
   <%= f.text_area :body, rows: (note.persisted? ? 6 : 3), maxlength: ServerNote::MAX_LENGTH, required: true,
         placeholder: t("server_notes.form.placeholder"), class: "input font-mono text-sm" %>
