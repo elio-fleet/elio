@@ -44,6 +44,23 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     assert_predicate flash[:alert], :present?
   end
 
+  test "the retention: how long, how big the journal is, critical events never forgotten before the others" do
+    Activity.record!(:server_created, server: servers(:web))
+    sign_in users(:one)
+    get settings_path
+    assert_select "#retention input[name='app_setting[activity_retention_days]'][placeholder='365']"
+    assert_select "#retention .journal-size", /Le journal contient \d+ événements? depuis le/
+
+    patch settings_path, params: { app_setting: { activity_retention_days: 100, critical_retention_days: 700, health_retention_days: 90 } }
+    assert_equal [ 100, 700, 90 ], AppSetting.current.reload.then { |setting| [ setting.activity_days, setting.critical_activity_days, setting.health_retention_days ] }
+
+    [ { critical_retention_days: 50 }, { activity_retention_days: 0 }, { health_retention_days: 7 } ].each do |values|
+      patch settings_path, params: { app_setting: values }
+      assert_predicate flash[:alert], :present?, values.inspect
+    end
+    assert_equal [ 100, 700, 90 ], AppSetting.current.reload.then { |setting| [ setting.activity_days, setting.critical_activity_days, setting.health_retention_days ] }
+  end
+
   test "never renders the private key" do
     sign_in users(:one)
 

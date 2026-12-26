@@ -127,7 +127,7 @@ docker compose up -d
 | `ELIO_FORCE_SSL` | `false` seulement pour essayer Elio en HTTP simple. Sinon, HTTPS est forcé. |
 | `SMTP_ADDRESS`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_AUTHENTICATION`, `ELIO_MAIL_FROM` | Emails : invitations, mot de passe oublié, alertes de sécurité, notifications. Sans `SMTP_ADDRESS`, les liens d'invitation sont à copier et la page de connexion n'a pas de lien « mot de passe oublié ». Sans `SMTP_USERNAME`, pas d'authentification (relais local, Postfix). |
 | `ELIO_PARALLEL_LIMIT` | Serveurs collectés en même temps (4). |
-| `ELIO_ACTIVITY_RETENTION_DAYS` | Durée de conservation du journal d'activité (365, `0` = tout garder). |
+| `ELIO_ACTIVITY_RETENTION_DAYS` | Durée de conservation du journal d'activité (365, `0` = tout garder), sauf si *Paramètres → Général* en décide autrement. |
 | `ELIO_DEBIAN_TRACKER_URL`, `ELIO_UBUNTU_OSV_URL`, `ELIO_NVD_FEED_URL`, `ELIO_EPSS_URL`, `ELIO_KEV_URL` | Miroirs des bases de vulnérabilités, pour un réseau fermé (elles peuvent aussi être importées à la main). |
 
 Un nombre entier illisible (`ELIO_PARALLEL_LIMIT=quatre`) arrête Elio au démarrage avec un message qui nomme la variable. **Paramètres → Général → Configuration** montre ce qu'Elio a lu, les secrets seulement comme « définie » ou « non définie ».

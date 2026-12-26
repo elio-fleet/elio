@@ -54,12 +54,32 @@ class AppSetting < ApplicationRecord
     self.prompt_instructions = PROMPT_KINDS.to_h { |kind| [ kind, values.to_h[kind].to_s.strip.gsub("\r\n", "\n") ] }.compact_blank
   end
 
+  # Days of activity log and of health history kept (PurgeActivitiesJob,
+  # Inventory::HealthSample). The charts go back 30 days at least.
+  RETENTION_FIELDS = %i[activity_retention_days critical_retention_days health_retention_days].freeze
+  MAX_RETENTION_DAYS = 3650
+  validates :activity_retention_days, :critical_retention_days,
+            numericality: { only_integer: true, greater_than_or_equal_to: 0, less_than_or_equal_to: MAX_RETENTION_DAYS }, allow_nil: true
+  validates :health_retention_days, numericality: { only_integer: true, greater_than_or_equal_to: 30, less_than_or_equal_to: MAX_RETENTION_DAYS }
+  validate :critical_events_kept_as_long_as_the_others
+
+  # 0: kept for ever.
+  def activity_days = activity_retention_days || Elio::Env.integer("ELIO_ACTIVITY_RETENTION_DAYS")
+
+  def critical_activity_days = critical_retention_days || activity_days
+
   # "registry user token" lines (ImageRegistry::UpdateCheck.credentials).
   encrypts :docker_registry_credentials
 
   def self.current = first || create!
 
   private
+
+  def critical_events_kept_as_long_as_the_others
+    return if critical_retention_days.nil? || critical_retention_days.zero? || errors.include?(:activity_retention_days)
+
+    errors.add(:critical_retention_days, :shorter_than_others) if activity_days.zero? || critical_retention_days < activity_days
+  end
 
   def prompt_instructions_valid
     errors.add(:prompt_instructions, :invalid) unless prompt_instructions.is_a?(Hash) && (prompt_instructions.keys - PROMPT_KINDS).empty?

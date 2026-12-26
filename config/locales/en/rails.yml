@@ -8,6 +8,10 @@ en:
       notification_channel: Notification channel
       automation: Automation
     attributes:
+      app_setting:
+        activity_retention_days: The retention of the events
+        critical_retention_days: The retention of the critical events
+        health_retention_days: The retention of the health history
       server:
         name: Name
         host: Host
@@ -52,6 +56,7 @@ en:
         unconfirmed_email: The new email
     errors:
       messages:
+        shorter_than_others: cannot be shorter than that of the other events
         health_threshold_range: must be between 1 and 100 % (the load between 0.1 and 50)
         health_threshold_order: must have each warning below its critical
       models:

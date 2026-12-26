@@ -33,6 +33,8 @@ class Inventory::HealthHistoryTest < ActiveSupport::TestCase
     assert_equal 1, points.size
     assert_equal [ 15.0, 50.0, 60.0 ], points.first.drop(1)
     assert_equal "24h", Inventory::HealthHistory.new(@server, period: "1y").period.key
+    AppSetting.current.update!(health_retention_days: 365)
+    assert_equal "1y", Inventory::HealthHistory.new(@server, period: "1y").period.key, "once a year is kept"
   end
 
   test "a 7-day history of a minute-by-minute server stays at most one point per hour" do

@@ -152,6 +152,14 @@ en:
         over: "%{label} over 30 days"
         start: 30 days ago
         middle: 15 days
+      90d:
+        over: "%{label} over 90 days"
+        start: 90 days ago
+        middle: 45 days
+      1y:
+        over: "%{label} over 1 year"
+        start: 1 year ago
+        middle: 6 months
     now_axis: now
     breadcrumb: Breadcrumb
     more_actions: More actions

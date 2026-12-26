@@ -3,7 +3,7 @@ fr:
     kinds:
       health_check:
         label: Suivi de la santé
-        description: Relève la charge, la mémoire, les disques, les mises à jour en attente et les services en échec ; garde 30 jours d'historique.
+        description: Relève la charge, la mémoire, les disques, les mises à jour en attente et les services en échec ; garde leur historique (30 jours par défaut).
       servers_ping:
         label: Vérification des serveurs
         description: Vérifie que chaque serveur répond sur son port SSH et signale ceux qui ne répondent plus.

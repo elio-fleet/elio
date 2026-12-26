@@ -1,4 +1,4 @@
-# Deletes the health history older than Inventory::HealthSample::RETENTION (daily).
+# Deletes the health history older than the retention of the settings (daily).
 class Inventory::PurgeHealthSamplesJob < ApplicationJob
   queue_as :default
 
