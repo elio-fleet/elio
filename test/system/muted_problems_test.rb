@@ -46,4 +46,30 @@ class MutedProblemsSystemTest < ApplicationSystemTestCase
     assert_no_selector "dialog[open]"
     assert_selector ".server-vulnerability .muted-badge", text: "Mis de côté"
   end
+
+  test "the menu of an image is whole, although its table scrolls" do
+    servers(:web).inventory_snapshots.create!(category: "docker", status: "ok", collected_at: Time.current, checked_at: Time.current,
+                                              data: { "docker" => "ok", "containers" => [], "images" => [ { "id" => "sha256:abc", "tags" => [ "nginx:1.27" ], "reference" => "nginx:1.27", "used" => true } ] })
+    sign_in users(:operator)
+    visit server_path(servers(:web), tab: "docker", section: "images")
+    assert_selector "turbo-frame[complete]:not([busy])", text: "Diagnostiquer" # the failed SSH check moves the page down
+
+    within(".docker-image") do
+      find(".actions-menu summary").click
+      assert_text "Vu, pour 7 jours"
+      assert_selector "[role=menu][style*=fixed]"
+      # A click at the place of each item reaches it: nothing cuts the menu.
+      cut = evaluate_script(<<~JS)
+        [...document.querySelectorAll(".docker-image [role=menuitem]")].filter((item) => {
+          const box = item.getBoundingClientRect()
+          return box.width < 200 || !item.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+        }).map((item) => item.textContent)
+      JS
+      assert_empty cut
+      click_on "Ignorer…"
+    end
+    fill_in "Pourquoi ?", with: "Version figée"
+    click_on "Ignorer"
+    assert_selector ".docker-image .muted-badge", text: "Mis de côté"
+  end
 end
