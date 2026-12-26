@@ -38,6 +38,7 @@
   <%= filter_bar do %>
   <%= hidden_field_tag :view, @view %>
   <%= hidden_field_tag :origin, @origin %>
+  <%= hidden_field_tag :sort, @sort if @sort %>
   <%= f.search_field :q, value: @q, placeholder: t(".cve_package_e_g"), aria: { label: t(".search") },
         data: { action: "input->auto-submit#submitLater" }, class: "input w-60 py-1.5" %>
   <%= f.select :severity, [ [ t(".all_severities"), "" ], *Vulnerability::SEVERITIES.keys.excluding("unknown").map { |key| [ key == "critical" ? Vulnerability.severity_label(key) : t("vulnerability.at_least", severity: Vulnerability.severity_label(key)), key ] } ],
@@ -76,13 +77,17 @@
   <div class="card"><%= render "servers/vulnerability_packages", server: nil, groups: @package_groups, pager: @pager %></div>
 <% elsif @rows.any? %>
   <div class="card overflow-x-auto" data-controller="modal">
+    <%# The severity header goes back to the usual order (fixable, most serious first). %>
+    <% sort_path = ->(sort) { vulnerabilities_path(request.query_parameters.except("page", "sort").merge("sort" => sort).compact) } %>
     <table id="vulnerabilities" class="table-dense">
-      <thead><tr><th class="pl-4"><%= t(".severity") %></th><th><%= t("words.score") %></th><th>CVE</th><th><%= t(".packages") %></th><th><%= t(".servers") %></th><th class="pr-4"><%= t("words.fix") %></th></tr></thead>
+      <thead><tr><%= sort_header t(".severity"), sort_path.(nil), direction: ("desc" unless @sort), class: "pl-4" %><th><%= t("words.score") %></th>
+        <%= sort_header "EPSS", sort_path.("epss"), direction: ("desc" if @sort == "epss"), sorted_on: "EPSS", class: "col-num" %><th>CVE</th><th><%= t(".packages") %></th><th><%= t(".servers") %></th><th class="pr-4"><%= t("words.fix") %></th></tr></thead>
       <tbody>
         <% @rows.each do |row| %>
           <tr class="fleet-vulnerability hover:bg-subtle" data-cve="<%= row.cve %>">
             <td class="pl-4"><%= severity_badge(row.severity) %></td>
-            <td><%= cve_score(@ratings[row.cve]) %></td>
+            <td><%= cve_score(@ratings[row.cve], compact: true) %></td>
+            <td class="cve-epss col-num text-xs text-ink-2"><%= (epss = @ratings[row.cve]&.epss) ? epss_percentage(epss) : tag.span("—", class: "text-ink-3") %></td>
             <td class="font-mono text-xs whitespace-nowrap"><%= link_to row.cve, vulnerability_path(row.cve), class: "vulnerability-link hover:text-accent hover:underline",
                                                                         data: { turbo_frame: "vulnerability-detail", action: "modal#open" } %></td>
             <td class="font-mono text-xs"><%= row.packages.join(", ") %>

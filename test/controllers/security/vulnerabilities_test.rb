@@ -158,6 +158,23 @@ class VulnerabilitiesTest < ActionDispatch::IntegrationTest
     assert_select "p", text: "Aucune vulnérabilité ne correspond."
   end
 
+  test "by CVE, the most likely exploited first; the detail explains the EPSS" do
+    CveScore.store("epss", [ { cve: "CVE-2023-51767", score: 0.42, data: { "percentile" => 0.99 } }, { cve: "CVE-2024-6387", score: 0.05, data: { "percentile" => 0.9 } } ])
+    CveRating.refresh!
+    sign_in users(:viewer)
+
+    get vulnerabilities_path(view: "cves", sort: "epss")
+    assert_equal %w[CVE-2023-51767 CVE-2024-6387], css_select("tr.fleet-vulnerability").first(2).map { |row| row["data-cve"] }
+    assert_select "th[aria-sort=descending]", text: "EPSS"
+    assert_select "tr[data-cve=CVE-2023-51767] .cve-epss", /42/
+    assert_select "input[type=hidden][name=sort][value=epss]"
+    get vulnerabilities_path(view: "cves")
+    assert_select "tr.fleet-vulnerability:first-child[data-cve=CVE-2024-6387]"
+
+    get vulnerability_path("CVE-2024-6387")
+    assert_select ".detail-epss-help", /probabilité qu'une CVE soit exploitée dans les 30 jours/
+  end
+
   test "the fleet page filters on the exploited CVEs (KEV) and on a minimum EPSS" do
     CveScore.store("kev", [ { cve: "CVE-2024-6387", score: 1, data: { "date_added" => "2024-07-03" } } ])
     CveScore.store("epss", [ { cve: "CVE-2024-6387", score: 0.42, data: { "percentile" => 0.99 } },

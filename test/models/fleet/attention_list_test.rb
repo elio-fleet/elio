@@ -77,6 +77,23 @@ class AttentionListTest < ActiveSupport::TestCase
     assert_equal [ "1 serveur" ], attention.docker_items.map(&:subject)
   end
 
+  test "the exploited CVEs (KEV) have a critical item of their own, whatever their severity, when a fix exists" do
+    Server.update_all(reachable: true, ssh_ok: true, inventoried_at: Time.current)
+    [ [ servers(:web), "host", nil, "CVE-2026-0001", "2" ], [ servers(:db), "host", nil, "CVE-2026-0002", nil ], [ servers(:db), "image", "nginx:1.25", "CVE-2026-0003", "2" ] ].each do |server, origin, image, cve, fixed|
+      ServerVulnerability.create!(server: server, origin: origin, image: image, source: "debian", cve: cve, source_package: "openssl",
+                                  installed_version: "1", fixed_version: fixed, severity: "low")
+      CveRating.create!(cve: cve, exploited: true)
+    end
+
+    item = list.items.sole
+    assert_equal [ "crit", "1 serveur", "1 vulnérabilité exploitée par des attaquants (CISA KEV), corrigeable" ], [ item.tone, item.subject, item.text ]
+    assert_equal "/vulnerabilities?exploited=1&fixable=1&origin=host&view=cves", item.path
+    AppSetting.current.update!(docker_alert_vulnerabilities: true)
+    assert_match "dans des images Docker", list.docker_items.sole.text
+    AppSetting.current.update!(vulnerability_alert_severity: "none")
+    assert_empty list.items
+  end
+
   test "since when each problem of a server has been there, from the journal" do
     Server.update_all(reachable: true, ssh_ok: true, inventoried_at: Time.current)
     reboot = Inventory::HealthStatus.reason("warn", :reboot_required).to_h

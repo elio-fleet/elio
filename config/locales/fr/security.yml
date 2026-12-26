@@ -59,6 +59,7 @@ fr:
       average_html: moyenne de %{t}
       score_yet: Pas encore de note
       risk_exploitation_within_30_html: de risque d'exploitation sous 30 jours, plus que %{epss_percentage} des CVE
+      epss_explained: "L'EPSS (FIRST) estime, d'après les attaques observées, la probabilité qu'une CVE soit exploitée dans les 30 jours : il dit quoi corriger en premier, pas la gravité de la CVE."
       scores_provider: Notes par fournisseur
       turned_off: "(désactivé)"
       score_provider_asked_again_html: pas de note chez ce fournisseur (redemandé %{_})

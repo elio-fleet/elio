@@ -59,6 +59,7 @@ en:
       average_html: average of %{t}
       score_yet: No score yet
       risk_exploitation_within_30_html: risk of exploitation within 30 days, more than %{epss_percentage} of the CVEs
+      epss_explained: 'EPSS (FIRST) estimates, from the attacks observed, the probability that a CVE is exploited in the next 30 days: it tells what to fix first, not how serious the CVE is.'
       scores_provider: Scores by provider
       turned_off: "(turned off)"
       score_provider_asked_again_html: no score at this provider (asked again %{_})

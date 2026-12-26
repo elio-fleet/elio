@@ -437,6 +437,12 @@ fr:
     vulnerabilities:
       one: "%{count} vulnérabilité grave corrigeable"
       other: "%{count} vulnérabilités graves corrigeables"
+    exploited:
+      one: "%{count} vulnérabilité exploitée par des attaquants (CISA KEV), corrigeable"
+      other: "%{count} vulnérabilités exploitées par des attaquants (CISA KEV), corrigeables"
+    exploited_images:
+      one: "%{count} vulnérabilité exploitée par des attaquants (CISA KEV), corrigeable, dans des images Docker"
+      other: "%{count} vulnérabilités exploitées par des attaquants (CISA KEV), corrigeables, dans des images Docker"
     image_vulnerabilities:
       one: "%{count} vulnérabilité grave corrigeable dans des images Docker"
       other: "%{count} vulnérabilités graves corrigeables dans des images Docker"
