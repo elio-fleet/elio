@@ -471,6 +471,10 @@ en:
       swap_critical: 'Swap: critical (%)'
       not_watched: Not watched
       sustained_minutes: Load and memory beyond for (minutes)
+      expected_time_zone: "Time zone of the servers"
+      expected_time_zone_hint: "A server on another time zone says so in its System card: its logs and its scheduled tasks are then not at the hour you expect. No alert, no effect on the health."
+      expected_time_zone_label: "Expected time zone"
+      expected_time_zone_none: "Not compared"
       thresholds_help: "A group or a server can have stricter or looser thresholds of its own (in its edit form). Load and memory count only once beyond their threshold for the given minutes (0: at once), so that a short peak raises nothing."
       memory_warning: 'Memory: warning (%)'
       memory_critical: 'Memory: critical (%)'

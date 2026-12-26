@@ -471,6 +471,10 @@ fr:
       swap_critical: 'Swap : critique (%)'
       not_watched: Non surveillé
       sustained_minutes: Charge et mémoire au-delà depuis (minutes)
+      expected_time_zone: "Fuseau horaire des serveurs"
+      expected_time_zone_hint: "Un serveur sur un autre fuseau le dit dans sa carte Système : ses journaux et ses tâches planifiées ne sont alors pas à l'heure attendue. Aucune alerte, aucun effet sur la santé."
+      expected_time_zone_label: "Fuseau attendu"
+      expected_time_zone_none: "Ne pas comparer"
       thresholds_help: "Un groupe ou un serveur peut avoir ses propres seuils, plus stricts ou plus souples (dans sa modification). La charge et la mémoire ne comptent qu'une fois au-delà de leur seuil depuis le nombre de minutes indiqué (0 : tout de suite), pour qu'un pic bref ne déclenche rien."
       memory_warning: 'Mémoire : attention (%)'
       memory_critical: 'Mémoire : critique (%)'

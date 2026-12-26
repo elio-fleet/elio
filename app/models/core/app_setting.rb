@@ -73,6 +73,26 @@ class AppSetting < ApplicationRecord
     false
   end
 
+  # Time zone the servers should be on (their logs, their cron); blank: not
+  # compared. A server on another one says so in its System card, no alert.
+  normalizes :expected_time_zone, with: ->(value) { value.strip.presence }
+  validates :expected_time_zone, inclusion: { in: ->(_) { NotificationChannel.time_zones.map(&:last) } }, allow_nil: true
+
+  # Whether a server on this zone shows another hour than the expected one.
+  # Compared by their clocks, not by name: UTC and Etc/UTC, or Paris and
+  # Madrid, are the same hour all year.
+  def unexpected_time_zone?(name)
+    expected_time_zone.present? && name.present? && name != expected_time_zone && self.class.clock_of(name) != self.class.clock_of(expected_time_zone)
+  end
+
+  # The offset from UTC each month of the year; the name itself for a zone Elio does not know.
+  def self.clock_of(name, year = Time.current.year)
+    zone = TZInfo::Timezone.get(name)
+    (1..12).map { |month| zone.period_for_utc(Time.utc(year, month, 15)).utc_total_offset }
+  rescue TZInfo::InvalidTimezoneIdentifier
+    name
+  end
+
   # Days of activity log and of health history kept (PurgeActivitiesJob,
   # Inventory::HealthSample). The charts go back 30 days at least.
   RETENTION_FIELDS = %i[activity_retention_days critical_retention_days health_retention_days].freeze
