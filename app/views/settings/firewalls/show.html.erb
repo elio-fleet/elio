@@ -11,6 +11,10 @@
       <%= f.check_box :ufw_block_ipv6, class: "mt-0.5 rounded border-line" %>
       <span><span class="font-medium"><%= t("settings.show.ufw_block_ipv6") %></span><span class="block text-xs text-ink-3"><%= t("settings.show.ufw_block_ipv6_hint") %></span></span>
     </label>
+    <div class="max-w-md pl-6">
+      <%= f.label :ufw_ipv6_ports, t("settings.show.ufw_ipv6_ports"), class: "label text-xs" %>
+      <%= f.text_field :ufw_ipv6_ports, placeholder: "80, 443/tcp", autocomplete: "off", class: "input mt-1 font-mono" %>
+    </div>
     <label class="flex items-start gap-2 text-sm">
       <%= f.check_box :ovh_ipv6_health, class: "mt-0.5 rounded border-line" %>
       <span><span class="font-medium"><%= t("settings.show.ovh_ipv6_health") %></span><span class="block text-xs text-ink-3"><%= t("settings.show.ovh_ipv6_health_hint") %></span></span>

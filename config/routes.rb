@@ -124,6 +124,7 @@ Rails.application.routes.draw do
       post :run, on: :member
     end
     patch "automations", to: "automations#update_all", as: :automations_update
+    resources :manual_dns_records, only: %i[index new create edit update destroy], path: "extensions/manual_dns/connections/:connection_id/records", constraints: { id: /\d+-\h{8}/ }
     resources :integrations, only: %i[index edit update], param: :kind, path: "extensions" do
       member do
         match :test, via: %i[post patch] # (the button shares the settings form, sent as PATCH)
@@ -139,6 +140,8 @@ Rails.application.routes.draw do
   # One event by its id only: /journal/runs stays the runs tab.
   # Quick search (⌘K): CVEs, packages and notes matching the typed text (JSON).
   get "search", to: "command_searches#index", as: :command_search
+  # What changed since the page was drawn (JSON with Turbo Streams), asked by live_controller.js.
+  get "live", to: "live#show", as: :live
   resources :activities, only: %i[index show], path: "journal", constraints: { id: /\d+/ }
   resources :tasks, only: %i[index show], path: "journal/runs"
   post "journal/runs/:task_id/rerun", to: "task_reruns#create", as: :task_rerun
@@ -160,6 +163,7 @@ Rails.application.routes.draw do
   end
   get "hosting", to: "ovh#index", as: :ovh
   get "coolify", to: "coolify#index", as: :coolify
+  resource :ovh_link_batch, only: :create, path: "hosting/links"
   resources :ovh_resources, only: [], path: "hosting/resources" do
     resource :link, only: %i[create destroy], controller: "ovh_links"
   end

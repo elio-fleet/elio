@@ -10,6 +10,7 @@ class DesignSystemTest < ApplicationSystemTestCase
   setup do
     sign_in users(:one)
     record_ports(servers(:web))
+    @dns_source = Integration.create!(kind: "manual_dns", enabled: true).connections.create!(name: "Office", settings: { "records" => "a-rather-long-name.internal.office.example.com,AAAA,2001:db8:85a3:1234:5678:8a2e:370:7334" })
     connection = Integration.create!(kind: "coolify", enabled: true).connections.create!(settings: { "url" => "https://coolify.example.com" }, secrets: { "token" => "t" })
     CoolifyResource.create!(connection: connection, kind: "server", uuid: "s1", name: "web", server: servers(:web), data: { "reachable" => true, "usable" => true })
     CoolifyResource.create!(connection: connection, kind: "application", uuid: "a1", name: "a-rather-long-application-name", status: "running:healthy", server: servers(:web),
@@ -29,7 +30,7 @@ class DesignSystemTest < ApplicationSystemTestCase
       settings_path, settings_users_path, settings_notifications_path, settings_automations_path, settings_vulnerabilities_path,
       settings_docker_path, settings_firewall_path, new_ssh_key_path, settings_integrations_path, edit_settings_integration_path("coolify"),
       new_settings_integration_connection_path("coolify"), coolify_path, server_path(web, tab: "coolify"), account_path,
-      edit_settings_integration_path("manual_dns"), new_settings_integration_connection_path("manual_dns"), activities_path(q: "web"),
+      edit_settings_integration_path("manual_dns"), new_settings_integration_connection_path("manual_dns"), settings_manual_dns_records_path(@dns_source), new_settings_manual_dns_record_path(@dns_source), activities_path(q: "web"),
       activity_path(Activity.record!(:server_unreachable, server: web)) ]
   end
 

@@ -54,7 +54,7 @@
   <% if @records.any? %>
     <% bulk = can?(:operate) %>
     <div class="card overflow-x-auto" <%= tag.attributes(data: { controller: "check-all" }) if bulk %>>
-      <table id="dns-records" class="table-dense">
+      <table id="dns-records" data-controller="table-cards" class="table-dense table-cards">
         <thead><tr><% if bulk %><th class="pl-4 w-8"><button type="button" data-action="check-all#toggle" class="cursor-pointer text-xs font-medium text-accent"><%= t("dns_records.index.all") %></button></th><% end %><th class="<%= "pl-4" unless bulk %>"><%= t("dns_records.index.name") %></th><th>Type</th><th><%= t("dns_records.index.value") %></th><th><%= t("dns_records.index.source") %></th><th><%= t("dns_records.index.server") %></th><% if can?(:operate) %><th class="pr-4 text-right"><%= t("dns_records.index.attach") %></th><% end %></tr></thead>
         <tbody>
           <% @records.each do |record| %>
