@@ -1,0 +1,32 @@
+<%# The systems of the fleet and the end of their security support, the first to end first.
+    Locals: releases ([Inventory::OsReleases::Release]). %>
+<section class="systems card">
+  <div class="card-header">
+    <h2 class="flex items-center gap-2 font-semibold"><%= icon :calendar, class: "h-4 w-4 text-ink-3" %> <%= t("packages.systems.title") %></h2>
+    <span class="text-xs text-ink-3"><%= t("count.versions", count: releases.size) %></span>
+  </div>
+  <% if releases.any? %>
+    <table class="table-dense">
+      <thead><tr><th class="pl-4"><%= t("packages.systems.system") %></th><th><%= t("packages.systems.support") %></th><th class="pr-4"><%= t("packages.index.servers") %></th></tr></thead>
+      <tbody>
+        <% releases.each do |release| %>
+          <tr class="system-release" data-release="<%= release.key %>" data-state="<%= release.status.state %>">
+            <td class="pl-4 font-medium whitespace-nowrap"><%= release.name %></td>
+            <td><%= end_of_life_badge(release.servers.first.os_id, release.servers.first.os_version) || tag.span(t("packages.systems.unknown"), class: "text-xs text-ink-3") %></td>
+            <td class="pr-4">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs text-ink-3"><%= release.servers.size %></span>
+                <% release.servers.each do |server| %>
+                  <%= link_to server.name, server_path(server), class: "badge bg-subtle text-ink-2 hover:text-ink" %>
+                <% end %>
+              </div>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    <p class="border-t border-line px-4 py-2.5 text-xs text-ink-3"><%= t("packages.systems.hint") %></p>
+  <% else %>
+    <p class="px-4 py-4 text-sm text-ink-3"><%= t("packages.systems.none") %></p>
+  <% end %>
+</section>

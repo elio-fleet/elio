@@ -26,6 +26,19 @@ class AttentionListTest < ActiveSupport::TestCase
     assert_equal [ "warn", "1 serveur", "2 mises à jour de sécurité en attente", "/updates" ], [ item.tone, item.subject, item.text, item.path ]
   end
 
+  test "a system whose support ends soon: to plan at 6 months, a warning at 3, one item for its servers" do
+    Server.update_all(reachable: true, ssh_ok: true, inventoried_at: Time.current)
+    [ servers(:web), servers(:db) ].each { |server| server.update_columns(os_id: "ubuntu", os_version: "22.04", os_name: "Ubuntu 22.04.5 LTS") }
+
+    travel_to Time.zone.local(2026, 12, 26, 12)
+    item = list.items.sole
+    assert_equal [ "info", "2 serveurs", "Ubuntu 22.04 : fin du support le 31 mai 2027", "Voir les systèmes", "/updates?view=systems" ], [ item.tone, item.subject, item.text, item.action, item.path ]
+    travel_to Time.zone.local(2027, 4, 1, 12)
+    assert_equal "warn", list.items.sole.tone
+    travel_to Time.zone.local(2027, 6, 1, 12)
+    assert_empty list.items, "past: said by the health of each server"
+  end
+
   test "Docker apart: the servers whose Docker is to watch or critical, never in the main list" do
     Server.update_all(reachable: true, ssh_ok: true, inventoried_at: Time.current)
     servers(:web).update_columns(docker_status: "crit", docker_reasons: [ Inventory::HealthStatus.reason("crit", :container_looping, name: "worker").to_h,

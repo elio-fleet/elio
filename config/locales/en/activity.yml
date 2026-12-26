@@ -49,6 +49,9 @@ en:
       os_upgraded:
         label: System upgraded
         description: The system version of a server has changed (inventory).
+      os_support_ending:
+        label: End of support soon
+        description: "The security support of a system of the fleet ends in less than 6 months, then in less than 3 months."
       server_rebooted:
         label: Server rebooted
         description: A server has rebooted since the last inventory.
@@ -332,6 +335,9 @@ en:
       vulnerability_found:
         one: "%{count} fixable vulnerability on %{where}: %{cves}"
         other: "%{count} fixable vulnerabilities on %{where}: %{cves}"
+      os_support_ending:
+        one: "%{name}: security support ends on %{date} (less than %{months} months left), %{count} server"
+        other: "%{name}: security support ends on %{date} (less than %{months} months left), %{count} servers"
       vulnerability_feed_failed: 'Vulnerability feed %{feed} not updated: %{error}'
       vulnerability_feed_stale:
         one: Vulnerability feed %{feed} not updated for %{count} day

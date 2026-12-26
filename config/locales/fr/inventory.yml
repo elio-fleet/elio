@@ -312,8 +312,16 @@ fr:
       export_csv: Exporter les mises à jour de sécurité (CSV)
       by_package: Par paquet
       by_server: Par serveur
+      by_system: Par système
       group_by: Grouper par
       reboot: redémarrage
+    systems:
+      title: Systèmes et fin de support
+      system: Système
+      support: Support de sécurité
+      unknown: fin de support inconnue d'Elio
+      none: "Aucun système connu pour l'instant : il est lu par l'inventaire des serveurs."
+      hint: "Debian : fin du support à long terme (LTS). Ubuntu : fin du support standard, sans Ubuntu Pro. Elio prévient 6 mois, puis 3 mois avant la fin."
     security_by_server:
       command_hint: Installe toutes les mises à jour de sécurité en attente de ce serveur, à coller sur celui-ci (Elio ne la lance jamais).
       reboot_hint: Le nouveau noyau ou microcode ne s'applique qu'après un redémarrage.

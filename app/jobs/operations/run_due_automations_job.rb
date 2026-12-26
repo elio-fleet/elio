@@ -5,13 +5,15 @@
 # a new installation without visiting the settings. After an upgrade, it
 # first computes the health of the servers again if its rules changed
 # (Inventory::HealthStatus.refresh_outdated!). It also reports the
-# vulnerability feeds left out of date (VulnerabilityFeed.alert_stale!).
+# vulnerability feeds left out of date (VulnerabilityFeed.alert_stale!) and
+# the systems whose support ends soon (Inventory::OsReleases.alert_ending!).
 class RunDueAutomationsJob < ApplicationJob
   queue_as :default
 
   def perform
     Inventory::HealthStatus.refresh_outdated!
     VulnerabilityFeed.alert_stale!
+    Inventory::OsReleases.alert_ending!
     Automation.all_kinds.select(&:due?).each do |automation|
       automation.update!(last_run_at: Time.current)
       automation.enqueue!
