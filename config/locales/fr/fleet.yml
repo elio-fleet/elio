@@ -499,6 +499,36 @@ fr:
     added: Note ajoutée.
     updated: Note modifiée.
     deleted: Note supprimée.
+  muted_problems:
+    index:
+      title: Problèmes mis de côté
+      subtitle: Vus ou ignorés par l'équipe. Ils ne comptent plus dans la santé de leur serveur et ne sont plus notifiés.
+      none: Aucun problème mis de côté
+      none_help: "Sur la page d'un serveur, le menu d'un problème à traiter le marque comme vu pour un temps, ou l'ignore."
+    new:
+      title: Ignorer un problème
+      subtitle: Il ne comptera plus dans la santé du serveur et ne sera plus notifié, jusqu'à ce que vous le repreniez.
+      note: Pourquoi ?
+      note_placeholder: Normal sur ce serveur…
+      help: La raison est montrée à l'équipe. Un avertissement qui devient critique revient aussitôt.
+      submit: Ignorer
+    menu:
+      label: Mettre ce problème de côté
+      seen:
+        one: Vu, pour %{count} jour
+        other: Vu, pour %{count} jours
+      ignore: Ignorer…
+    muted_problem:
+      ignored: "Ignoré : %{note}"
+      seen: Vu, jusqu'au %{date}
+      take_back: Reprendre
+  muted_problems_controller:
+    seen:
+      one: Problème marqué comme vu pour %{count} jour.
+      other: Problème marqué comme vu pour %{count} jours.
+    ignored: Problème ignoré.
+    back: Problème repris.
+    gone: Ce problème n'est plus là.
   server_note_pins_controller:
     pinned: Note épinglée en haut de la page du serveur.
     unpinned: Note désépinglée.

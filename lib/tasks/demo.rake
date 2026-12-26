@@ -20,6 +20,7 @@ namespace :dev do
       fleet.build_dns_and_firewall(built[:db])
       fleet.build_notes(built[:db], admin: admin, operator: operator)
       Server.find_each(&:refresh_health!)
+      fleet.build_muted_problems(built[:backup], admin: admin)
     end
     puts "Demo fleet ready: #{Server.count} servers. Sign in as demo@example.test / password1234 (2FA not required)."
   end

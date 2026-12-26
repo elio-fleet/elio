@@ -33,6 +33,8 @@ fr:
         content: Clé SSH publique
         description: Description
         fingerprint: Cette clé
+      muted_problem:
+        note: La raison
       tolerated_key:
         reason: La raison
         fingerprint: Cette clé

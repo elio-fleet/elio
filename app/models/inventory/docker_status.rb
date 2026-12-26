@@ -18,6 +18,7 @@ class Inventory::DockerStatus
     @server = server
     @settings = settings
     @docker = server.inventory("docker")
+    @muted = MutedProblem::Filter.new(server)
   end
 
   def evaluate
@@ -55,10 +56,11 @@ class Inventory::DockerStatus
   # One container by its name, several by their count and their first names
   # (`containers`, a detail: the same problem when one more fails).
   def grouped(names, state)
+    names = @muted.names("container_#{state}", names)
     return if names.empty?
     return reason("crit", :"container_#{state}", name: names.first) if names.one?
 
-    reason("crit", :"containers_#{state}", count: names.size, containers: names.first(NAMED) + (names.size > NAMED ? [ "…" ] : []))
+    reason("crit", :"containers_#{state}", count: names.size, containers: names.first(NAMED) + (names.size > NAMED ? [ "…" ] : []), names_all: names)
   end
 
   def starting_up?

@@ -1,7 +1,7 @@
-<%# "To handle" on a server's overview: its health reasons then its Docker reasons, most serious first, each with its named action and since when (ProblemSince). Locals: server. %>
+<%# "To handle" on a server's overview: its health reasons then its Docker reasons, most serious first, each with its named action and since when (ProblemSince), and for operators a menu to set it aside; then what is set aside (MutedProblem). Locals: server. %>
 <% reasons = (Array(server.health_reasons).map { |reason| [ reason, :health ] } + Array(server.docker_reasons).map { |reason| [ reason, :docker ] }).sort_by { |reason, _| reason["tone"] == "crit" ? 0 : 1 } %>
 <% since = ProblemSince.new([ server ]) %>
-<%= panel t(".do"), meta: (t(".points", count: reasons.size) if reasons.any?), id: "server-attention" do %>
+<%= panel t(".do"), meta: (t(".points", count: reasons.size) if reasons.any?), id: "server-attention", clip: false do %>
   <% if server.health_state == "off" %>
     <%= attention_list do %>
       <%= attention_item :crit, t("attention_list.unreachable"), icon: :signal_slash, since: since.unreachable(server), action: [ t("attention_list.actions.connection"), server_ping_path(server) ] %>
@@ -11,10 +11,17 @@
     <%= attention_list class: "health-reasons" do %>
       <% reasons.each do |reason, family| %>
         <% label, path = AttentionList.action_for(server, reason) %>
-        <%= attention_item reason["tone"] == "crit" ? :crit : :warn, Inventory::HealthStatus.text(reason), since: since.reason(server, reason, family), action: [ label, path ] %>
+        <% menu = render("muted_problems/menu", server: server, reason: reason) if can?(:operate) && MutedProblem.mutable?(reason) %>
+        <%= attention_item reason["tone"] == "crit" ? :crit : :warn, Inventory::HealthStatus.text(reason), since: since.reason(server, reason, family), action: [ label, path ], menu: menu %>
       <% end %>
     <% end %>
   <% elsif server.health_state != "off" %>
     <p class="flex items-center gap-2 px-4 py-3 text-sm text-good-ink"><%= icon :check_circle %> <%= t("servers.health_card.nothing_report") %></p>
+  <% end %>
+  <% if (muted = server.muted_problems.active.recent.includes(:user).to_a).any? %>
+    <details class="muted-problems border-t border-line">
+      <summary class="cursor-pointer px-4 py-2 text-xs text-ink-3 hover:text-ink"><%= t("servers.attention_card.muted", count: muted.size) %></summary>
+      <ul><%= render partial: "muted_problems/muted_problem", collection: muted %></ul>
+    </details>
   <% end %>
 <% end %>

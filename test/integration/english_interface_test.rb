@@ -89,6 +89,7 @@ class EnglishInterfaceTest < ActionDispatch::IntegrationTest
     assert_english packages_path(view: "servers"), except: data
     assert_english packages_path(q: "openssl"), except: data
     assert_english ports_path, except: data
+    assert_english muted_problems_path, except: data
     assert_english scheduled_tasks_path, except: data
   end
 

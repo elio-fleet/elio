@@ -269,6 +269,7 @@ fr:
     two_factor:
       mandatory_role: La double authentification est obligatoire pour votre rôle (%{role}).
   nouns:
+    problems: problèmes
     servers: serveurs
     monitors: sondes
     resources: ressources

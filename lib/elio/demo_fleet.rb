@@ -170,6 +170,12 @@ module Elio
       db.notes.create!(user: admin, pinned_at: 1.day.ago, body: "> Incident 2026-11-03: disk full (WAL). `wal_keep_size` lowered to 2 GB.")
     end
 
+    # What the team set aside, once the health is computed: a disk known to fill up.
+    def build_muted_problems(backup, admin:)
+      reason = Array(backup.reload.health_reasons).find { |problem| problem["key"] == "health.disk" }
+      MutedProblem.mute!(backup, reason, user: admin, note: "Larger disk ordered, delivered in January") if reason
+    end
+
     # The extensions without their services (dev:demo): what their syncs
     # would have stored.
     def build_extensions_offline(web, db)

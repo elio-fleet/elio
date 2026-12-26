@@ -49,6 +49,12 @@ en:
       os_upgraded:
         label: System upgraded
         description: The system version of a server has changed (inventory).
+      problem_muted:
+        label: Problem set aside
+        description: "Someone marked a problem of a server as seen for a while, or ignored it."
+      problem_unmuted:
+        label: Problem taken back
+        description: "Someone took back a problem that was set aside."
       server_rebooted:
         label: Server rebooted
         description: A server has rebooted since the last inventory.
@@ -332,6 +338,9 @@ en:
       vulnerability_found:
         one: "%{count} fixable vulnerability on %{where}: %{cves}"
         other: "%{count} fixable vulnerabilities on %{where}: %{cves}"
+      problem_seen: "“%{server}”: %{problem}, seen until %{date}"
+      problem_ignored: "“%{server}”: %{problem}, ignored (%{note})"
+      problem_unmuted: "“%{server}”: %{problem}, taken back"
       vulnerability_feed_failed: 'Vulnerability feed %{feed} not updated: %{error}'
       vulnerability_feed_stale:
         one: Vulnerability feed %{feed} not updated for %{count} day
