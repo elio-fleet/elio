@@ -146,7 +146,7 @@ en:
       ovh_eu: OVHcloud Europe (ovh-eu)
       ovh_ca: OVHcloud Canada (ovh-ca)
       ovh_us: OVHcloud US (ovh-us)
-      consumer_key_hint: 'created with GET rights only: see “Rights to give to the API key”.'
+      consumer_key_hint: 'created with GET rights only: see the steps to create the key.'
       products: Resources to read
       zones: DNS zones
       zones_hint: empty = every zone of the account.
@@ -230,10 +230,10 @@ en:
             one: "%{count} DNS record"
             other: "%{count} DNS records"
       product_labels:
-        ip: IP addresses (type
+        ip: "IP addresses (type, service, reverse)"
         firewall: Network firewall of the IPs
         mitigation: Anti-DDoS (mitigation)
-        dns: DNS zones (A
+        dns: "DNS zones (A, AAAA, CNAME)"
         dedicated: Dedicated servers
         vps: VPS
         cloud: Public Cloud instances

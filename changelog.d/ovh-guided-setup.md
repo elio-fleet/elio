@@ -8,3 +8,7 @@
 ### Changed
 
 - **OVHcloud**: one alert per kind of problem on a server (firewall off, missing reverse, wrong reverse), whatever the number of addresses.
+
+### Fixed
+
+- **OVHcloud**: two labels of the resources to read were cut (“service”, “AAAA” in French).
