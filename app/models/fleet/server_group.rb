@@ -26,6 +26,9 @@ class ServerGroup < ApplicationRecord
   validates :color, inclusion: { in: COLORS.keys }
   validates :expected_ports_proto, inclusion: { in: Inventory::PortList::PROTOCOLS }, allow_nil: true
   validate :expected_ports_must_be_valid
+  # Blank: the alert severity of the settings (VulnerabilityAlert).
+  validates :vulnerability_alert_severity, inclusion: { in: AppSetting::VULNERABILITY_ALERTS }, allow_nil: true
+  normalizes :vulnerability_alert_severity, with: ->(value) { value.presence }
 
   # The SSH sources chosen for the group (none = the whole list, SshSource).
   def ssh_sources = SshSource.where(id: ssh_source_ids).ordered
