@@ -99,16 +99,16 @@ class ScoreProvider < ApplicationRecord
 
   def custom_settings_valid
     url = setting("url_template").to_s
-    errors.add(:base, I18n.t("score_provider.url_template_invalid")) unless url.start_with?("https://") && url.include?("{cve}")
-    errors.add(:base, I18n.t("score_provider.unknown_format")) unless FORMATS.include?(setting("format"))
-    errors.add(:base, I18n.t("score_provider.json_path_required")) if setting("format") == "json" && setting("json_path").blank?
-    errors.add(:base, I18n.t("score_provider.selector_required")) if setting("format") == "html" && setting("css_selector").blank? && setting("regex").blank?
+    errors.add(:base, I18n.t("score_provider.url_template_invalid"), field: :url_template) unless url.start_with?("https://") && url.include?("{cve}")
+    errors.add(:base, I18n.t("score_provider.unknown_format"), field: :format) unless FORMATS.include?(setting("format"))
+    errors.add(:base, I18n.t("score_provider.json_path_required"), field: :json_path) if setting("format") == "json" && setting("json_path").blank?
+    errors.add(:base, I18n.t("score_provider.selector_required"), field: :css_selector) if setting("format") == "html" && setting("css_selector").blank? && setting("regex").blank?
     begin
       Regexp.new(setting("regex"), timeout: 1) if setting("regex")
     rescue RegexpError => e
-      errors.add(:base, I18n.t("score_provider.invalid_regex", message: e.message))
+      errors.add(:base, I18n.t("score_provider.invalid_regex", message: e.message), field: :regex)
     end
-    errors.add(:base, I18n.t("score_provider.delay_too_short")) if setting("delay_ms").to_i < 200
-    errors.add(:base, I18n.t("score_provider.max_per_run_range")) unless (1..5000).cover?(setting("max_per_run").to_i)
+    errors.add(:base, I18n.t("score_provider.delay_too_short"), field: :delay_ms) if setting("delay_ms").to_i < 200
+    errors.add(:base, I18n.t("score_provider.max_per_run_range"), field: :max_per_run) unless (1..5000).cover?(setting("max_per_run").to_i)
   end
 end

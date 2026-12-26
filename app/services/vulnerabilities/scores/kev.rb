@@ -10,6 +10,13 @@ class Vulnerabilities::Scores::Kev < Vulnerabilities::Scores::Base
     fetch_daily(FEED, cves) { |path| read(path).slice(*cves).to_h { |cve, score| [ cve, { cve: cve, **score.to_h } ] } }
   end
 
+  # The catalog, imported by hand.
+  def import(path, cves)
+    found = read(path).slice(*cves)
+    CveScore.store(provider.key, cves.map { |cve| { cve: cve, **(found[cve]&.to_h || { score: nil }) } })
+    found.size
+  end
+
   def lookup(cve) = catalog[cve]
 
   def catalog

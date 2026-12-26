@@ -17,6 +17,8 @@ class Automation < ApplicationRecord
     def label = I18n.t("automation.kinds.#{key}.label")
     def description = I18n.t("automation.kinds.#{key}.description")
     def inventory? = categories.present?
+    # The quiet ones are short and frequent: they do not wait behind the others.
+    def queue = quiet ? "default" : (inventory? || key == :keys_scan ? "inventory" : "feeds")
     def available? = integration.nil? || Integration.enabled?(integration)
   end
 

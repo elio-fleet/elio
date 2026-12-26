@@ -54,14 +54,15 @@ module ComponentsHelper
 
   # An item of a menu: a link, or a button (method:) with an optional
   # confirmation. danger: in red, always after a menu_separator.
-  def menu_item(label, path, icon: nil, method: nil, danger: false, confirm: nil, **options)
+  # confirm_name: the name to type before a deletion that cannot be undone.
+  def menu_item(label, path, icon: nil, method: nil, danger: false, confirm: nil, confirm_name: nil, **options)
     classes = "dropdown-item flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-subtle focus:bg-subtle focus:outline-none #{danger ? "text-crit-ink" : "text-ink-2 hover:text-ink"} #{options.delete(:class)}".strip
     content = safe_join([ (icon(icon, class: "h-4 w-4 shrink-0") if icon), tag.span(label) ].compact)
     data = options.delete(:data) || {}
-    data = data.merge(turbo_confirm: confirm, confirm_variant: (danger ? "danger" : nil)).compact if confirm
+    data = data.merge(turbo_confirm: confirm, confirm_variant: (danger ? "danger" : nil), confirm_name: confirm_name).compact if confirm
     if method
-      button_to path, method: method, class: classes, role: "menuitem", form: { class: "contents", data: data.slice(:turbo_confirm, :confirm_variant, :turbo_frame) },
-                      data: data.except(:turbo_confirm, :confirm_variant), **options do
+      button_to path, method: method, class: classes, role: "menuitem", form: { class: "contents", data: data.slice(:turbo_confirm, :confirm_variant, :confirm_name, :turbo_frame) },
+                      data: data.except(:turbo_confirm, :confirm_variant, :confirm_name), **options do
         content
       end
     else

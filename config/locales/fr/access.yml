@@ -471,6 +471,9 @@ fr:
       swap_critical: 'Swap : critique (%)'
       not_watched: Non surveillé
       sustained_minutes: Charge et mémoire au-delà depuis (minutes)
+      parallel_servers: "Serveurs en même temps"
+      parallel_servers_hint: "Traités ensemble par une automatisation ou une action sur plusieurs serveurs. L'inventaire du parc lancé à la main prend, lui, un serveur par fil d'exécution des tâches (3, plus avec JOB_CONCURRENCY). Plus haut : plus rapide, mais plus de charge pour Elio et son réseau."
+      parallel_servers_label: "Serveurs en même temps (1 à 20)"
       connect_timeout: "Délai de connexion"
       connect_timeout_hint: "Secondes laissées à un serveur pour répondre : vérification du port, étapes du diagnostic et connexion SSH. À augmenter pour des serveurs derrière un lien lent ; un serveur éteint met alors autant de temps à être signalé."
       connect_timeout_label: "Délai de connexion (2 à 60 s)"
@@ -481,8 +484,9 @@ fr:
       load_warning_processors: 'Charge : attention (× processeurs)'
       firewall_settings: Règles de firewall proposées
       firewall_settings_hint: "Ce qu'Elio propose dans l'onglet Firewall des serveurs. Il n'applique jamais rien."
-      ufw_block_ipv6: Bloquer tout l'IPv6 entrant
+      ufw_block_ipv6: Bloquer l'IPv6 entrant
       ufw_block_ipv6_hint: "Les règles ufw proposées n'autorisent les ports qu'en IPv4 : la politique par défaut refuse alors toute connexion IPv6 entrante (une source SSH en IPv6 reste autorisée)."
+      ufw_ipv6_ports: "Sauf ces ports, ouverts aussi en IPv6"
       ovh_ipv6_health: Prévenir quand des ports sont joignables en IPv6 sans le firewall réseau OVH
       ovh_ipv6_health_hint: Une raison de santé (à surveiller) sur les serveurs qui ont une IPv6 publique et des IP OVH, pour les ports publics en écoute en IPv6. Désactivé par défaut.
       save_firewall_options: Enregistrer les options
@@ -505,10 +509,12 @@ fr:
         monitors: Sondes Uptime Kuma
         firewall: Règles de firewall
         updates: "Procédure de mise à jour"
+        ssh: "Durcissement de SSH"
       prompt_placeholders:
         monitors: 'Ex. : Utilise toujours un intervalle de 60 s et une sonde par mot-clé pour les sites web.'
         firewall: 'Ex. : Pour le port SSH, mets les règles toujours en dernier.'
         updates: "Ex. : La base de données doit toujours être sauvegardée avant."
+        ssh: "Ex. : Garde la connexion par mot de passe pour le compte de sauvegarde."
       prompt_instructions_footer: "Texte libre, %{count} caractères au plus. N'y mettez jamais de mot de passe ni de jeton : le prompt est fait pour être collé dans une IA."
       ssh_key_application: Clé SSH de l'application
       generated: Générée le

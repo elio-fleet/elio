@@ -5,7 +5,7 @@
   <div class="card-header">
     <h2 class="flex items-center gap-2 font-semibold"><%= icon :shield_exclamation, class: "h-4 w-4 text-ink-3" %> <%= t("nav.vulnerabilities") %></h2>
     <div class="flex items-center gap-3 text-xs text-ink-3">
-      <% if server.vulnerabilities_checked_at %><span><%= t(".checked_html", vulnerabilities_checked_at: (relative_time_tag server.vulnerabilities_checked_at)) %></span><% end %>
+      <% if server.vulnerabilities_checked_at %><span><%= t(".checked_html", vulnerabilities_checked_at: (data_age server.vulnerabilities_checked_at)) %></span><% end %>
       <%= link_to t(".whole_fleet"), vulnerabilities_path, class: "font-medium text-accent hover:underline" %>
     </div>
   </div>

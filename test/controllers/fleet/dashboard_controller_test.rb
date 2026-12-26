@@ -36,7 +36,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_select "#onboarding" do
-      assert_select ".onboarding-step", 5
+      assert_select ".onboarding-step", 7
       assert_select "#onboarding-ssh_key.is-done"
       assert_select "#onboarding-server.is-done"
       assert_select "#onboarding-install_key:not(.is-done)" do
@@ -54,7 +54,29 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "#onboarding-ssh_key:not(.is-done) form[action=?] button", ssh_key_path, text: "Générer la clé"
   end
 
+  test "an administrator hides the optional steps left, an operator does not see them" do
+    NotificationChannel.delete_all
+    servers(:web).record_ssh_status!(true)
+    servers(:web).update_columns(inventoried_at: Time.current)
+
+    sign_in users(:operator)
+    get root_path
+    assert_select "#onboarding", 0
+    delete settings_onboarding_path
+    assert_nil AppSetting.current.onboarding_hidden_at
+
+    sign_in users(:one)
+    get root_path
+    assert_select "#onboarding-notifications a[href=?]", new_settings_notification_channel_path
+    assert_select "#onboarding form[action=?]", settings_onboarding_path
+    delete settings_onboarding_path
+    assert_redirected_to root_path
+    get root_path
+    assert_select "#onboarding", 0
+  end
+
   test "hides the checklist once everything is done" do
+    NotificationChannel.create!(name: "Ops", kind: "email", recipients: "ops@example.com")
     servers(:web).record_ssh_status!(true)
     servers(:web).update_columns(inventoried_at: Time.current)
     AccountSnapshot.record!(servers(:web), AuthorizedKeysAccount.login(servers(:web)), AuthorizedKey.parse(public_keys(:alice).content))

@@ -29,4 +29,11 @@ class ElioSecretsTest < ActiveSupport::TestCase
   test "the version follows semantic versioning and is shown in the sidebar" do
     assert_match(/\A\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?\z/, Elio::VERSION)
   end
+
+  test "bin/elio-keys --kamal: every secret of config/deploy.yml, the registry token left to fill in" do
+    secrets = Elio::Secrets.generate_for_kamal
+    assert_equal Elio::Secrets.generate.keys + %w[ELIO_DATABASE_PASSWORD ELIO_SETUP_TOKEN KAMAL_REGISTRY_PASSWORD], secrets.keys
+    assert_equal "", secrets["KAMAL_REGISTRY_PASSWORD"]
+    assert_equal secrets.keys, `#{Rails.root.join("bin/elio-keys")} --kamal`.lines.map { |line| line[/\A\w+(?==)/] }
+  end
 end

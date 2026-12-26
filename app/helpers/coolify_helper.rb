@@ -127,5 +127,39 @@ module CoolifyHelper
     safe_join([ source_tag("Coolify"), " ", tag.span(resource.name, class: "coolify-port-owner", title: port.container) ]) if resource
   end
 
+  # The names of containers as a reader knows them: "n8n › postgresql" for
+  # those of a Coolify resource (once each), else the container's own name.
+  def coolify_container_names(server, containers)
+    return containers.map { |container| container["name"] } unless coolify_enabled?
+
+    find = (@coolify_finders ||= {})[server.id] ||= coolify_resource_finder(server)
+    containers.map { |container| (resource = find.call(container)) ? coolify_container_label(resource, container) : container["name"] }.uniq
+  end
+
+  # The Coolify resource whose domain a probe checks, else nil.
+  def coolify_monitored_resource(monitor)
+    return unless coolify_enabled?
+
+    @coolify_by_host ||= CoolifyResource.resources.ordered.each_with_object({}) do |resource, hosts|
+      resource.domains.each { |domain| (host = Integrations::Coolify::DomainCheck.host(domain)) && (hosts[host] ||= resource) }
+    end
+    @coolify_by_host[monitor.url_host.to_s.downcase] || @coolify_by_host[monitor.hostname.to_s.downcase]
+  end
+
+  # { server id => its Coolify projects }, read once for the fleet list.
+  def coolify_projects(server)
+    return [] unless coolify_enabled?
+
+    @coolify_projects ||= CoolifyResource.resources.attached.distinct.pluck(:server_id, Arel.sql("coolify_resources.data->>'project'"))
+                                         .select(&:last).group_by(&:first).transform_values { |rows| rows.map(&:last).sort_by(&:downcase) }
+    @coolify_projects.fetch(server.id, [])
+  end
+
+  # Image CVEs of the resources of a server: { image => [ CVEs, those with a fix ] }.
+  def coolify_image_cves(server)
+    server.server_vulnerabilities.images.group(:image).pluck(:image, Arel.sql("COUNT(DISTINCT cve)"), Arel.sql("COUNT(DISTINCT cve) FILTER (WHERE fixed_version IS NOT NULL)"))
+          .to_h { |image, total, fixable| [ image, [ total, fixable ] ] }
+  end
+
   def coolify_enabled? = defined?(@coolify_enabled) ? @coolify_enabled : (@coolify_enabled = Integration.enabled?(:coolify))
 end

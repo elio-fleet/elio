@@ -46,6 +46,15 @@ class Inventory::CollectJobTest < ActiveJob::TestCase
     assert task.finished_at
   end
 
+  test "a crash is written in the language of the instance" do
+    AppSetting.current.update!(default_locale: "en")
+    task = BackgroundTask.enqueue!(kind: "inventory", label: "Inventory", servers: [ servers(:web) ], user: nil)
+    stub_method(Inventory::Collection, :call, ->(*) { raise "boom" }) do
+      assert_raises(RuntimeError) { Inventory::CollectJob.perform_now(servers(:web), task_item: task.items.first) }
+    end
+    assert_equal "Internal error (RuntimeError)", task.items.first.reload.message
+  end
+
   test "a server called off while it waited is not collected" do
     task = BackgroundTask.enqueue!(kind: "inventory", label: "Inventaire", servers: [ servers(:web) ], user: users(:one))
     task.cancel!

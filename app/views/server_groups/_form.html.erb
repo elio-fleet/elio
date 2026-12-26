@@ -68,6 +68,16 @@
   <% end %>
 
   <div>
+    <%= f.label :ufw_ipv6, class: label_class do %><%= t(".ufw_ipv6") %> <span class="font-normal text-ink-3"><%= t(".optional") %></span><% end %>
+    <div class="mt-1 flex flex-wrap gap-2">
+      <%= f.select :ufw_ipv6, [ [ t(".ufw_ipv6_open"), "open" ], [ t(".ufw_ipv6_blocked"), "blocked" ] ],
+            { include_blank: app_settings.ufw_block_ipv6 ? t(".ufw_ipv6_default_blocked") : t(".ufw_ipv6_default_open") }, class: "input w-auto max-w-full" %>
+      <%= f.text_field :ufw_ipv6_ports, placeholder: t(".ufw_ipv6_ports_placeholder"), aria: { label: t(".ufw_ipv6_ports") }, autocomplete: "off", class: "input min-w-0 flex-1 basis-56" %>
+    </div>
+    <p class="mt-1 text-xs text-ink-3"><%= t(".ufw_ipv6_hint") %></p>
+  </div>
+
+  <div>
     <%= f.label :prompt_instructions, class: label_class do %><%= t(".prompt_instructions") %> <span class="font-normal text-ink-3"><%= t(".optional") %></span><% end %>
     <%= f.text_area :prompt_instructions, rows: 2, maxlength: AppSetting::PROMPT_INSTRUCTIONS_MAX, placeholder: t(".prompt_instructions_placeholder"), class: "#{input_class} text-sm" %>
     <p class="mt-1 text-xs text-ink-3"><%= t(".prompt_instructions_hint") %></p>
