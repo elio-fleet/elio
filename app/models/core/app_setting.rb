@@ -42,6 +42,10 @@ class AppSetting < ApplicationRecord
     self.score_bands = values.to_h.values.map { |band| { "from" => band["from"].to_s.tr(",", ".").to_f, "color" => band["color"].to_s } }
   end
 
+  # Shown at the top of the overview (Markdown).
+  normalizes :fleet_note, with: ->(value) { value.to_s.gsub("\r\n", "\n").strip.presence }
+  validates :fleet_note, length: { maximum: ServerNote::MAX_LENGTH }
+
   # Instructions of the administrator added at the end of each prompt for an AI.
   PROMPT_KINDS = %w[monitors firewall updates].freeze
   PROMPT_INSTRUCTIONS_MAX = 2000

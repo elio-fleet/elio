@@ -199,4 +199,25 @@ class ServerGroupsControllerTest < ActionDispatch::IntegrationTest
     get edit_server_group_path(group)
     assert_select "select[name='server_group[expected_ports_proto]'] option[selected]", text: "Sans protocole, UDP seulement"
   end
+
+  test "the note of a group is shown on its servers and its list, that of the fleet on the overview" do
+    sign_in users(:one)
+    patch server_group_path(server_groups(:production)), params: { server_group: { note: " Call **Bob** first <script>alert(1)</script> ", prompt_instructions: "No restart before 8 pm." } }
+    get server_path(servers(:web))
+    assert_select ".note-panel", text: /Note du groupe Production/ do
+      assert_select ".note-body strong", text: "Bob"
+      assert_select "script", 0
+      assert_select "a[href=?]", edit_server_group_path(server_groups(:production))
+    end
+    get servers_path(group: server_groups(:production).id)
+    assert_select ".note-panel .note-body strong", text: "Bob"
+    get server_path(servers(:backup))
+    assert_select ".note-panel", 0
+
+    patch settings_path, params: { app_setting: { fleet_note: "Maintenance *mardi*" } }
+    sign_in users(:viewer)
+    get root_path
+    assert_select ".note-panel .note-body em", text: "mardi"
+    assert_select ".note-panel a", 0
+  end
 end

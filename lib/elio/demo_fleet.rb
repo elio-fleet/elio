@@ -170,6 +170,7 @@ module Elio
         Runbook: https://wiki.example.internal/db-prod
       MD
       db.notes.create!(user: admin, pinned_at: 1.day.ago, body: "> Incident 2026-11-03: disk full (WAL). `wal_keep_size` lowered to 2 GB.")
+      db.server_groups.first&.update!(note: "On call: **Alice**, then Bob. No restart between 8 am and 8 pm.")
     end
 
     # What the team set aside, once the health is computed: a disk known to fill up.

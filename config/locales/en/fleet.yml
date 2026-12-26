@@ -218,6 +218,7 @@ en:
       whole_group: 'The whole group:'
   dashboard:
     index:
+      fleet_note: "Note of the fleet"
       see_all: See all
       welcome: Welcome to Elio
       welcome_subtitle: No server yet. Follow the steps to get started.
@@ -295,7 +296,14 @@ en:
       check_port_again: Check the port again
       checked_html: checked %{last_checked_at}
   server_groups:
+    note_of: "Note of the group %{name}"
     form:
+      note: "Note"
+      note_placeholder: "What the team must know: who to call, when it can stop… (Markdown)"
+      note_hint: "Shown at the top of the page of each of its servers, and of the list filtered on the group. Never put a password here."
+      prompt_instructions: "Instructions for an AI"
+      prompt_instructions_placeholder: "e.g. These servers cannot restart before 8 pm."
+      prompt_instructions_hint: "Added to the prompts for an AI of its servers, after those of the settings. Never put a password or a token here."
       name: Name
       production: Production
       cancel: Cancel

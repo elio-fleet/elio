@@ -15,11 +15,11 @@ class SettingsController < ApplicationController
     @key_reinstallation = KeyReinstallation.new(@ssh_key)
   end
 
-  # The one Save of the General page: default language, health thresholds,
+  # The one Save of the General page: default language, note of the fleet, health thresholds,
   # retention and prompt instructions together. Changed thresholds recompute every health.
   def update
     setting = AppSetting.current
-    setting.assign_attributes(params.expect(app_setting: [ :default_locale, *THRESHOLDS, *AppSetting::RETENTION_FIELDS ]))
+    setting.assign_attributes(params.expect(app_setting: [ :default_locale, :fleet_note, *THRESHOLDS, *AppSetting::RETENTION_FIELDS ]))
     if params.key?(:prompt_instructions)
       setting.prompt_instructions_form = params.permit(prompt_instructions: AppSetting::PROMPT_KINDS)[:prompt_instructions]&.to_h || {}
     end

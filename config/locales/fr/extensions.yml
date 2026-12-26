@@ -710,6 +710,7 @@ fr:
   server_prompt:
     task: Ce que je demande
     instructions: Consignes supplémentaires
+    group_instructions: "Pour le groupe %{name} : %{text}"
     ssh_sources_rule: 'N''autorise le port SSH %{port} que depuis ces sources, dans les deux firewalls :'
     none: "(rien)"
     no_ports_inventory: "(pas encore d'inventaire des ports)"

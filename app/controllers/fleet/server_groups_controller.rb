@@ -56,7 +56,7 @@ class ServerGroupsController < ApplicationController
   end
 
   def group_params
-    params.expect(server_group: [ :name, :color, :expected_ports, :expected_ports_proto, :vulnerability_alert_severity, server_ids: [], ssh_source_ids: [], health_thresholds: Inventory::HealthThresholds::KEYS ])
+    params.expect(server_group: [ :name, :color, :note, :prompt_instructions, :expected_ports, :expected_ports_proto, :vulnerability_alert_severity, server_ids: [], ssh_source_ids: [], health_thresholds: Inventory::HealthThresholds::KEYS ])
   end
 
   def refresh_health(server_ids)

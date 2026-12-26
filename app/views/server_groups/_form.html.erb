@@ -24,6 +24,12 @@
   </fieldset>
 
   <div>
+    <%= f.label :note, class: label_class do %><%= t(".note") %> <span class="font-normal text-ink-3"><%= t(".optional") %></span><% end %>
+    <%= f.text_area :note, rows: 3, maxlength: ServerNote::MAX_LENGTH, placeholder: t(".note_placeholder"), class: "#{input_class} font-mono text-sm" %>
+    <p class="mt-1 text-xs text-ink-3"><%= t(".note_hint") %></p>
+  </div>
+
+  <div>
     <%= f.label :expected_ports, class: label_class do %><%= t(".expected_ports") %> <span class="font-normal text-ink-3"><%= t(".optional") %></span><% end %>
     <div class="mt-1 flex flex-wrap gap-2">
       <%= f.text_field :expected_ports, placeholder: "22, 80, 443/tcp, 8000-8100", autocomplete: "off", class: "input min-w-0 flex-1 basis-56 font-mono" %>
@@ -60,6 +66,12 @@
       <p class="mt-1 text-xs text-ink-3"><%= t(".ssh_sources_hint") %></p>
     </fieldset>
   <% end %>
+
+  <div>
+    <%= f.label :prompt_instructions, class: label_class do %><%= t(".prompt_instructions") %> <span class="font-normal text-ink-3"><%= t(".optional") %></span><% end %>
+    <%= f.text_area :prompt_instructions, rows: 2, maxlength: AppSetting::PROMPT_INSTRUCTIONS_MAX, placeholder: t(".prompt_instructions_placeholder"), class: "#{input_class} text-sm" %>
+    <p class="mt-1 text-xs text-ink-3"><%= t(".prompt_instructions_hint") %></p>
+  </div>
 
   <fieldset data-controller="check-all">
     <div class="flex items-center justify-between">

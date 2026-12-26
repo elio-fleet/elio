@@ -68,6 +68,14 @@ class ServerPromptTest < ActiveSupport::TestCase
     assert_not_includes text, "## Sondes"
   end
 
+  test "the instructions of the server's groups follow those of the settings" do
+    AppSetting.current.update!(prompt_instructions: { "firewall" => "SSH en dernier." })
+    server_groups(:production).update!(prompt_instructions: "Pas de redémarrage avant 20 h.")
+
+    assert ServerPrompt.new(@server).firewall.end_with?("## Consignes supplémentaires\nSSH en dernier.\n\nPour le groupe Production : Pas de redémarrage avant 20 h.")
+    assert ServerPrompt.new(@server).monitors.end_with?("## Consignes supplémentaires\nPour le groupe Production : Pas de redémarrage avant 20 h.")
+  end
+
   test "the updates prompt: the fix plan most serious first, the exploited CVEs, every update, what waits for a reboot" do
     @server.inventory_snapshots.create!(category: "health", status: "ok", data: { "reboot_required" => true, "failed_units" => %w[backup.service] }, collected_at: Time.current, checked_at: Time.current)
     record_packages(@server, [ dpkg("openssh-server", "1:9.2p1-2", source: "openssh").merge("available_version" => "1:9.2p1-3", "security" => true), dpkg("curl", "8.1").merge("available_version" => "8.2") ])

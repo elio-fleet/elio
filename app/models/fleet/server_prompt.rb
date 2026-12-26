@@ -4,7 +4,7 @@
 # firewall when the extension is on), how to install its updates. In the reader's language. Never
 # anything secret: no key, token, password or API credential, only names,
 # addresses, ports and versions. The instructions of the administrator
-# (AppSetting#prompt_instructions) come last.
+# (AppSetting#prompt_instructions) come last, then those of the server's groups.
 #
 #   ServerPrompt.new(server).monitors
 #   ServerPrompt.new(server).firewall
@@ -82,9 +82,14 @@ class ServerPrompt
 
   def document(kind, sections, variant: nil)
     key = [ kind, variant ].compact.join(".")
-    instructions = AppSetting.current.prompt_instruction(kind)
+    instructions = [ AppSetting.current.prompt_instruction(kind), *group_instructions ].compact.join("\n\n").presence
     [ t("#{key}.intro"), *sections.compact, "## #{t("task")}\n#{t("#{key}.task", ssh_port: @server.port)}",
       ("## #{t("instructions")}\n#{instructions}" if instructions) ].compact.join("\n\n")
+  end
+
+  # A server in several groups gets the instructions of each, under its name.
+  def group_instructions
+    @server.server_groups.select { |group| group.prompt_instructions.present? }.sort_by(&:name).map { |group| t("group_instructions", name: group.name, text: group.prompt_instructions) }
   end
 
   # "## Title\n- line\n- line", or "(none)" under the title when empty.

@@ -22,6 +22,8 @@
     <%= render "dashboard/checklist", checklist: @checklist %>
   <% end %>
 
+  <%= render "shared/note_panel", title: t(".fleet_note"), text: app_settings.fleet_note, edit_path: (settings_path(anchor: "fleet-note") if can?(:administer)) %>
+
   <%= stat_tiles do %>
     <%= stat_tile t(".online"), "#{@summary.online}/#{@summary.total}",
                   (@summary.unreachable.positive? ? t(".unreachable", count: @summary.unreachable) : t(".answer_their_ssh_port")),

@@ -452,6 +452,9 @@ fr:
       cleanup: retrait de l'ancienne clé
   settings:
     show:
+      fleet_note: "Note du parc"
+      fleet_note_hint: "Affichée en haut de la vue d'ensemble, pour tout le monde. Le Markdown est accepté."
+      fleet_note_placeholder: "Ex. : Maintenance chaque premier mardi du mois à 20 h."
       follow_rotation: Suivre la rotation
       rotate_key: Faire tourner la clé
       simulate_rotation: Simuler une rotation

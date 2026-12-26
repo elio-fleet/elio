@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -77,6 +77,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_180000) do
     t.integer "critical_retention_days"
     t.integer "health_retention_days", default: 30, null: false
     t.jsonb "os_support_alerts", default: {}, null: false
+    t.text "fleet_note"
     t.jsonb "dns_known_addresses", default: [], null: false
     t.boolean "dns_alert_dangling", default: false, null: false
   end
@@ -475,6 +476,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_180000) do
     t.jsonb "health_thresholds", default: {}, null: false
     t.string "expected_ports_proto"
     t.string "vulnerability_alert_severity"
+    t.text "note"
+    t.text "prompt_instructions"
     t.index "lower((name)::text)", name: "index_server_groups_on_lower_name", unique: true
   end
 
