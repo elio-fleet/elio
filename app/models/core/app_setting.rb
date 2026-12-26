@@ -73,6 +73,13 @@ class AppSetting < ApplicationRecord
     false
   end
 
+  # Servers handled at the same time by one task (BoundedParallel); blank:
+  # the variable of the installation.
+  MAX_PARALLEL_SERVERS = 20
+  validates :parallel_servers, numericality: { only_integer: true, greater_than: 0, less_than_or_equal_to: MAX_PARALLEL_SERVERS }, allow_nil: true
+
+  def parallel_limit = parallel_servers || Elio::Env.integer("ELIO_PARALLEL_LIMIT")
+
   # Days of activity log and of health history kept (PurgeActivitiesJob,
   # Inventory::HealthSample). The charts go back 30 days at least.
   RETENTION_FIELDS = %i[activity_retention_days critical_retention_days health_retention_days].freeze

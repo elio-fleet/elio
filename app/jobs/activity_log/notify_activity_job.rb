@@ -5,8 +5,7 @@
 # failing channel, wait in the channel's batch of their kind (NotificationBatch).
 # Nothing is sent about a problem the team set aside (MutedProblem).
 class NotifyActivityJob < ApplicationJob
-  queue_as :notifications
-  queue_with_priority NOTIFICATIONS_PRIORITY
+  runs_in :notifications
 
   discard_on ActiveJob::DeserializationError
 

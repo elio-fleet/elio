@@ -1,6 +1,6 @@
 # Synchronizes an extension in the background, followed by its task.
 class Integrations::SyncJob < ApplicationJob
-  queue_as :default
+  runs_in :feeds
 
   discard_on ActiveJob::DeserializationError
 

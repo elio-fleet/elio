@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -80,6 +80,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
     t.text "fleet_note"
     t.jsonb "dns_known_addresses", default: [], null: false
     t.boolean "dns_alert_dangling", default: false, null: false
+    t.integer "parallel_servers"
   end
 
   create_table "automations", force: :cascade do |t|
@@ -129,8 +130,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
     t.string "active_job_id"
     t.string "localized_label"
     t.text "localized_result"
+    t.bigint "integration_id"
     t.index ["automation_id"], name: "index_background_tasks_on_automation_id"
     t.index ["created_at"], name: "index_background_tasks_on_created_at"
+    t.index ["integration_id"], name: "index_background_tasks_on_integration_id"
     t.index ["kind", "created_at"], name: "index_background_tasks_on_kind_and_created_at"
     t.index ["status", "created_at"], name: "index_background_tasks_on_status_and_created_at"
     t.index ["user_id"], name: "index_background_tasks_on_user_id"
@@ -695,6 +698,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
   add_foreign_key "background_task_items", "background_tasks", on_delete: :cascade
   add_foreign_key "background_task_items", "servers", on_delete: :nullify
   add_foreign_key "background_tasks", "automations", on_delete: :nullify
+  add_foreign_key "background_tasks", "integrations", on_delete: :nullify
   add_foreign_key "background_tasks", "users", on_delete: :nullify
   add_foreign_key "coolify_resources", "integration_connections", on_delete: :cascade
   add_foreign_key "coolify_resources", "servers", on_delete: :nullify
