@@ -41,7 +41,7 @@ class Inventory::Collectors::Health < Inventory::Collector
       "swap" => memory[:swap],
       "disks" => disks,
       "disk_max_percent" => disks.map { |disk| disk["used_percent"] }.compact.max,
-      "reboot_required" => sections["reboot"].to_s.strip == "yes",
+      **reboot(sections["reboot"].to_s.strip == "yes", previous, now),
       "failed_units" => sections["failed"].to_s.lines.filter_map { |line| line.split.first.presence },
       "failed_units_details" => parse_failed_details(sections["failed_details"]).presence,
       **updates(sections, previous, now),
@@ -49,6 +49,14 @@ class Inventory::Collectors::Health < Inventory::Collector
       **oom_kills(sections, previous, now)
     }.compact
   end
+
+  # A reboot lifts "reboot required", often read before the reboot itself is
+  # noticed (inventory of the system): the last time it was required is kept
+  # to tell why the server rebooted (Inventory::Collection).
+  def self.reboot(required, previous, now)
+    { "reboot_required" => required, "reboot_last_required_at" => required ? now.utc.iso8601 : previous&.dig("reboot_last_required_at") }
+  end
+  private_class_method :reboot
 
   def self.record(server, data, at)
     Inventory::HealthSample.create!(server: server, collected_at: at, load_percent: data["load_percent"],

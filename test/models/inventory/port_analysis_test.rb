@@ -146,6 +146,41 @@ class Inventory::PortAnalysisTest < ActiveSupport::TestCase
     assert_not rules.any? { |rule| rule.start_with?("sudo ufw allow 22/tcp") }
   end
 
+  test "SSH sources that leave Elio out: its address, as the server sees it, is added to the rules" do
+    SshSource.create!(name: "Office", cidr: "198.51.100.0/24")
+    collect_ports
+    assert_not analysis.elio_locked_out?, "its address is not known"
+    network = @server.inventory_snapshots.create!(category: "network", status: "ok", data: { "elio_address" => "203.0.113.5" }, collected_at: Time.current, checked_at: Time.current)
+    @server.reload
+    assert analysis.elio_locked_out?
+    assert_includes analysis.suggested_ufw_rules, "# 203.0.113.5 est l'adresse d'où Elio se connecte : aucune de ces sources ne la couvre, elle est donc ajoutée ici.\nsudo ufw allow from 203.0.113.5 to any port 22 proto tcp comment 'ssh (Elio)'\nsudo ufw allow from 198.51.100.0/24"
+    assert_equal [ "203.0.113.5" ], SshSource.missing_elio_addresses
+
+    network.update!(data: { "elio_address" => "198.51.100.7" })
+    @server.reload
+    assert_not analysis.elio_locked_out?
+    assert_no_match(/Elio perd|ajoutée ici/, analysis.suggested_ufw_rules)
+    assert_empty SshSource.missing_elio_addresses
+  end
+
+  test "the effect of the suggested rules, and how to close an unexpected Docker port" do
+    server_groups(:production).update!(expected_ports: "22, 9100, 6432")
+    collect_ports
+    collect_containers([ { "name" => "pgbouncer", "state" => "running", "ports" => "0.0.0.0:6432->6432/tcp" }, { "name" => "adminer", "state" => "running", "ports" => "0.0.0.0:8081->80/tcp" } ])
+    @server.inventory_snapshots.of_category(:ports).sole.tap do |snapshot|
+      snapshot.data["listening"] << { "port" => 8443, "proto" => "tcp", "address" => "0.0.0.0", "scope" => "public", "process" => "x" }
+      snapshot.save!
+    end
+    @server.reload
+    assert_equal({ open: %w[9100/tcp], closed: %w[8443/tcp], docker: %w[6432/tcp 8081/tcp] }, analysis.suggestion_effect.transform_values { |ports| ports.map(&:key) })
+    assert_no_match "iptables", analysis.suggested_ufw_rules, "the interface is not known"
+
+    @server.inventory_snapshots.create!(category: "network", status: "ok", collected_at: Time.current, checked_at: Time.current,
+                                        data: { "routes" => [ { "destination" => "default", "family" => "ipv4", "interface" => "ens18" } ] })
+    @server.reload
+    assert_equal [ "# sudo iptables -I DOCKER-USER -i ens18 -p tcp -m conntrack --ctorigdstport 8081 --ctdir ORIGINAL -j DROP" ], analysis.suggested_ufw_rules.lines(chomp: true).grep(/iptables/)
+  end
+
   test "blocking all the incoming IPv6: the ports are allowed from IPv4 only, an IPv6 SSH source stays" do
     server_groups(:production).update!(expected_ports: "22, 9100")
     SshSource.create!(name: "V6", cidr: "2001:db8:1::/48")

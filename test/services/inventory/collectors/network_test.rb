@@ -23,6 +23,11 @@ class Inventory::Collectors::NetworkTest < ActiveSupport::TestCase
     assert_not addresses.key?("172.17.0.1"), "Docker bridge left out"
   end
 
+  test "the address Elio connects from, as the server sees it" do
+    seen = ->(text) { Inventory::Collectors::Network.parse({ "addr" => "[]", "client" => text })["elio_address"] }
+    assert_equal [ "203.0.113.5", "fe80::1", nil, nil ], [ seen.("203.0.113.5\n"), seen.("fe80::1%eth0\n"), seen.("\n"), seen.("UNKNOWN\n") ]
+  end
+
   test "inside a container (an LXC on Proxmox), eth0 is a veth: kept as the server's ethernet" do
     data = Inventory::Collectors::Network.parse(sections("container-veth"))
 

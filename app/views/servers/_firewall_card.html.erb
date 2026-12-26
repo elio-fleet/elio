@@ -58,7 +58,10 @@
       <% if ipv6_bypassing.any? %>
         <p class="ipv6-warning flex gap-2 border-t border-line bg-warn-soft px-4 py-2 text-xs text-warn-ink">
           <%= icon :exclamation_triangle, class: "h-4 w-4 shrink-0" %>
-          <%= t(".ipv6_warning", ports: ipv6_bypassing.map(&:key).join(", "), addresses: overview.public_ipv6.join(", ")) %>
+          <span><%= t(".ipv6_warning", ports: ipv6_bypassing.map(&:key).join(", "), addresses: overview.public_ipv6.join(", ")) %>
+            <% if (tcp = ipv6_bypassing.find { |port| port.proto == "tcp" }) %>
+              <span class="ipv6-test mt-1 block"><%= t(".ipv6_test") %> <code class="font-mono">nc -6 -zv <%= overview.public_ipv6.first %> <%= tcp.port %></code></span>
+            <% end %></span>
         </p>
       <% end %>
       <% if analysis.public_ports.any? { |port| port.firewall == "docker" } %>
@@ -183,6 +186,19 @@
         <% rules = analysis.suggested_ufw_rules %>
         <textarea readonly rows="<%= rules.lines.size + 2 %>" data-clipboard-target="source" aria-label="<%= t("servers.ports_card.suggested_ufw_rules") %>"
                   class="block w-full resize-none rounded-lg border border-line bg-subtle px-3 py-2 font-mono text-xs text-ink-2"><%= rules %></textarea>
+        <% effect = analysis.suggestion_effect.select { |_, ports| ports.any? } %>
+        <% if effect.any? %>
+          <dl class="ufw-effect mt-2 space-y-0.5 text-xs text-ink-2">
+            <% { open: t(".effect_open"), closed: t(".effect_closed"), docker: t(".effect_docker") }.slice(*effect.keys).each do |kind, label| %>
+              <div data-effect="<%= kind %>"><dt class="inline font-medium"><%= label %></dt> <dd class="inline font-mono"><%= effect[kind].map(&:key).join(", ") %></dd></div>
+            <% end %>
+          </dl>
+        <% end %>
+        <% if analysis.elio_locked_out? %>
+          <p class="elio-locked-out mt-2 flex gap-2 rounded-lg bg-warn-soft px-3 py-2 text-xs text-warn-ink">
+            <%= icon :exclamation_triangle, class: "h-4 w-4 shrink-0" %> <%= t(".elio_locked_out", address: analysis.elio_address) %>
+          </p>
+        <% end %>
         <% sources = server.ssh_sources %>
         <p class="ssh-sources-summary mt-2 text-xs text-ink-2">
           <% if sources.any? %>

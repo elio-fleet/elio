@@ -4,7 +4,8 @@ require "json"
 # prefix, public / private / local), its kind (ethernet, WireGuard, bridge,
 # VLAN, tunnel…), MAC address and state, from `ip -j` (iproute2); its routes
 # (the default ones give the gateways) and the DNS servers it asks
-# (resolv.conf), read-only, without root.
+# (resolv.conf), read-only, without root. Also the address Elio (or its jump
+# host) connects from, as the server sees it: the one its firewall must let in.
 # Loopback and link-local addresses, and the interfaces of containers
 # (Docker bridges, the host side of veth pairs) are left out: they say
 # nothing about how to reach the server. Inside a container (an LXC on
@@ -48,7 +49,7 @@ class Inventory::Collectors::Network < Inventory::Collector
         "up" => Array(entry["flags"]).include?("UP"), "addresses" => addresses }.compact
     end
     { "interfaces" => interfaces, "addresses" => interfaces.flat_map { |interface| interface["addresses"].map { |address| address.merge("interface" => interface["name"], "kind" => interface["kind"]) } },
-      "routes" => parse_routes(sections["route"], "ipv4") + parse_routes(sections["route6"], "ipv6"), "dns" => parse_dns(sections["dns"]) }
+      "routes" => parse_routes(sections["route"], "ipv4") + parse_routes(sections["route6"], "ipv6"), "dns" => parse_dns(sections["dns"]), "elio_address" => parse_client(sections["client"]) }.compact
   end
 
   # Routes of the main table, from `ip -j route`: destination ("default" for
@@ -71,6 +72,11 @@ class Inventory::Collectors::Network < Inventory::Collector
   # writes when it runs, which names the real servers rather than its stub).
   def self.parse_dns(text)
     text.to_s.lines.filter_map { |line| line[/\Anameserver\s+(\S+)/, 1] }.uniq
+  end
+
+  def self.parse_client(text)
+    address = text.to_s.strip.split("%").first
+    address if address.present? && Inventory::IpScope.ip?(address)
   end
 
   # nil for a tunnel, whose link-layer address is an IP or zeros.

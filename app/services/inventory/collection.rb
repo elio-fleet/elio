@@ -19,6 +19,7 @@ class Inventory::Collection
   def call
     outcomes = {}
     privilege = nil
+    packages_before = package_database
 
     Ssh::Connection.open(@server, **@connection_options) do |ssh|
       privilege = ssh.privilege
@@ -27,6 +28,7 @@ class Inventory::Collection
 
     record(outcomes, privilege)
     @server.refresh_health!
+    refresh_packages(packages_before)
     Vulnerabilities.cover(@server) if outcomes.values_at("os", "docker").compact.any? { |outcome| outcome.status.in?(%w[ok partial]) }
     outcomes
   rescue Ssh::Connection::Error => e
@@ -81,10 +83,37 @@ class Inventory::Collection
     end
   end
 
+  # When dpkg last changed something on the server, read with its health
+  # (the first part of the "stamp" of the pending updates).
+  def package_database = @server.inventory("health")&.data&.dig("updates_stamp").to_s.split(".").first
+
+  # Packages were installed or upgraded since the last health check: their
+  # inventory (and so the vulnerabilities) now, rather than at its next run
+  # in a few hours.
+  def refresh_packages(before)
+    after = package_database
+    return if before.nil? || after.nil? || before == after || @categories.include?("packages")
+    return unless @server.inventory("packages")&.collected?
+
+    Inventory::CollectJob.perform_later(@server, %w[packages])
+  end
+
   def log_changes(collector, previous, data)
     collector.changes(previous, data).each do |change|
-      Activity.record!(change.fetch(:kind), server: @server, user: nil, **change.fetch(:data, {}))
+      details = change.fetch(:data, {})
+      details = details.merge(was_required: reboot_was_required?(details[:previous_boot_at])).compact if change.fetch(:kind) == :server_rebooted
+      Activity.record!(change.fetch(:kind), server: @server, user: nil, **details)
     end
+  end
+
+  # Whether the server asked for a reboot since its previous boot (only a
+  # reboot lifts it); nil when its health was never read.
+  def reboot_was_required?(previous_boot_at)
+    health = @server.inventory("health")
+    return unless health&.collected?
+
+    required_at = health.data["reboot_last_required_at"]
+    required_at.present? && Time.iso8601(required_at) > Time.iso8601(previous_boot_at)
   end
 
   def error_outcome(message) = Inventory::Collector::Outcome.new(status: "error", data: {}, message: message)

@@ -54,6 +54,21 @@ class AppSetting < ApplicationRecord
     self.prompt_instructions = PROMPT_KINDS.to_h { |kind| [ kind, values.to_h[kind].to_s.strip.gsub("\r\n", "\n") ] }.compact_blank
   end
 
+  # Addresses outside the fleet that are known (a CDN, a partner): their DNS
+  # records are not reported. IPs or CIDR ranges.
+  validate { errors.add(:dns_known_addresses, :invalid) unless dns_known_addresses.all? { |value| self.class.ip_range?(value) } }
+
+  # From the settings form: separated by commas, spaces or lines.
+  def dns_known_addresses_text=(text)
+    self.dns_known_addresses = text.to_s.split(/[\s,;]+/).compact_blank.uniq
+  end
+
+  def self.ip_range?(value)
+    IPAddr.new(value).present?
+  rescue IPAddr::Error
+    false
+  end
+
   # Days of activity log and of health history kept (PurgeActivitiesJob,
   # Inventory::HealthSample). The charts go back 30 days at least.
   RETENTION_FIELDS = %i[activity_retention_days critical_retention_days health_retention_days].freeze
@@ -68,7 +83,7 @@ class AppSetting < ApplicationRecord
 
   def critical_activity_days = critical_retention_days || activity_days
 
-  # "registry user token" lines (ImageRegistry::UpdateCheck.credentials).
+  # "registry user token" lines (ImageRegistry::Credentials).
   encrypts :docker_registry_credentials
 
   def self.current = first || create!
