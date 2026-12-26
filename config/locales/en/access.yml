@@ -464,6 +464,8 @@ en:
       ssh_sources: Sources allowed to reach SSH
       ssh_sources_hint: "With at least one source, the suggested rules open SSH only to them. Each group of servers can choose some of them in its settings; servers whose groups chose none get the whole list."
       ssh_sources_elio: "Add Elio's own address (the public address it connects from), otherwise applying the rules cuts its SSH access."
+      elio_addresses: "Addresses your servers see Elio connect from, in none of the sources:"
+      add_elio_address: "Add %{address}"
       no_ssh_source: "No source yet: the suggested rules open SSH to everyone."
       ssh_source_name: Name
       ssh_source_cidr: Address or network
