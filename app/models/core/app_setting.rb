@@ -73,6 +73,11 @@ class AppSetting < ApplicationRecord
     false
   end
 
+  # Seconds given to a server to accept a connection (the port check, each step
+  # of the diagnosis, the SSH login); blank: the delay of each of them.
+  CONNECT_TIMEOUTS = 2..60
+  validates :connect_timeout, numericality: { only_integer: true, in: CONNECT_TIMEOUTS }, allow_nil: true
+
   # Days of activity log and of health history kept (PurgeActivitiesJob,
   # Inventory::HealthSample). The charts go back 30 days at least.
   RETENTION_FIELDS = %i[activity_retention_days critical_retention_days health_retention_days].freeze

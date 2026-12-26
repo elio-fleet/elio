@@ -471,6 +471,10 @@ en:
       swap_critical: 'Swap: critical (%)'
       not_watched: Not watched
       sustained_minutes: Load and memory beyond for (minutes)
+      connect_timeout: "Connection delay"
+      connect_timeout_hint: "Seconds left to a server to answer: the port check, each step of the diagnosis and the SSH login. Raise it for servers behind a slow link; a server that is off then takes as long to be reported."
+      connect_timeout_label: "Connection delay (2 to 60 s)"
+      connect_timeout_default: "Empty: 3 s for the port, 5 s per step, 10 s for the login"
       thresholds_help: "A group or a server can have stricter or looser thresholds of its own (in its edit form). Load and memory count only once beyond their threshold for the given minutes (0: at once), so that a short peak raises nothing."
       memory_warning: 'Memory: warning (%)'
       memory_critical: 'Memory: critical (%)'

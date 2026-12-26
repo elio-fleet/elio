@@ -13,6 +13,7 @@
 #                             # and still run (with partial results) without root
 #       timeout: 60           # seconds (default 60)
 #       shell: true           # multi-line script, sent as `sh -c '<script>'`
+#       low_priority: true    # heavy: gives way to the services of the server (Ssh::Commands::LOW_PRIORITY)
 #       default: |            # the command, for any system
 #       debian: |             # variant for this distribution family: matched against ID, then
 #                             # ID_LIKE of /etc/os-release (connection.os_release): "debian"
@@ -81,7 +82,7 @@ inventory:
       echo "@@elio failed"; systemctl --failed --no-legend --plain 2>/dev/null || true
       echo "@@elio failed_details"; units=$(systemctl --failed --no-legend --plain 2>/dev/null | awk '{ print $1 }'); [ -z "$units" ] || systemctl show --timestamp=unix -p Id -p Description -p Result -p StateChangeTimestamp $units 2>/dev/null || systemctl show -p Id -p Description -p Result -p StateChangeTimestamp $units 2>/dev/null || true
       echo "@@elio updates_stamp"; stamp=$(stat -c %Y /var/lib/dpkg/status /var/lib/apt/lists 2>/dev/null | tr '\n' '.'); echo "$stamp"
-      echo "@@elio updates"; if [ -n "$stamp" ] && [ "$stamp" = @{updates_stamp} ]; then echo unchanged; else apt-get -s -o Debug::NoLocking=true dist-upgrade 2>/dev/null | grep '^Inst ' || true; fi
+      echo "@@elio updates"; if [ -n "$stamp" ] && [ "$stamp" = @{updates_stamp} ]; then echo unchanged; else nice -n 10 apt-get -s -o Debug::NoLocking=true dist-upgrade 2>/dev/null | grep '^Inst ' || true; fi
       echo "@@elio ntp"; timedatectl show -p NTPSynchronized --value 2>/dev/null || true
       echo "@@elio oom_kill"; awk '$1 == "oom_kill" { print $2 }' /proc/vmstat 2>/dev/null
       echo "@@elio boot_id"; cat /proc/sys/kernel/random/boot_id 2>/dev/null
@@ -104,6 +105,7 @@ inventory:
 
   packages:
     description: "Packages: dpkg packages (with their source package, for the CVE feeds) and the available updates (security ones flagged), the repository each installed version comes from (apt-cache policy of the installed packages, reduced by awk to one short line per package: numbered sources, then `package<TAB>source numbers`; a package no repository provides gets an empty list; an installed version no longer in the lists gets the repository of the package's other versions), the origin of those repositories (Release fields), the last 50 installs / upgrades / removals of dpkg.log, snaps, Docker presence."
+    low_priority: true
     shell: true
     debian: |
       echo "@@elio dpkg"; dpkg-query -W -f='${db:Status-Abbrev}\t${Package}\t${Version}\t${Architecture}\t${source:Package}\t${source:Version}\t${Built-Using}\n' 2>/dev/null
@@ -177,6 +179,7 @@ inventory:
 
   docker_image_packages:
     description: "System and Debian / Ubuntu packages of an image, copied out of one of its containers (docker cp, read-only), for Elio to match with the vulnerability feeds when neither Trivy nor Grype is installed."
+    low_priority: true
     run_as: root
     shell: true
     default: |
@@ -185,6 +188,7 @@ inventory:
 
   trivy_scan:
     description: "Vulnerabilities of a Docker image with Trivy, when it is installed (Trivy only writes its own cache). A template prints one line per CVE with the fields Elio keeps: the JSON report of an image weighs tens of megabytes."
+    low_priority: true
     run_as: root
     timeout: 300
     default: |-
@@ -192,6 +196,7 @@ inventory:
 
   grype_scan:
     description: "Vulnerabilities of a Docker image with Grype, when it is installed and Trivy is not (Grype only writes its own cache)."
+    low_priority: true
     run_as: root
     timeout: 300
     default: "grype --quiet -o json @{image}"

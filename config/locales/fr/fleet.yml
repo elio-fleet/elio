@@ -564,6 +564,7 @@ fr:
       variant: "Variante : %{variant}"
       any_system: Tout système
       shell: Envoyée comme script (sh -c)
+      low_priority: "Priorité basse (nice, ionice)"
       sudo: Précédée de sudo -n
       timeout:
         one: Arrêtée après 1 seconde
