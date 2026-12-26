@@ -97,8 +97,9 @@ class Inventory::HealthStatus
   # 8: Docker reasons name their containers, expected containers not running
   #    (containers_missing), nothing about containers just after a boot.
   # 9: thresholds of the server and its groups, inodes and swap thresholds of their own (health.swap).
-  # 10: alert severity of the server's groups, exploited CVEs (KEV) alert whatever their severity.
-  VERSION = 10
+  # 10: a Coolify backup is late after the time between two runs of its schedule when longer than the setting.
+  # 11: alert severity of the server's groups, exploited CVEs (KEV) alert whatever their severity.
+  VERSION = 11
 
   def self.refresh_outdated!
     setting = AppSetting.current
