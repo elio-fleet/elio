@@ -105,6 +105,11 @@ en:
       without_name_hint: A warning on the servers to which no record of any source points.
       conflict: A name differs between sources
       conflict_hint: 'An activity when a name gets other records in another source. Off by default: a public IP in one and a private one in the other is often on purpose.'
+      dangling: "A CNAME points to a name that does not exist"
+      dangling_hint: "An activity when no record has the name it points to, in a zone Elio reads: the service is broken, or the name was forgotten. A sub-domain managed elsewhere can be reported wrongly."
+      now: "%{count} now"
+      known_addresses: "Known addresses outside the fleet (a CDN, a partner), never reported: IPs or ranges"
+      invalid_addresses: "A known address is not a valid IP or range."
       ignored_groups: 'Groups not concerned by “without a DNS name”:'
       save: Save the DNS alerts
       saved: DNS alerts saved.

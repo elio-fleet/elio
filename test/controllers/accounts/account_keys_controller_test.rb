@@ -19,6 +19,51 @@ class AccountKeysControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Clé « Alice » attribuée à personne", Activity.recent.first.summary
   end
 
+  test "a user adds a new key of theirs from My account, a yearly expiry proposed; it is logged" do
+    sign_in users(:operator)
+    get account_path
+    assert_select "form.add-my-key input[name=?][value=?]", "public_key[expires_on]", PublicKey.recommended_expiry.iso8601
+
+    content = Ssh::KeyGenerator.generate(comment: "bob@laptop").public_key.strip
+    assert_difference -> { PublicKey.count } do
+      post account_keys_path, params: { public_key: { name: "Bob laptop", content: content, expires_on: "2027-11-16", kind: "server", user_id: users(:one).id } }
+    end
+    assert_redirected_to account_path(anchor: "my-keys")
+    assert_equal "« Bob laptop » est ajoutée au trousseau, comme votre clé.", flash[:notice]
+
+    key = PublicKey.find_by!(name: "Bob laptop")
+    assert_equal [ "person", users(:operator), Date.new(2027, 11, 16) ], [ key.kind, key.user, key.expires_on ], "always a person's key, mine"
+    assert_equal %w[public_key_owner_changed public_key_created], Activity.recent.limit(2).map(&:kind)
+  end
+
+  test "an invalid new key shows the account page again with the errors" do
+    sign_in users(:operator)
+    assert_no_difference -> { PublicKey.count } do
+      post account_keys_path, params: { public_key: { name: "Alice", content: "not a key" } }
+    end
+    assert_response :unprocessable_entity
+    assert_select "form.add-my-key #error_explanation", text: /doit être une seule clé publique/
+    assert_select "form.add-my-key input[name=?][value=?]", "public_key[name]", "Alice"
+  end
+
+  test "my keys say where they give access and whether they have an expiry date" do
+    alice = public_keys(:alice)
+    alice.update!(user: users(:operator))
+    AccountSnapshot.record!(servers(:web), AuthorizedKeysAccount.login(servers(:web)), AuthorizedKey.parse(alice.content))
+    sign_in users(:operator)
+
+    get account_path
+    assert_select "#my-keys li.my-key .my-key-accesses a[href=?]", server_path(servers(:web), tab: "keys"), text: /Web/
+    assert_select "#my-keys li.my-key .my-key-no-expiry a[href=?]", edit_public_key_path(alice)
+
+    AccountSnapshot.delete_all
+    alice.update!(expires_on: 1.year.from_now.to_date)
+    get account_path
+    assert_select "#my-keys li.my-key .my-key-accesses", text: /Sur aucun serveur/
+    assert_select "#my-keys li.my-key .my-key-no-expiry", 0
+    assert_select "#my-keys li.my-key .my-key-expiry", text: /À remplacer avant le/
+  end
+
   test "a key owned by someone else cannot be claimed nor released" do
     public_keys(:alice).update!(user: users(:one))
     sign_in users(:operator)

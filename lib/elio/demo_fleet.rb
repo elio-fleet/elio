@@ -83,7 +83,7 @@ module Elio
       # db-prod: everything the server page shows.
       snapshot(db, "ports", Inventory::Collectors::Ports.parse(sections(FIX.join("ports/debian12.txt"))))
       network = Inventory::Collectors::Network.parse(sections(FIX.join("network/debian13-wireguard.txt")))
-      snapshot(db, "network", network)
+      snapshot(db, "network", network.merge("elio_address" => "203.0.113.5"))
       db.update_columns(Inventory::Collectors::Network.server_attributes(network))
       services = sections(FIX.join("services/debian12.txt"))
       units = Inventory::Collectors::Services.parse_units(services["units"], Inventory::Collectors::Services.parse_unit_details(services["unit-details"]))
@@ -115,6 +115,7 @@ module Elio
       VulnerabilityFeed.for("debian").update!(refreshed_at: 2.hours.ago, origin: "download", entries_count: 56_329, releases: %w[bookworm])
       CveRating.refresh!
       ScoreProvider.all_providers.each { |provider| provider.update!(last_run_at: 3.hours.ago) }
+      Activity.record!(:server_rebooted, server: backup, user: nil, booted_at: 41.days.ago.iso8601, from_kernel: "6.1.0-23-amd64", to_kernel: "6.1.0-25-amd64").update_columns(created_at: 41.days.ago)
       { web: web, db: db, backup: backup }
     end
 

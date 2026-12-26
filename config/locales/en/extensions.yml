@@ -84,6 +84,8 @@ en:
       ignored_groups: Groups exempt from monitors
       alert_down: Monitor down / back
       alert_down_hint: complements the notifications of Uptime Kuma without replacing them.
+      down_minutes: "Wait before the alert (minutes)"
+      down_minutes_hint: "0: at the first synchronization that finds it down. Otherwise, a monitor that comes back in the meantime raises nothing."
       alert_cert: Certificate expiring soon
       cert_days: Certificate threshold (days)
       alert_uptime: Uptime under a threshold
@@ -352,6 +354,7 @@ en:
       domains: Domains to read
       domains_hint: "Separated by commas. Empty: every domain the token can see."
       alert_expiring: Alert when a domain expires soon
+      alert_autorenew_off: "Alert when the automatic renewal of a domain is turned off"
       expiring_days: Expiry threshold (days)
       expiring_ignore_auto_renew: Ignore the domains renewed automatically
       connected:
@@ -850,6 +853,8 @@ en:
       no_record_yet: 'No DNS record yet: the sources have not been synchronized.'
       synchronized_html: synchronized %{time}
       last_sync_failed: "· last sync failed: %{error}"
+      dangling: "CNAME to a missing name"
+      known_address: "known address"
       conflicts: Differs by source
       ip_names:
         zero: "No name leads to %{ip}."

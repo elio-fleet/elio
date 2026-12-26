@@ -5,6 +5,8 @@ class ServersController < ApplicationController
   STATE_ORDER = { "crit" => 0, "off" => 0, "warn" => 1, "unknown" => 2, "ok" => 3 }.freeze
   HISTORY_PER_PAGE = 30
   LATEST_EVENTS = 5
+  # Reboots and system upgrades listed on the Overview tab.
+  RESTARTS = 5
 
   require_permission :operate, only: %i[new create edit update destroy test_connection]
 
@@ -79,6 +81,7 @@ class ServersController < ApplicationController
     @chart_history = Inventory::HealthHistory.new(@server, period: params[:period])
     @health_history = (@chart_history.period.key == Inventory::HealthHistory::DEFAULT ? @chart_history : Inventory::HealthHistory.new(@server)).points
     @disk_trend = Inventory::DiskTrend.new(@server)
+    @restarts = Activity.recent.where(server: @server, kind: %w[server_rebooted os_upgraded]).includes(:server).limit(RESTARTS).to_a
     @latest_events = Activity.recent.where(server: @server).includes(:user, :server, :public_key).limit(LATEST_EVENTS)
   end
   private :show_overview

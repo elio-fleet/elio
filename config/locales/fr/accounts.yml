@@ -8,8 +8,21 @@ fr:
       claim: C'est ma clé
       release: Ce n'est pas ma clé
       release_confirm: "« %{name} » ne sera plus votre clé. Elle reste dans le trousseau et sur les serveurs."
-      missing_html: Votre clé n'est pas dans le trousseau ? %{link}, puis revenez ici.
-      add_to_keyring: Ajoutez-la
+      no_expiry: "Pas de date d'expiration."
+      set_expiry: "En choisir une"
+      gives_access:
+        one: "Installée sur 1 compte :"
+        other: "Installée sur %{count} comptes :"
+      more_accesses: "et %{count} de plus"
+      no_access: "Sur aucun serveur lu par Elio."
+      add: "Ajouter une nouvelle clé à moi"
+      name: "Nom"
+      name_placeholder: "Mon portable"
+      expires_on: "À remplacer avant le"
+      content: "Clé publique"
+      content_hint_html: "Le contenu du fichier <code>.pub</code>, par exemple : %{command}. Jamais la clé privée."
+      expires_hint: "Un an est proposé : remplacer une clé chaque année limite ce qu'une clé perdue peut ouvrir. Elio le rappelle 14 jours avant ; la clé continue de fonctionner après la date."
+      add_submit: "Ajouter ma clé"
       default_account: Compte par défaut
       default_account_placeholder: Le compte d'Elio
       default_account_hint: Choisi d'abord par « Ajouter ma clé temporairement » sur un serveur où Elio a lu ce compte (root, deploy…). Vide, ou non lu sur le serveur, le compte d'Elio.
@@ -245,5 +258,6 @@ fr:
       mandatory_both: Double authentification obligatoire pour les administrateurs et opérateurs.
       optional: Double authentification facultative pour tous.
   account_keys_controller:
+    added: "« %{name} » est ajoutée au trousseau, comme votre clé."
     claimed: "« %{name} » est votre clé."
     released: "« %{name} » n'est plus votre clé."

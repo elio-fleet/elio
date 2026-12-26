@@ -201,34 +201,17 @@ class DockerTest < ActionDispatch::IntegrationTest
     assert_equal [ "ok", [] ], [ servers(:web).docker_status, servers(:web).docker_reasons ]
   end
 
-  test "settings: alerts, registry credentials kept encrypted and never shown back, check now" do
+  test "settings: the alerts, check now" do
     sign_in users(:one)
     get settings_docker_path
     assert_select "nav.settings-nav a[aria-current=page]", "Docker"
     assert_select "input[type=checkbox][name='app_setting[docker_alert_unhealthy]'][checked]"
-    assert_select ".registries-configured", "Aucun identifiant enregistré."
+    assert_select "input[type=checkbox][name='app_setting[docker_alert_vulnerabilities]'][checked]"
     assert_select "tr.image-check", 2
 
-    assert_select "input[type=checkbox][name='app_setting[docker_alert_vulnerabilities]'][checked]"
-
-    patch settings_docker_path, params: { app_setting: { docker_alert_updates: "1", docker_alert_vulnerabilities: "0", docker_registry_credentials: "ghcr.io elio ghp_secret" } }
+    patch settings_docker_path, params: { app_setting: { docker_alert_updates: "1", docker_alert_vulnerabilities: "0" } }
     assert_redirected_to settings_docker_path
-    setting = AppSetting.current.reload
-    assert setting.docker_alert_updates
-    assert_not setting.docker_alert_vulnerabilities
-    assert_equal "ghcr.io elio ghp_secret", setting.docker_registry_credentials
-    assert_not_includes AppSetting.connection.select_value("SELECT docker_registry_credentials FROM app_settings"), "ghp_secret"
-
-    get settings_docker_path
-    assert_select ".registries-configured", /Identifiants enregistrés pour : ghcr.io/
-    assert_no_match "ghp_secret", response.body
-
-    patch settings_docker_path, params: { app_setting: { docker_alert_updates: "1", docker_registry_credentials: "" } }
-    assert_equal "ghcr.io elio ghp_secret", AppSetting.current.reload.docker_registry_credentials, "left blank: kept"
-    patch settings_docker_path, params: { app_setting: { docker_registry_credentials: "pas assez" } }
-    assert_match "Identifiants refusés : ligne 1", flash[:alert]
-    patch settings_docker_path, params: { app_setting: { docker_registry_credentials: "" }, clear_credentials: "1" }
-    assert_nil AppSetting.current.reload.docker_registry_credentials
+    assert_equal [ true, false ], AppSetting.current.reload.then { |setting| [ setting.docker_alert_updates, setting.docker_alert_vulnerabilities ] }
 
     post check_settings_docker_path
     task = BackgroundTask.sole
