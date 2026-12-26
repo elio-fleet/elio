@@ -84,8 +84,10 @@ class Inventory::Collectors::OsTest < ActiveSupport::TestCase
     upgraded = previous.merge("name" => "Ubuntu 24.04.1 LTS", "version_id" => "24.04", "booted_at" => "2026-10-31T09:00:00Z")
 
     assert_equal [ { kind: :os_upgraded, data: { from: "Ubuntu 22.04.5 LTS", to: "Ubuntu 24.04.1 LTS" } },
-                   { kind: :server_rebooted, data: { booted_at: "2026-10-31T09:00:00Z" } } ],
+                   { kind: :server_rebooted, data: { booted_at: "2026-10-31T09:00:00Z", previous_boot_at: "2026-10-01T08:00:00Z" } } ],
                  Inventory::Collectors::Os.changes(previous, upgraded)
+    reboot = Inventory::Collectors::Os.changes(previous, upgraded.merge("kernel" => "6.8.0-50-generic")).last
+    assert_equal [ previous["kernel"], "6.8.0-50-generic" ], reboot[:data].values_at(:from_kernel, :to_kernel)
   end
 
   test "a boot time that moves by seconds is the same boot" do

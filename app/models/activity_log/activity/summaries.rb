@@ -18,6 +18,15 @@ module Activity::Summaries
 
   def self.list(values) = Array(values).any? ? " (#{Array(values).join(", ")})" : ""
 
+  # Why a server rebooted, as far as Elio knows ("" for an older activity).
+  def self.reboot_cause(data)
+    cause = if data["to_kernel"] then t(:reboot_new_kernel, from: data["from_kernel"], to: data["to_kernel"])
+    elsif data["was_required"] then t(:reboot_was_required)
+    elsif data["was_required"] == false then t(:reboot_not_required)
+    end
+    list(cause)
+  end
+
   BY_KIND = {
     key_added: proc do
       duration = data["duration_seconds"] ? TemporaryAccess.label_for(data["duration_seconds"].to_i) : data["duration_label"]
@@ -50,7 +59,7 @@ module Activity::Summaries
     server_unreachable: proc { Activity::Summaries.t(:server_unreachable, server: server_name) },
     server_back_online: proc { Activity::Summaries.t(:server_back_online, server: server_name) },
     os_upgraded: proc { Activity::Summaries.t(:os_upgraded, server: server_name, from: data["from"], to: data["to"]) },
-    server_rebooted: proc { Activity::Summaries.t(:server_rebooted, server: server_name) },
+    server_rebooted: proc { Activity::Summaries.t(:server_rebooted, server: server_name) + Activity::Summaries.reboot_cause(data) },
     health_warning: proc { Activity::Summaries.t(data["new_reasons"] ? :health_warning_new : :health_warning, server: server_name, reasons: Array(data["reasons"]).map { |reason| Inventory::HealthStatus.text(reason) }.join(", ")) },
     health_critical: proc { Activity::Summaries.t(data["new_reasons"] ? :health_critical_new : :health_critical, server: server_name, reasons: Array(data["reasons"]).map { |reason| Inventory::HealthStatus.text(reason) }.join(", ")) },
     health_recovered: proc { Activity::Summaries.t(:health_recovered, server: server_name) },
