@@ -1,4 +1,7 @@
 require "test_helper"
+require "capybara/selenium/driver"
+
+Capybara::Selenium::Driver::ChromeDriver.prepend(ChromeReset)
 
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # Chrome's password manager and leak detection pop up (invisibly in headless
