@@ -7,7 +7,7 @@
       <span class="ml-1 inline-flex flex-wrap gap-1 align-middle"><% monitor.tags.each do |tag_name| %><span class="badge bg-subtle text-ink-2"><%= tag_name %></span><% end %></span>
     <% end %>
   </td>
-  <td class="monitor-source"><%= source_tag "Uptime Kuma" %></td>
+  <td class="monitor-source<%= " hidden 2xl:table-cell" if local_assigns[:show_server] %>"><%= source_tag "Uptime Kuma" %></td>
   <% if local_assigns[:show_server] %>
     <td class="monitor-server whitespace-nowrap">
       <% if monitor.server %>
@@ -15,12 +15,12 @@
         <span class="block text-[11px] text-ink-3" title="<%= t(".attached", how: monitor_match_label(monitor)) %>"><%= monitor_match_label(monitor) %></span>
       <% else %>
         <span class="text-xs text-ink-3"><%= t(".not_attached") %></span>
-        <% if (why = monitor_unmatched_reason(monitor)) %><span class="monitor-unmatched block max-w-56 whitespace-normal text-[11px] text-ink-3"><%= why %></span><% end %>
+        <% if (why = monitor_unmatched_reason(monitor)) %><span class="monitor-unmatched block w-36 whitespace-normal text-[11px] text-ink-3"><%= why %></span><% end %>
       <% end %>
     </td>
   <% end %>
-  <td class="monitor-target font-mono text-xs">
-    <%= monitor.target || "—" %>
+  <td class="monitor-target max-w-44 font-mono text-xs">
+    <span class="block truncate" title="<%= monitor.target %>"><%= monitor.target || "—" %></span>
     <% if (via = monitor_via(monitor)) %><span class="block font-sans text-[11px] text-ink-3">via <%= via %></span><% end %>
     <% if (resource = coolify_monitored_resource(monitor)) %><span class="monitor-resource block font-sans text-[11px] text-ink-3"><%= source_tag "Coolify" %> <%= resource.name %></span><% end %>
   </td>

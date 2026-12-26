@@ -22,7 +22,7 @@
               <%= check_box_tag "#{name}[enabled]", "1", automation.enabled?, id: "#{dom_id(automation)}_enabled", aria: { label: t(".enable", label: automation.label) },
                     class: "automation-enabled h-4 w-4 rounded border-line text-accent" %>
             </td>
-            <td class="max-w-sm">
+            <td class="col-fill">
               <label for="<%= dom_id(automation) %>_enabled" class="font-medium"><%= automation.label %></label>
               <span class="automation-state sr-only"><%= automation.enabled? ? t(".text") : t(".off") %></span>
               <p class="truncate text-xs text-ink-3" title="<%= automation.description %>"><%= automation.description %></p>

@@ -61,8 +61,8 @@ en:
       contrast_more: "More contrast"
       contrast_normal: "Normal"
       two_factor_intro: A code from your authenticator app (Google Authenticator, 1Password, Bitwarden…) is asked after the password.
-      enabled: true
-      disabled: false
+      enabled: "On"
+      disabled: "Off"
       enabled_since_html: Turned on %{time} · %{codes}.
       codes_left:
         one: "%{count} backup code left"
