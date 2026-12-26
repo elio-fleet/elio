@@ -116,6 +116,7 @@ en:
       kev:
         unreadable: 'Unreadable KEV catalog: %{truncate}'
       nvd:
+        key_refused: "the NVD refuses the API key of the settings"
         unreadable: Unreadable NVD answer for %{cve}
         unreadable_feed: 'Unreadable NVD feed %{name}: %{truncate}'
       red_hat:
@@ -423,6 +424,16 @@ en:
         scored: scored
         exploited: exploited
         epss: with EPSS
+        coverage: "(%{percent}% of the fleet)"
+        never_asked:
+          one: "%{count} never asked yet"
+          other: "%{formatted} never asked yet"
+        api_key: "API key"
+        api_key_add: "Add an API key (faster)"
+        api_key_set: "API key saved"
+        api_key_save: "Save the key"
+        api_key_remove: "Remove the key"
+        api_key_hint_html: "Free and optional: the NVD then takes 50 requests per 30 seconds instead of 5. Ask for one at %{link}. Stored encrypted, sent to the NVD only."
         cve_test: CVE to test with %{provider_name}
         turn_off: Turn off
         turn: Turn on
@@ -557,6 +568,9 @@ en:
     saved: Docker settings saved.
     check_started: Registry check started.
   score_providers_controller:
+    api_key_saved: "API key of %{provider_name} saved. Test it on a CVE."
+    api_key_removed: "API key of %{provider_name} removed."
+    api_key_invalid: "This does not look like an API key: nothing was changed."
     created: Provider “%{provider_name}” added.
     updated: Provider “%{provider_name}” updated.
     deleted: Provider “%{provider_name}” deleted.

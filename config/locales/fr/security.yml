@@ -116,6 +116,7 @@ fr:
       kev:
         unreadable: 'Catalogue KEV illisible : %{truncate}'
       nvd:
+        key_refused: "la NVD refuse la clé d'API des réglages"
         unreadable: Réponse de NVD illisible pour %{cve}
         unreadable_feed: 'Flux NVD %{name} illisible : %{truncate}'
       red_hat:
@@ -423,6 +424,16 @@ fr:
         scored: notées
         exploited: exploitées
         epss: avec EPSS
+        coverage: "(%{percent} % du parc)"
+        never_asked:
+          one: "%{count} pas encore demandée"
+          other: "%{formatted} pas encore demandées"
+        api_key: "Clé d'API"
+        api_key_add: "Ajouter une clé d'API (plus rapide)"
+        api_key_set: "Clé d'API enregistrée"
+        api_key_save: "Enregistrer la clé"
+        api_key_remove: "Retirer la clé"
+        api_key_hint_html: "Gratuite et facultative : la NVD accepte alors 50 requêtes par 30 secondes au lieu de 5. À demander sur %{link}. Gardée chiffrée, envoyée seulement à la NVD."
         cve_test: CVE à tester avec %{provider_name}
         turn_off: Désactiver
         turn: Activer
@@ -557,6 +568,9 @@ fr:
     saved: Réglages Docker enregistrés.
     check_started: Vérification des registres lancée.
   score_providers_controller:
+    api_key_saved: "Clé d'API de %{provider_name} enregistrée. Testez-la sur une CVE."
+    api_key_removed: "Clé d'API de %{provider_name} retirée."
+    api_key_invalid: "Cela ne ressemble pas à une clé d'API : rien n'a été modifié."
     created: Fournisseur « %{provider_name} » ajouté.
     updated: Fournisseur « %{provider_name} » modifié.
     deleted: Fournisseur « %{provider_name} » supprimé.

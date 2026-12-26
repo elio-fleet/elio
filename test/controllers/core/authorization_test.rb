@@ -171,6 +171,7 @@ class AuthorizationTest < ActionDispatch::IntegrationTest
       "create score provider" => -> { post settings_score_providers_path, params: { score_provider: { name: "X", url_template: "https://x.test/{cve}", format: "json", json_path: "a" } } },
       "move score provider" => -> { patch move_settings_score_provider_path(ScoreProvider.all_providers.last, direction: "up") },
       "toggle score provider" => -> { patch toggle_settings_score_provider_path(ScoreProvider.all_providers.last) },
+      "API key of a score provider" => -> { patch api_key_settings_score_provider_path(ScoreProvider.all_providers.first), params: { api_key: "" } },
       "test score provider" => -> { post test_settings_score_provider_path(ScoreProvider.all_providers.last), params: { cve: "bad" } },
       "preview score provider" => -> { post preview_settings_score_providers_path, params: { score_provider: { name: "X", url_template: "bad", format: "json" } } },
       "docker alerts" => -> { patch settings_docker_path, params: { app_setting: { docker_alert_updates: "1" } } },
