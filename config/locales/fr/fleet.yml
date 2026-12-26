@@ -513,6 +513,7 @@ fr:
       note: Pourquoi ?
       note_placeholder: Normal sur ce serveur…
       help: La raison est montrée à l'équipe. Un avertissement qui devient critique revient aussitôt.
+      help_exploited: "La raison est montrée à l'équipe. L'alerte revient si la CISA signale la vulnérabilité comme exploitée, sauf si elle l'est déjà."
       submit: Ignorer
     menu:
       label: Mettre ce problème de côté
@@ -523,6 +524,7 @@ fr:
     muted_problem:
       ignored: "Ignoré : %{note}"
       seen: Vu, jusqu'au %{date}
+      badge: Mis de côté
       take_back: Reprendre
   muted_problems_controller:
     seen:

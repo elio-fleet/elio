@@ -6,7 +6,10 @@
 # critical.
 #
 # A reason about several units, containers or timers is set aside one by one,
-# so that another one failing later is a new problem.
+# so that another one failing later is a new problem. So are the CVEs and the
+# images, from their own pages: a CVE (the server's packages and its images),
+# or an image kept at its version on purpose (its updates and its CVEs). Their
+# alerts come back if CISA lists the CVE as exploited (unless it already was).
 class MutedProblem < ApplicationRecord
   DAYS = [ 1, 7, 30 ].freeze
 
@@ -16,7 +19,8 @@ class MutedProblem < ApplicationRecord
     "health.timer_failed" => "timer_failed", "health.timers_failed" => "timer_failed", "health.timer_late" => "timer_late", "health.timers_late" => "timer_late",
     "health.container_looping" => "container_looping", "health.containers_looping" => "container_looping",
     "health.container_unhealthy" => "container_unhealthy", "health.containers_unhealthy" => "container_unhealthy",
-    "health.container_missing" => "container_missing", "health.containers_missing" => "container_missing"
+    "health.container_missing" => "container_missing", "health.containers_missing" => "container_missing",
+    "health.cve" => "cve", "health.image" => "image"
   }.freeze
   SINGLE_KEYS = Hash.new { |_, family| "health.#{family}" }.merge("unit_failed" => "health.service_failed").freeze
 
@@ -26,12 +30,25 @@ class MutedProblem < ApplicationRecord
   EXCLUDED = %w[health.key_refused health.port_unexpected health.ports_unexpected health.vulnerability health.vulnerabilities
                 health.image_vulnerabilities health.images_to_update].freeze
 
+  # Not muted: the CVE of the row, or its image, is not set aside on its server.
+  ALERTING_ROWS = <<~SQL.squish.freeze
+    NOT EXISTS (
+      SELECT 1 FROM muted_problems
+      WHERE muted_problems.server_id = server_vulnerabilities.server_id
+        AND muted_problems.subject IN ('cve ' || server_vulnerabilities.cve, 'image ' || server_vulnerabilities.image)
+        AND (muted_problems.until IS NULL OR muted_problems.until >= :now)
+        AND (muted_problems.reason->>'tone' = 'crit'
+             OR NOT EXISTS (SELECT 1 FROM cve_ratings WHERE cve_ratings.cve = server_vulnerabilities.cve AND cve_ratings.exploited))
+    )
+  SQL
+
   # The events of a problem: kind => [family or reason key, name in the activity, name in the reason].
   EVENTS = {
     "service_failed" => [ "unit_failed", "service" ], "service_recovered" => [ "unit_failed", "service" ],
     "scheduled_task_failed" => [ "timer_failed", "task" ], "scheduled_task_late" => [ "timer_late", "task" ],
     "container_restarting" => [ "container_looping", "container" ], "container_unhealthy" => [ "container_unhealthy", "container" ],
     "container_stopped" => [ "container_missing", "container" ], "container_started" => [ "container_missing", "container" ],
+    "image_update_available" => [ "image", "image" ],
     "monitor_down" => [ "integrations.uptime_kuma.health.monitor_down", "monitor", "name" ], "monitor_up" => [ "integrations.uptime_kuma.health.monitor_down", "monitor", "name" ],
     "coolify_backup_failed" => [ "integrations.coolify.health.backup_failed", "database", "database" ],
     "coolify_deploy_failed" => [ "integrations.coolify.health.deploy_failed", "application", "application" ]
@@ -71,6 +88,19 @@ class MutedProblem < ApplicationRecord
   def self.names(reason)
     params = reason["params"] || {}
     Array(params["names_all"]).presence || [ params["name"], *params["names"], *params["first_names"] ].compact
+  end
+
+  # The reason to set aside a CVE of a server, nil when the server does not have it.
+  def self.cve_reason(server, cve)
+    return unless server.server_vulnerabilities.exists?(cve: cve)
+
+    { "tone" => CveRating.exists?(cve: cve, exploited: true) ? "crit" : "warn", "key" => SINGLE_KEYS["cve"], "params" => { "name" => cve } }
+  end
+
+  # The same for an image of its Docker inventory, by its reference.
+  def self.image_reason(server, reference)
+    images = Array(server.inventory("docker")&.data&.dig("images"))
+    { "tone" => "warn", "key" => SINGLE_KEYS["image"], "params" => { "name" => reference } } if images.any? { |image| image["reference"] == reference }
   end
 
   # Whether this event is about a problem set aside on its server.

@@ -1,5 +1,6 @@
 # Daily digest of a notification channel: the fleet state and the activities
-# of the period (yesterday by default), the warnings and critical ones listed.
+# of the period (yesterday by default), the warnings and critical ones listed
+# but for the problems set aside (MutedProblem).
 class NotificationDigest
   HIGHLIGHTS = 10
 
@@ -30,7 +31,7 @@ class NotificationDigest
       lines << I18n.t("notification_digest.image_vulnerabilities", **vulnerability_counts(ServerVulnerability.images), cves: number(cves),
                                                                    images: I18n.t("count.docker_images", count: ServerVulnerability.images.distinct.count(:image)))
     end
-    highlights = activities.reject { |activity| activity.severity == :info }.first(HIGHLIGHTS)
+    highlights = activities.lazy.reject { |activity| activity.severity == :info || MutedProblem.cover?(activity) }.first(HIGHLIGHTS)
     lines += highlights.map { |activity| I18n.t("notification_digest.highlight", label: activity.label, summary: activity.summary) }
     lines << I18n.t("notification_digest.nothing") if activities.empty?
     lines

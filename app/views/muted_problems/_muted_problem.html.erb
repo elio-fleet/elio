@@ -9,6 +9,6 @@
     </p>
   </div>
   <% if can?(:operate) %>
-    <%= button_to t("muted_problems.muted_problem.take_back"), server_muted_problem_path(muted_problem.server, muted_problem), method: :delete, class: "take-back btn btn-ghost shrink-0 py-1 text-xs" %>
+    <%= button_to t("muted_problems.muted_problem.take_back"), server_muted_problem_path(muted_problem.server, muted_problem), method: :delete, form: { data: { turbo_frame: "_top" } }, class: "take-back btn btn-ghost shrink-0 py-1 text-xs" %>
   <% end %>
 </li>
