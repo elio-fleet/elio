@@ -1,4 +1,6 @@
 class ServersController < ApplicationController
+  include FleetRows
+
   PER_PAGE = 100
   VIEWS = %w[list grid].freeze
   # Grid: the problems first.
@@ -41,9 +43,7 @@ class ServersController < ApplicationController
 
     @pager = paginate(servers, per_page: PER_PAGE)
     @servers = @pager.records
-    @load_history = Inventory::HealthSample.where(server_id: @servers.map(&:id)).since(24.hours.ago)
-                                           .pluck(:server_id, :load_percent).group_by(&:first).transform_values { |rows| rows.map(&:last).compact }
-    @insights = KeyInsights.new
+    load_fleet_rows(@servers)
   end
 
   TABS = %w[overview vulnerabilities packages services docker firewall schedules keys journal].freeze

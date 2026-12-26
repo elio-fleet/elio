@@ -2,7 +2,7 @@
     and its IP blocks with their reverse. The network firewall is in the Firewall tab. Locals: server. %>
 <% resources = Integration.enabled?(:ovh) ? server.ovh_resources.order(:kind, :name).to_a : [] %>
 <% if resources.any? %>
-  <%= panel t("nav.hosting"), header: source_tag("OVHcloud"), id: "server-hosting" do %>
+  <%= panel t("nav.hosting"), header: safe_join([ source_tag("OVHcloud"), (t("servers.health_card.read_html", collected_at: data_age(Integration.find_by(kind: "ovh").last_synced_at)) if Integration.find_by(kind: "ovh")&.last_synced_at) ].compact, " "), id: "server-hosting" do %>
     <% resources.select(&:service?).each do |service| %>
       <div class="ovh-service border-b border-line last:border-b-0">
         <%= fact_list [ [ t("words.offer"), [ service.data["offer"], service.kind_label ].compact.join(" · ") ],

@@ -114,6 +114,11 @@ en:
       more:
         one: "and %{count} other"
         other: "and %{count} others"
+    finished_toast:
+      succeeded: "“%{label}” is done."
+      partial: "“%{label}” is done, with failures on some servers."
+      failed: "“%{label}” failed."
+      see: "See the run"
     progress:
       progress: Progress
     workers_warning:
