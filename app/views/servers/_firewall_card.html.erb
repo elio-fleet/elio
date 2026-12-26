@@ -160,6 +160,7 @@
             <span class="font-mono font-medium text-ink"><%= firewall.ip %></span>
             <span class="text-ink-3"><%= firewall.block %></span>
             <%= firewall.enabled ? status_badge(:good, t("integrations.ovh.server_tab.text")) : status_badge(:warn, t("integrations.ovh.server_tab.off")) %>
+            <%= ovh_manager_link(overview.ovh_blocks.first) unless firewall.enabled %>
           </p>
           <% if firewall.rules.any? %>
             <ul class="mt-1.5 space-y-0.5 font-mono text-[11px] text-ink-2">
