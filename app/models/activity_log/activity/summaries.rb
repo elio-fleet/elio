@@ -75,6 +75,7 @@ module Activity::Summaries
                                                                                date: (I18n.l(Time.zone.parse(data["until"]), format: :short) if data["until"]))
     end,
     problem_unmuted: proc { Activity::Summaries.t(:problem_unmuted, server: server_name, problem: Inventory::HealthStatus.text(data["reason"])) },
+    jobs_failing: proc { Activity::Summaries.t(:jobs_failing, job: data["job"], count: data["count"].to_i, error: data["error"]) },
     service_failed: proc { Activity::Summaries.t(:service_failed, service: data["service"], server: server_name) },
     service_recovered: proc { Activity::Summaries.t(:service_recovered, service: data["service"], server: server_name) },
     container_stopped: proc { Activity::Summaries.t(:container_stopped, container: data["container"], server: server_name) },

@@ -135,6 +135,7 @@ en:
       kind: Kind
       all_kinds: All kinds
     show:
+      technical: "The technical errors of the jobs:"
       kind: Type
       partial: partial
       rerun: Run again
