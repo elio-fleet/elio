@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_15_131977) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_084500) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -73,6 +73,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_15_131977) do
     t.integer "health_swap_warn"
     t.integer "health_swap_crit"
     t.integer "health_sustained_minutes", default: 0, null: false
+    t.integer "activity_retention_days"
+    t.integer "critical_retention_days"
+    t.integer "health_retention_days", default: 30, null: false
   end
 
   create_table "automations", force: :cascade do |t|

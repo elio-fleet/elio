@@ -495,6 +495,18 @@ fr:
         one: Une nouvelle clé Elio va remplacer l'actuelle sur le serveur, sans coupure. Les serveurs injoignables pourront être relancés ensuite.
         other: Une nouvelle clé Elio va remplacer l'actuelle sur les %{count} serveurs, sans coupure. Les serveurs injoignables pourront être relancés ensuite.
       key_intro_html: Elio se connecte à vos serveurs avec cette clé. Sa clé publique doit être ajoutée au fichier %{file} de l'utilisateur configuré sur chaque serveur. La clé privée reste chiffrée dans la base et n'est jamais affichée.
+      retention:
+        title: Conservation des données
+        hint: Combien de jours Elio garde ce qu'il a enregistré. Ce qui est plus ancien est supprimé définitivement chaque nuit.
+        activity_retention_days: Journal (jours)
+        critical_retention_days: Événements critiques (jours)
+        health_retention_days: Historique de santé (jours)
+        same: comme les autres
+        help: "Pour le journal, 0 garde tout ; vide, les événements suivent ELIO_ACTIVITY_RETENTION_DAYS et les critiques suivent les autres. Historique de santé : 30 jours au moins ; à partir de 90 et 365 jours, les graphiques d'un serveur montrent aussi 90 jours et 1 an."
+        journal_size:
+          one: 'Le journal contient %{formatted} événement depuis le %{date} (%{size}).'
+          other: 'Le journal contient %{formatted} événements depuis le %{date} (%{size}).'
+        journal_empty: Le journal est vide.
       configuration:
         title: Configuration
         intro_html: Lue dans les variables d'environnement au démarrage d'Elio. Pour en changer une, modifiez %{env} puis redémarrez Elio ; %{doctor} vérifie l'installation plus en détail. Les valeurs secrètes ne sont jamais affichées.

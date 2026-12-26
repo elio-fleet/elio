@@ -11,6 +11,12 @@ class Inventory::HealthSampleTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::RecordNotFound) { old.reload }
   end
 
+  test "kept as long as the settings say" do
+    servers(:web).health_samples.create!(collected_at: 80.days.ago)
+    AppSetting.current.update!(health_retention_days: 90)
+    assert_equal 0, Inventory::HealthSample.purge!
+  end
+
   test "since lists the recent points in order, and the history goes with its server" do
     second = servers(:web).health_samples.create!(collected_at: 1.hour.ago)
     first = servers(:web).health_samples.create!(collected_at: 2.hours.ago)

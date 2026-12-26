@@ -405,6 +405,8 @@ en:
         24h: 24 h
         7d: 7 days
         30d: 30 days
+        90d: 90 days
+        1y: 1 year
     port_analysis:
       no_firewall: no active firewall
       unknown_firewall: unknown firewall (root access required)

@@ -3,7 +3,7 @@ en:
     kinds:
       health_check:
         label: Health check
-        description: Reads the load, memory, disks, pending updates and failed services; keeps 30 days of history.
+        description: Reads the load, memory, disks, pending updates and failed services; keeps their history (30 days by default).
       servers_ping:
         label: Servers check
         description: Checks that each server answers on its SSH port and reports those that no longer answer.

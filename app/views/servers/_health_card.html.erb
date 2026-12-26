@@ -71,7 +71,7 @@
     <details id="disks-charts" class="health-history-details border-t border-line" <%= "open" if params[:period] %>>
       <summary class="cursor-pointer list-none px-4 py-2 text-xs font-medium text-accent hover:underline [&::-webkit-details-marker]:hidden"><%= t(".charts") %></summary>
       <nav class="chart-periods flex flex-wrap gap-2 px-4 pb-3" aria-label="<%= t(".chart_period") %>">
-        <% Inventory::HealthHistory::PERIODS.each_key do |key| %>
+        <% Inventory::HealthHistory.available_periods.each_key do |key| %>
           <%= filter_chip Inventory::HealthHistory.period_label(key), server_path(server, period: key, anchor: "disks-charts"), active: key == chart %>
         <% end %>
       </nav>

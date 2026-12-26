@@ -8,6 +8,10 @@ fr:
       notification_channel: Canal de notification
       automation: Automatisation
     attributes:
+      app_setting:
+        activity_retention_days: La conservation des événements
+        critical_retention_days: La conservation des événements critiques
+        health_retention_days: La conservation de l'historique de santé
       server:
         name: Nom
         host: Hôte
@@ -49,6 +53,7 @@ fr:
         password_confirmation: Confirmation du mot de passe
     errors:
       messages:
+        shorter_than_others: ne peut pas être plus courte que celle des autres événements
         health_threshold_range: doivent être entre 1 et 100 % (la charge entre 0,1 et 50)
         health_threshold_order: doivent avoir chaque seuil d'attention sous son seuil critique
       models:
