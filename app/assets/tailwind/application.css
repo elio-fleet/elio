@@ -198,7 +198,7 @@
       @apply block border-t border-line px-4 py-3 first:border-t-0;
     }
     .table-cards tbody td {
-      @apply flow-root w-auto max-w-none border-0 px-0! py-0.5 text-right whitespace-normal;
+      @apply flow-root w-auto max-w-none! border-0 px-0! py-0.5 text-right whitespace-normal;
     }
     .table-cards tbody td::before {
       content: attr(data-label);
@@ -212,6 +212,19 @@
     }
     .table-cards tbody td.table-card-title::before {
       content: none;
+    }
+    /* Gauges, curves and lines of badges at the end, like the other values. */
+    .table-cards tbody td .meter, .table-cards tbody td .flex {
+      @apply flex-wrap! justify-end!;
+    }
+    .table-cards tbody td .sparkline {
+      @apply ml-auto;
+    }
+    .table-cards tbody td .truncate {
+      @apply whitespace-normal!;
+    }
+    .table-cards tbody td.table-card-title .flex {
+      @apply justify-start!;
     }
     .table-cards tbody td.table-card-empty {
       @apply hidden;
