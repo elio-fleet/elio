@@ -17,6 +17,15 @@ class Vulnerabilities::Scores::Epss < Vulnerabilities::Scores::Base
     raise Vulnerabilities::Error, I18n.t("vulnerabilities.scores.epss.unreadable", message: e.message)
   end
 
+  # The daily file, imported by hand.
+  def import(path, cves)
+    found = rows(path, cves.to_set)
+    CveScore.store(provider.key, cves.map { |cve| found[cve] || { cve: cve, score: nil } })
+    found.size
+  rescue Zlib::Error => e
+    raise Vulnerabilities::Error, I18n.t("vulnerabilities.scores.epss.unreadable", message: e.message)
+  end
+
   def lookup(cve)
     body = get(url_for(API, cve)) or return nil
     entry = Array(JSON.parse(body)["data"]).first or return nil

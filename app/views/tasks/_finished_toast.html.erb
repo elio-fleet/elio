@@ -1,0 +1,10 @@
+<%# A run started by the reader has just ended (LiveController): its result and a link to it, in the messages of the page. Locals: run. %>
+<% failed = run.status != "succeeded" %>
+<div id="<%= dom_id(run, :toast) %>" data-controller="toast" data-toast-duration-value="10000" role="status"
+     class="toast run-finished pointer-events-auto flex w-full items-start gap-3 rounded-lg border bg-surface px-4 py-3 text-sm shadow-lg transition duration-300 ease-out
+            data-[state=hidden]:translate-x-4 data-[state=hidden]:opacity-0 <%= failed ? "border-crit/40 text-crit-ink" : "border-good/40 text-good-ink" %>"
+     data-state="hidden" data-action="mouseenter->toast#pause mouseleave->toast#resume">
+  <%= icon(failed ? :x_mark : :check, class: "mt-0.5 h-4 w-4 shrink-0") %>
+  <p class="min-w-0 flex-1"><%= t(".#{run.status}", label: run.label) %> <%= link_to t(".see"), task_path(run), class: "font-medium underline", data: { turbo_frame: "_top" } %></p>
+  <button type="button" data-action="toast#dismiss" aria-label="<%= t("shared.flash.close") %>" class="-mr-1 shrink-0 cursor-pointer rounded p-0.5 text-ink-3 hover:bg-subtle hover:text-ink-2"><%= icon :x_mark %></button>
+</div>

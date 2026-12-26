@@ -29,3 +29,4 @@
     </p>
   <% end %>
 </section>
+<%= render "integrations/uptime_kuma/suggested", domains: Integrations::Coolify::UnwatchedDomains.call(server: server), base_url: base_url %>

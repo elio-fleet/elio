@@ -3,7 +3,7 @@
     selectable: a checkbox of the #fleet-selection form before the state (operators). %>
 <% health = server.inventory("health")&.data || {} %>
 <% thresholds = Inventory::HealthThresholds.new(server, app_settings) %>
-<tr id="<%= dom_id(server) %>" class="hover:bg-subtle/60">
+<tr id="<%= dom_id(server) %>" data-live-server="<%= server.id %>" class="hover:bg-subtle/60">
   <td class="pl-4"><span class="inline-flex items-center gap-1.5 whitespace-nowrap"><% if local_assigns[:selectable] %><%= check_box_tag "server_ids[]", server.id, false, id: dom_id(server, :select), form: "fleet-selection", class: "select-server mr-1",
         aria: { label: t(".select_server", server_name: server.name) }, data: { selection_target: "checkbox", action: "selection#update" } %><% end %><%= render "servers/status", server: server, health: true %><%= render "servers/docker_pill", server: server %></span></td>
   <td class="server-name min-w-0">
@@ -13,6 +13,10 @@
       <% address = "#{server.username}@#{server.host}#{":#{server.port}" unless server.port == 22}" %>
       <span class="server-address max-w-40 truncate font-mono" title="<%= address %>"><%= address %></span>
       <% if (hostname = server.distinct_hostname) %><span class="server-hostname max-w-40 truncate font-mono" title="<%= t(".host_name_machine") %>"><%= hostname %></span><% end %>
+      <% if (projects = coolify_projects(server)).any? %>
+        <%= link_to coolify_path(project: (projects.first if projects.one?)), class: "coolify-projects inline-flex max-w-40 items-center gap-1 hover:text-ink", data: { turbo_frame: "_top" },
+              title: t(".coolify_projects", names: projects.join(", ")) do %><%= icon :cube, class: "h-3 w-3 shrink-0" %><span class="truncate"><%= projects.first %></span><% if projects.many? %><span>+<%= projects.size - 1 %></span><% end %><% end %>
+      <% end %>
     </p>
   </td>
   <% if current_user.fleet_column?(:system) %><td class="server-os hidden whitespace-nowrap text-xs 2xl:table-cell"><%= render "servers/os", server: server %></td><% end %>

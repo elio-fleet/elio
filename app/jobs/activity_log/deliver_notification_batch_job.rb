@@ -3,8 +3,7 @@
 # channel fails, the batch waits for the channel's next attempt
 # (NotificationChannel#retry_at) instead of retrying on its own.
 class DeliverNotificationBatchJob < ApplicationJob
-  queue_as :notifications
-  queue_with_priority NOTIFICATIONS_PRIORITY
+  runs_in :notifications
 
   discard_on ActiveJob::DeserializationError
 

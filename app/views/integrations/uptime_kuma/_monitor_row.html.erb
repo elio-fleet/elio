@@ -22,6 +22,7 @@
   <td class="monitor-target font-mono text-xs">
     <%= monitor.target || "—" %>
     <% if (via = monitor_via(monitor)) %><span class="block font-sans text-[11px] text-ink-3">via <%= via %></span><% end %>
+    <% if (resource = coolify_monitored_resource(monitor)) %><span class="monitor-resource block font-sans text-[11px] text-ink-3"><%= source_tag "Coolify" %> <%= resource.name %></span><% end %>
   </td>
   <td><%= monitor_status_badge(monitor) %></td>
   <td class="monitor-response whitespace-nowrap text-xs tabular-nums"><%= monitor.response_time_ms ? "#{number_with_precision(monitor.response_time_ms, precision: 1, strip_insignificant_zeros: true)} ms" : "—" %>

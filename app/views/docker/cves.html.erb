@@ -37,7 +37,7 @@
               <p class="image-uses mt-1 text-xs text-ink-3">
                 <% if image.uses.any? %>
                   <%= t("docker.cves.used_by") %>
-                  <%= safe_join(image.uses.group_by(&:first).map { |server, uses| safe_join([ link_to(server.name, server_path(server, tab: "docker"), class: "font-medium text-ink-2 hover:text-accent hover:underline"), " (#{uses.map { |_, container| container["name"] }.join(", ")})" ]) }, ", ") %>
+                  <%= safe_join(image.uses.group_by(&:first).map { |server, uses| safe_join([ link_to(server.name, server_path(server, tab: "docker"), class: "font-medium text-ink-2 hover:text-accent hover:underline"), " (#{coolify_container_names(server, uses.map(&:last)).join(", ")})" ]) }, ", ") %>
                 <% else %>
                   <%= t("docker.cves.on_servers") %>
                   <%= safe_join(image.servers.map { |server| link_to(server.name, server_path(server, tab: "docker"), class: "font-medium text-ink-2 hover:text-accent hover:underline") }, ", ") %>

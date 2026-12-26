@@ -35,4 +35,14 @@ class MobileTest < ApplicationSystemTestCase
     within("nav.main-nav") { click_on "Journal" }
     assert_selector "h1", text: "Journal"
   end
+
+  test "a list is shown as cards: each value with the title of its column, nothing to scroll" do
+    visit servers_path
+    row = find("#servers tbody tr", match: :first)
+    assert_equal "flow-root", row.find("td.server-disk").style("display")["display"]
+    assert_equal "Disque", row.find("td.server-disk")["data-label"]
+    assert_selector "#servers td.table-card-title a", text: servers(:web).name
+    overflow = evaluate_script("(() => { const list = document.querySelector('#servers').parentElement; return list.scrollWidth - list.clientWidth })()")
+    assert_operator overflow, :<=, 0
+  end
 end
