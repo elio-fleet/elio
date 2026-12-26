@@ -83,7 +83,7 @@ class Inventory::DockerStatus
 
     images = Array(@docker.data["images"]).select { |image| image["used"] }
     updates = ImageUpdate.for_images(images)
-    count = images.count { |image| ImageUpdate.state_for(image, updates) == :available }
+    count = @muted.names("image", images.select { |image| ImageUpdate.state_for(image, updates) == :available }.pluck("reference")).size
     count.positive? ? [ reason("warn", :images_to_update, count: count) ] : []
   end
 end

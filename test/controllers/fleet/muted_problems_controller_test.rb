@@ -63,4 +63,33 @@ class MutedProblemsControllerTest < ActionDispatch::IntegrationTest
     assert_select "li.muted-problem", 1
     assert_select ".take-back", 0
   end
+
+  test "a CVE from its details, an image from the Docker tab" do
+    server = servers(:web)
+    server.server_vulnerabilities.create!(cve: "CVE-2026-0001", source: "debian", source_package: "openssl", fixed_version: "3", severity: "critical")
+    server.inventory_snapshots.create!(category: "docker", status: "ok", collected_at: Time.current, checked_at: Time.current,
+                                       data: { "docker" => "ok", "containers" => [], "images" => [ { "id" => "sha256:abc", "tags" => [ "nginx:1.27" ], "reference" => "nginx:1.27", "used" => true } ] })
+
+    get vulnerability_path("CVE-2026-0001", server_id: server.id)
+    assert_select ".detail-on-server form[action=?][data-turbo-frame=_top]", server_muted_problems_path(server, cve: "CVE-2026-0001", days: 30)
+    get new_server_muted_problem_path(server, cve: "CVE-2026-0001")
+    assert_select "input[name=cve][value='CVE-2026-0001']"
+    post server_muted_problems_path(server), params: { cve: "CVE-2026-0001", muted_problem: { note: "Not reachable" } }
+    assert_redirected_to server_path(server, tab: "vulnerabilities")
+    get vulnerability_path("CVE-2026-0001", server_id: server.id)
+    assert_select ".detail-on-server li.muted-problem", text: /Not reachable/
+    assert_select ".detail-servers .muted-badge", 1
+    get server_path(server, tab: "vulnerabilities", view: "cves")
+    assert_select ".server-vulnerability .muted-badge", 1
+
+    get server_path(server, tab: "docker", section: "images")
+    assert_select ".docker-image .actions-menu", 1
+    post server_muted_problems_path(server), params: { image: "nginx:1.27", days: 30 }
+    assert_redirected_to server_path(server, tab: "docker", section: "images")
+    get server_path(server, tab: "docker", section: "images")
+    assert_select ".docker-image .take-back", 1
+
+    post server_muted_problems_path(server), params: { cve: "CVE-1999-0001", days: 7 }
+    assert_equal "Ce problème n'est plus là.", flash[:alert]
+  end
 end
