@@ -139,6 +139,13 @@
     <p class="mt-2 text-xs text-ink-3"><%= t(".connect_timeout_default") %></p>
   <% end %>
 
+  <%= form_section t(".expected_time_zone"), t(".expected_time_zone_hint"), id: "expected-time-zone" do %>
+    <div class="max-w-sm">
+      <%= f.label :expected_time_zone, t(".expected_time_zone_label"), class: "label text-xs" %>
+      <%= f.select :expected_time_zone, NotificationChannel.time_zones, { include_blank: t(".expected_time_zone_none") }, class: "input mt-1" %>
+    </div>
+  <% end %>
+
   <%= form_section t(".prompt_instructions"), safe_join([ t(".prompt_instructions_hint"), " ", t(".prompt_instructions_footer", count: AppSetting::PROMPT_INSTRUCTIONS_MAX) ]), id: "prompt-instructions" do %>
     <% AppSetting::PROMPT_KINDS.each do |kind| %>
       <% next if kind == "monitors" && !Integration.enabled?(:uptime_kuma) && setting.prompt_instruction(kind).nil? %>

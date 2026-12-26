@@ -478,6 +478,10 @@ en:
       connect_timeout_hint: "Seconds left to a server to answer: the port check, each step of the diagnosis and the SSH login. Raise it for servers behind a slow link; a server that is off then takes as long to be reported."
       connect_timeout_label: "Connection delay (2 to 60 s)"
       connect_timeout_default: "Empty: 3 s for the port, 5 s per step, 10 s for the login"
+      expected_time_zone: "Time zone of the servers"
+      expected_time_zone_hint: "A server on another time zone says so in its System card: its logs and its scheduled tasks are then not at the hour you expect. No alert, no effect on the health."
+      expected_time_zone_label: "Expected time zone"
+      expected_time_zone_none: "Not compared"
       thresholds_help: "A group or a server can have stricter or looser thresholds of its own (in its edit form). Load and memory count only once beyond their threshold for the given minutes (0: at once), so that a short peak raises nothing."
       memory_warning: 'Memory: warning (%)'
       memory_critical: 'Memory: critical (%)'

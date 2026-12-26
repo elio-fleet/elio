@@ -478,6 +478,10 @@ fr:
       connect_timeout_hint: "Secondes laissées à un serveur pour répondre : vérification du port, étapes du diagnostic et connexion SSH. À augmenter pour des serveurs derrière un lien lent ; un serveur éteint met alors autant de temps à être signalé."
       connect_timeout_label: "Délai de connexion (2 à 60 s)"
       connect_timeout_default: "Vide : 3 s pour le port, 5 s par étape, 10 s pour la connexion"
+      expected_time_zone: "Fuseau horaire des serveurs"
+      expected_time_zone_hint: "Un serveur sur un autre fuseau le dit dans sa carte Système : ses journaux et ses tâches planifiées ne sont alors pas à l'heure attendue. Aucune alerte, aucun effet sur la santé."
+      expected_time_zone_label: "Fuseau attendu"
+      expected_time_zone_none: "Ne pas comparer"
       thresholds_help: "Un groupe ou un serveur peut avoir ses propres seuils, plus stricts ou plus souples (dans sa modification). La charge et la mémoire ne comptent qu'une fois au-delà de leur seuil depuis le nombre de minutes indiqué (0 : tout de suite), pour qu'un pic bref ne déclenche rien."
       memory_warning: 'Mémoire : attention (%)'
       memory_critical: 'Mémoire : critique (%)'
