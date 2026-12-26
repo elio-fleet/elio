@@ -181,14 +181,59 @@ class Inventory::PortAnalysisTest < ActiveSupport::TestCase
     assert_equal [ "# sudo iptables -I DOCKER-USER -i ens18 -p tcp -m conntrack --ctorigdstport 8081 --ctdir ORIGINAL -j DROP" ], analysis.suggested_ufw_rules.lines(chomp: true).grep(/iptables/)
   end
 
+  def blocked_rules(ports = nil)
+    analysis.suggested_ufw_rules(ipv6: Server::Ipv6Policy.new(blocked: true, ports: [ Inventory::PortList.new(ports) ]))
+  end
+
+  test "the ports of one service make one rule, by protocol" do
+    server_groups(:production).update!(expected_ports: "22, 80, 443, 9100")
+    collect_ports
+    @server.inventory_snapshots.of_category(:ports).sole.tap do |snapshot|
+      [ [ 80, "tcp" ], [ 443, "tcp" ], [ 443, "udp" ] ].each { |port, proto| snapshot.data["listening"] << { "port" => port, "proto" => proto, "address" => "0.0.0.0", "scope" => "public", "process" => "nginx" } }
+      snapshot.save!
+    end
+
+    rules = analysis.suggested_ufw_rules.lines.map(&:chomp)
+    assert_equal [ "sudo ufw allow 80,443/tcp comment 'nginx'", "sudo ufw allow 443/udp comment 'nginx'" ], rules.grep(/nginx/)
+    assert_equal [ "sudo ufw allow from 0.0.0.0/0 to any port 80 proto tcp comment 'nginx'", "sudo ufw allow 443/tcp comment 'nginx'", "sudo ufw allow 443/udp comment 'nginx'" ],
+                 blocked_rules("443").lines.map(&:chomp).grep(/nginx/), "443 stays open in IPv6"
+  end
+
+  test "a port that listens in IPv6 only: known, and closed by rules that block IPv6" do
+    server_groups(:production).update!(expected_ports: "22, 8080")
+    collect_ports
+    @server.inventory_snapshots.of_category(:ports).sole.tap do |snapshot|
+      snapshot.data["listening"] << { "port" => 8080, "proto" => "tcp", "address" => "::", "scope" => "public", "process" => "java" }
+      snapshot.save!
+    end
+
+    assert_equal [ 8080 ], analysis.ports.select(&:ipv6_only?).map(&:port)
+    assert_includes analysis.suggested_ufw_rules, "sudo ufw allow 8080/tcp comment 'java'"
+    assert_includes blocked_rules, "# 8080/tcp (java) n'écoute qu'en IPv6, qui est bloqué"
+    assert_includes blocked_rules("8080"), "sudo ufw allow 8080/tcp comment 'java'"
+  end
+
+  test "a group chooses for its servers: one that needs IPv6 passes before one that blocks it" do
+    AppSetting.current.update!(ufw_block_ipv6: true, ufw_ipv6_ports: "443")
+    policy = -> { Server.find(@server.id).ufw_ipv6_policy.then { |value| [ value.blocked, value.ports.map(&:to_s) ] } }
+    assert_equal [ true, [ "443" ] ], policy.call
+
+    server_groups(:production).update!(ufw_ipv6: "blocked", ufw_ipv6_ports: "25/tcp")
+    assert_equal [ true, [ "25/tcp" ] ], policy.call
+
+    ServerGroup.create!(name: "V6", ufw_ipv6: "open", servers: [ @server ])
+    assert_equal [ false, [] ], policy.call
+    assert_not ServerGroup.new(name: "X", ufw_ipv6_ports: "http").valid?
+  end
+
   test "blocking all the incoming IPv6: the ports are allowed from IPv4 only, an IPv6 SSH source stays" do
     server_groups(:production).update!(expected_ports: "22, 9100")
     SshSource.create!(name: "V6", cidr: "2001:db8:1::/48")
     collect_ports
 
-    rules = analysis.suggested_ufw_rules(block_ipv6: true).lines.map(&:chomp)
+    rules = blocked_rules.lines.map(&:chomp)
 
-    assert_match(/Tout l'IPv6 entrant est bloqué.*IPV6=yes/, rules[1])
+    assert_match(/L'IPv6 entrant est bloqué.*IPV6=yes/, rules[1])
     assert_includes rules, "sudo ufw allow from 2001:db8:1::/48 to any port 22 proto tcp comment 'ssh (V6)'"
     assert_includes rules, "sudo ufw allow from 0.0.0.0/0 to any port 9100 proto tcp comment 'node-exporter'"
     assert_not rules.any? { |rule| rule.start_with?("sudo ufw allow 9100") }

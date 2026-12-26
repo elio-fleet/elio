@@ -1,6 +1,7 @@
 # Application-wide settings (a single row).
 class AppSetting < ApplicationRecord
   include Localized
+  include Ipv6Ports
   localized :default_locale, allow_nil: false
 
   validates :health_disk_warn, :health_disk_crit, :health_inodes_warn, :health_inodes_crit, :health_memory_warn, :health_memory_crit,
