@@ -21,8 +21,14 @@ module Vulnerabilities::Update
     feed = VulnerabilityFeed.for(source)
     return I18n.t("vulnerabilities.update.no_server", label: feed.label) if releases.empty?
 
+    interrupted = feed.matching # the last update did not match every server: what it changed is lost, match them all
     fingerprints = nil
-    remember = -> { fingerprints ||= fingerprints(source) } # before the first change, never for files left as they were
+    remember = lambda do # before the first change, never for files left as they were
+      next if fingerprints
+
+      feed.update!(matching: true)
+      fingerprints = fingerprints(source)
+    end
     validators = {}
     if path
       covered = reader.respond_to?(:archive_releases) ? reader.archive_releases(path) : nil
@@ -38,7 +44,8 @@ module Vulnerabilities::Update
     held = Vulnerability.where(source: source).distinct.order(:release).pluck(:release)
     feed.update!(refreshed_at: Time.current, origin: origin, entries_count: count, releases: held, unavailable_releases: releases - held,
                  download_validators: validators)
-    Vulnerabilities::Matcher.call_all(changes(source, fingerprints, held - before))
+    Vulnerabilities::Matcher.call_all(interrupted ? held.to_h { |release| [ [ source, release ], :all ] } : changes(source, fingerprints, held - before))
+    feed.update!(matching: false)
     Vulnerabilities.rescan_images(source, held - before) if (held - before).any?
     I18n.t("vulnerabilities.update.done", label: feed.label, count: count, releases_join: (feed.releases.join(", ")))
   rescue Vulnerabilities::Error => e

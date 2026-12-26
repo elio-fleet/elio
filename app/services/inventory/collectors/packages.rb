@@ -40,6 +40,7 @@ class Inventory::Collectors::Packages < Inventory::Collector
     packages = Array(data["packages"])
     existing = Inventory::Package.where(server_id: server.id)
     previous = existing.pluck(:manager, :name, :arch, :version).to_h { |manager, name, arch, version| [ [ manager, name, arch ], version ] }
+    matched = existing.where(manager: "dpkg").pluck(*Vulnerabilities::Matcher::PACKAGE_COLUMNS)
     current = packages.to_h { |package| [ package.values_at("manager", "name", "arch"), package["version"] ] }
 
     Inventory::Package.transaction do
@@ -53,7 +54,7 @@ class Inventory::Collectors::Packages < Inventory::Collector
       Inventory::Package.insert_all(rows) if rows.any?
     end
     log_package_changes(server, previous, current) if previous.any?
-    Vulnerabilities::Matcher.call(server, refresh_health: false) # Inventory::Collection refreshes the health afterwards
+    Vulnerabilities::Matcher.call(server, refresh_health: false, previous: matched) # Inventory::Collection refreshes the health afterwards
   end
 
   def self.log_package_changes(server, previous, current)

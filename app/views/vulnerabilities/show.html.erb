@@ -66,6 +66,10 @@
       <% if @scores_pending %><div data-controller="auto-refresh" data-auto-refresh-interval-value="3000" hidden></div><% end %>
     </section>
 
+    <% if Vulnerability.temporary?(@cve) %>
+      <p class="detail-temporary text-xs text-ink-2"><%= t(".temporary") %></p>
+    <% end %>
+
     <% if @server_rows.any? %>
       <section class="detail-on-server">
         <h3 class="text-xs font-semibold tracking-wide text-ink-3 uppercase"><%= t(".text_html", server_name: @server.name) %></h3>
@@ -155,9 +159,11 @@
 
     <footer class="flex flex-wrap gap-3 border-t border-line pt-3 text-xs">
       <%= link_to "Debian Security Tracker", Vulnerability.url(@cve, "debian"), target: "_blank", rel: "noopener", class: "text-accent hover:underline" %>
-      <%= link_to "Ubuntu", Vulnerability.url(@cve, "ubuntu"), target: "_blank", rel: "noopener", class: "text-accent hover:underline" %>
-      <%= link_to "NVD", "https://nvd.nist.gov/vuln/detail/#{@cve}", target: "_blank", rel: "noopener", class: "text-accent hover:underline" %>
-      <%= link_to "CVE.org", "https://www.cve.org/CVERecord?id=#{@cve}", target: "_blank", rel: "noopener", class: "text-accent hover:underline" %>
+      <% unless Vulnerability.temporary?(@cve) %>
+        <%= link_to "Ubuntu", Vulnerability.url(@cve, "ubuntu"), target: "_blank", rel: "noopener", class: "text-accent hover:underline" %>
+        <%= link_to "NVD", "https://nvd.nist.gov/vuln/detail/#{@cve}", target: "_blank", rel: "noopener", class: "text-accent hover:underline" %>
+        <%= link_to "CVE.org", "https://www.cve.org/CVERecord?id=#{@cve}", target: "_blank", rel: "noopener", class: "text-accent hover:underline" %>
+      <% end %>
       <%= link_to t(".vulnerability_page"), vulnerability_path(@cve), data: { turbo_frame: "_top" }, class: "ml-auto text-ink-3 hover:underline" %>
     </footer>
   </article>
