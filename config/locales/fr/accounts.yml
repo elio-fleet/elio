@@ -10,12 +10,19 @@ fr:
       release_confirm: "« %{name} » ne sera plus votre clé. Elle reste dans le trousseau et sur les serveurs."
       missing_html: Votre clé n'est pas dans le trousseau ? %{link}, puis revenez ici.
       add_to_keyring: Ajoutez-la
+      default_account: Compte par défaut
+      default_account_placeholder: Le compte d'Elio
+      default_account_hint: Choisi d'abord par « Ajouter ma clé temporairement » sur un serveur où Elio a lu ce compte (root, deploy…). Vide, ou non lu sur le serveur, le compte d'Elio.
+      save_default_account: Enregistrer
     language:
       title: Langue
       hint: La langue de l'interface pour vous. Automatique suit votre navigateur, sinon la langue de cet Elio.
       label: Langue de l'interface
       automatic: Automatique (navigateur)
       save: Enregistrer
+    default_key_account:
+      saved: Compte par défaut enregistré.
+      invalid: Nom de compte invalide (lettres, chiffres, « _ », « . » ou « - »).
     locale:
       saved: Langue enregistrée.
       invalid: Cette langue n'est pas disponible.
@@ -66,6 +73,7 @@ fr:
       title: Mot de passe oublié
       intro: 'Indiquez votre email : si un compte existe, vous recevrez un lien pour choisir un nouveau mot de passe (valable 2 heures).'
       submit: Recevoir le lien
+      unavailable: "Mot de passe oublié ? Aucun serveur d'email n'est configuré sur cette instance : demandez à un administrateur."
     reset:
       title: Nouveau mot de passe
       heading: Choisir un nouveau mot de passe
@@ -113,7 +121,6 @@ fr:
       file_heading: Codes de secours Elio de %{email} (%{host}), générés le %{date}. Chaque code ne sert qu'une fois.
     new:
       title: Activer la double authentification
-      back: "← Mon compte"
       scan: 1. Scannez ce QR code avec votre application d'authentification
       qr_alt: QR code de double authentification
       manual: 'Impossible de scanner ? Saisissez cette clé :'
@@ -139,6 +146,12 @@ fr:
       browser: 'Navigateur : %{browser}'
       why: "Vous recevez cet email la première fois que vous vous connectez depuis un navigateur, ou après l'effacement de ses cookies. Si c'était vous, il n'y a rien à faire."
       not_you: "Si ce n'était pas vous, quelqu'un connaît votre mot de passe : changez-le, activez la double authentification et prévenez un administrateur."
+      account: 'Votre compte : %{url}'
+    password_changed:
+      subject: Votre mot de passe Elio a été changé
+      hello: Bonjour,
+      text: Le mot de passe de votre compte Elio %{email} a été changé le %{date}. Les autres sessions de ce compte sont déconnectées.
+      not_you: "Si ce n'était pas vous, prévenez tout de suite un administrateur : quelqu'un a peut-être accès à votre compte ou à votre boîte mail."
       account: 'Votre compte : %{url}'
   invitation_mailer:
     invite:
