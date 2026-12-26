@@ -110,6 +110,16 @@ fr:
         server_monitor: Serveur de la sonde %{monitor_name}
         attach: Rattacher
         back_automatic_attachment: Revenir au rattachement automatique
+      suggested:
+        title: "Domaines sans sonde"
+        intro: "Coolify sert ces domaines et aucune sonde ne les surveille. Copiez une adresse et ajoutez-la dans Uptime Kuma : Elio ne fait que le lire."
+        add: "Ajouter dans Uptime Kuma"
+        count:
+          one: "%{count} domaine"
+          other: "%{count} domaines"
+        more:
+          one: "et %{count} autre domaine"
+          other: "et %{count} autres domaines"
       monitor_row:
         not_attached: non rattachée
         attached: Rattachée %{how}
@@ -327,6 +337,12 @@ fr:
           webhook: webhook git
           restart: redémarrage
           rollback: retour arrière
+        image_cves:
+          one: "%{count} CVE dans l'image, %{fixable} corrigeable"
+          other: "%{count} CVE dans les images, %{fixable} corrigeables"
+        running_now:
+          one: "conteneur en place"
+          other: "%{count} conteneurs en place"
         deploy_statuses:
           finished: réussi
           failed: échec
@@ -616,6 +632,7 @@ fr:
         leave_empty_keep: "•••••••• (laisser vide pour la conserver)"
         optional: "(facultatif)"
       connections:
+        records: "Enregistrements un par un"
         title: Connexions
         add: Ajouter une connexion
         none: Aucune connexion
@@ -653,6 +670,23 @@ fr:
         took: " · en %{duration}"
         extension_available: Aucune extension disponible.
         intro_html: 'Les extensions relient Elio à vos autres outils, <strong class="font-medium text-ink-2">en lecture seule</strong> : Elio n''y crée, ne modifie et ne supprime rien. Une extension désactivée n''apparaît nulle part dans l''interface.'
+    manual_dns_records:
+      index:
+        intro: "Les enregistrements de cette source, un par un. Le CSV collé garde son ordre et ses commentaires."
+        add: "Ajouter un enregistrement"
+        export: "Exporter en CSV"
+        whole_csv: "Coller tout le CSV"
+        edit_record: "Modifier %{name}"
+        delete: Supprimer
+        delete_record: "Supprimer %{name}"
+        delete_confirm: "Supprimer %{name} → %{value} ?"
+      new:
+        title: "Nouvel enregistrement"
+      edit:
+        title: "Modifier un enregistrement"
+      form:
+        refused: "Enregistrement refusé : %{reason}."
+        zone_hint: "vide = les deux derniers niveaux du nom."
     integration_connections:
       form:
         name: Nom
@@ -665,6 +699,12 @@ fr:
       edit:
         title: Connexion
         intro: Un jeton laissé vide garde celui enregistré.
+  manual_dns_records_controller:
+    added: "Enregistrement ajouté."
+    saved: "Enregistrement modifié."
+    removed: "%{name} supprimé."
+    changed: "La source a changé entre-temps : choisissez de nouveau l'enregistrement."
+    last_one: "Une source garde au moins un enregistrement : supprimez plutôt la source."
   integration_connections_controller:
     created: Connexion « %{label} » ajoutée.
     updated: Connexion « %{label} » enregistrée.

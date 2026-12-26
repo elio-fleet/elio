@@ -117,6 +117,7 @@ en:
         other: Temporary accesses (%{count} in progress) and their history
     row:
       select_server: Tick “%{server_name}”
+      coolify_projects: "Coolify projects: %{names}"
       load_over_24_h: Load over 24 h (in % of the processors)
       refresh_status: Refresh the status
       refresh_status_2: Refresh the status of %{server_name}

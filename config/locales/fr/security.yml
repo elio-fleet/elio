@@ -263,6 +263,7 @@ fr:
       elio_neither_trivy_nor: Elio (ni Trivy ni Grype sur le serveur)
       tag: sans tag
       moving_tag_real_version: 'Tag mouvant : la version réelle dépend de la date du téléchargement'
+      deployed_html: "déployé par %{commit}, %{at}"
       read_html: relevé %{collected_at}
       containers_running_html: "/%{count} conteneurs en cours"
       trouble_html: "%{problems} en difficulté"

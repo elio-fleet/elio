@@ -123,6 +123,7 @@ Rails.application.routes.draw do
       post :run, on: :member
     end
     patch "automations", to: "automations#update_all", as: :automations_update
+    resources :manual_dns_records, only: %i[index new create edit update destroy], path: "extensions/manual_dns/connections/:connection_id/records", constraints: { id: /\d+-\h{8}/ }
     resources :integrations, only: %i[index edit update], param: :kind, path: "extensions" do
       member do
         match :test, via: %i[post patch] # (the button shares the settings form, sent as PATCH)
