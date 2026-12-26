@@ -447,6 +447,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_16_091591) do
     t.string "expected_ports"
     t.jsonb "ssh_source_ids", default: [], null: false
     t.jsonb "health_thresholds", default: {}, null: false
+    t.string "expected_ports_proto"
     t.index "lower((name)::text)", name: "index_server_groups_on_lower_name", unique: true
   end
 
