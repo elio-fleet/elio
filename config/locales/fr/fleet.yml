@@ -320,6 +320,14 @@ fr:
       vulnerability_alert_severity_hint: À partir de quelle gravité une vulnérabilité corrigeable rend ses serveurs critiques et est notifiée. Un serveur dans plusieurs groupes suit le plus strict.
       ssh_sources: Sources autorisées pour le SSH
       ssh_sources_hint: 'Les règles de firewall proposées pour ses serveurs n''ouvrent le SSH qu''à ces sources. Aucune cochée : pas de restriction venant de ce groupe.'
+      ufw_ipv6: "IPv6 dans les règles de firewall"
+      ufw_ipv6_open: "Ouvert : ses serveurs ont besoin d'IPv6"
+      ufw_ipv6_blocked: "Bloqué, sauf ces ports :"
+      ufw_ipv6_default_open: "Comme dans les réglages (ouvert)"
+      ufw_ipv6_default_blocked: "Comme dans les réglages (bloqué)"
+      ufw_ipv6_ports: "Ports ouverts en IPv6"
+      ufw_ipv6_ports_placeholder: "80, 443/tcp"
+      ufw_ipv6_hint: "Dans les règles ufw proposées. Un serveur dans plusieurs groupes garde l'IPv6 ouvert si l'un d'eux en a besoin."
       servers: Serveurs
       check_uncheck_all: Tout cocher / décocher
       server_yet_you_can: 'Aucun serveur pour le moment : vous pourrez en ajouter au groupe plus tard.'

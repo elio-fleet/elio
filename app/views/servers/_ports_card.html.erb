@@ -34,7 +34,8 @@
             <% analysis.ports.each do |port| %>
               <tr class="port" data-scope="<%= port.scope %>">
                 <td class="pl-4 font-mono font-medium"><%= port.port %><span class="text-ink-3">/<%= port.proto %></span>
-                  <%= render "servers/unexpected_port", server: server, port: port %></td>
+                  <%= render "servers/unexpected_port", server: server, port: port %>
+                  <% if port.ipv6_only? %><%= status_badge :neutral, t("servers.ports_card.ipv6_only"), class: "port-ipv6-only font-sans", title: t("servers.ports_card.ipv6_only_hint") %><% end %></td>
                 <td class="text-xs text-ink-2"><%= safe_join(port.addresses.map { |address| listen_address(address) }) %></td>
                 <td><span class="badge <%= { "public" => "bg-crit-soft text-crit-ink", "private" => "bg-subtle text-ink-2", "local" => "bg-subtle text-ink-3" }.fetch(port.scope, "bg-subtle") %>"><%= { "public" => "public", "private" => t(".private"), "local" => "local" }.fetch(port.scope, port.scope) %></span></td>
                 <td class="font-mono text-xs"><%= port.process || tag.span(t("words.unknown"), class: "text-ink-3") %></td>

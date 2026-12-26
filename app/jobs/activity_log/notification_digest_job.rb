@@ -2,8 +2,7 @@
 # channels that asked for it and whose hour has come (NotificationChannel#digest_due?),
 # each by its own job, in the time zone of the channel.
 class NotificationDigestJob < ApplicationJob
-  queue_as :notifications
-  queue_with_priority NOTIFICATIONS_PRIORITY
+  runs_in :notifications
 
   retry_on Notifications::DeliveryError, wait: :polynomially_longer, attempts: 5 do |job, error|
     job.arguments.first&.record_delivery!(error: error.message)

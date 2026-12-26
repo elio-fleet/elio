@@ -90,7 +90,7 @@ class ServersController < ApplicationController
   # name and the host.
   def new
     @source = Server.find_by(id: params[:from]) if params[:from].present?
-    @server = @source ? Server.new(port: @source.port, username: @source.username, server_group_ids: @source.server_group_ids) : Server.new
+    @server = @source ? Server.new(port: @source.port, username: @source.username, server_group_ids: @source.server_group_ids) : Server.new(name: params[:name].presence, host: params[:address].presence) # from a hosting page
   end
 
   # The journal of a server (ServerJournal): its notes and its activities on

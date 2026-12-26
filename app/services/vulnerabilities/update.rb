@@ -11,11 +11,12 @@ module Vulnerabilities::Update
 
   # One update of a feed at a time (a download and an import by hand): the
   # second waits for the first, then replaces its entries.
-  def self.call(source, path: nil, origin: path ? "import" : "download")
-    AdvisoryLock.hold("vulnerability_feed:#{source}") { update(source.to_s, path, origin) }
+  # `file_date`: when the file imported by hand was made (Vulnerabilities::FileImport).
+  def self.call(source, path: nil, origin: path ? "import" : "download", file_date: nil)
+    AdvisoryLock.hold("vulnerability_feed:#{source}") { update(source.to_s, path, origin, file_date) }
   end
 
-  def self.update(source, path, origin)
+  def self.update(source, path, origin, file_date)
     reader = READERS.fetch(source)
     releases = Vulnerabilities.releases.fetch(source)
     feed = VulnerabilityFeed.for(source)
@@ -43,7 +44,7 @@ module Vulnerabilities::Update
     before = Array(feed.releases)
     held = Vulnerability.where(source: source).distinct.order(:release).pluck(:release)
     feed.update!(refreshed_at: Time.current, origin: origin, entries_count: count, releases: held, unavailable_releases: releases - held,
-                 download_validators: validators)
+                 download_validators: validators, file_date: path ? file_date : oldest(validators))
     Vulnerabilities::Matcher.call_all(interrupted ? held.to_h { |release| [ [ source, release ], :all ] } : changes(source, fingerprints, held - before))
     feed.update!(matching: false)
     Vulnerabilities.rescan_images(source, held - before) if (held - before).any?
@@ -68,6 +69,13 @@ module Vulnerabilities::Update
       end
       [ url, received == :not_modified ? previous : received ]
     end.compact_blank
+  end
+
+  # The Last-Modified of the oldest of the files downloaded.
+  def self.oldest(validators)
+    validators.values.filter_map { |answer| Time.httpdate(answer["last_modified"]) if answer["last_modified"] }.min
+  rescue ArgumentError
+    nil
   end
 
   # A digest of the entries of each package of each release:
@@ -122,13 +130,5 @@ module Vulnerabilities::Update
       reader.each_row(path, releases: releases, &block)
     end
   end
-  private_class_method :download, :fingerprints, :changes, :import, :each_row
-
-  # Kind of a file imported by hand: a zip (Ubuntu OSV) or JSON (Debian).
-  def self.detect(path)
-    head = File.binread(path, 4).to_s
-    if head.start_with?("PK") then "ubuntu"
-    elsif head.lstrip.start_with?("{") then "debian"
-    end
-  end
+  private_class_method :download, :oldest, :fingerprints, :changes, :import, :each_row
 end

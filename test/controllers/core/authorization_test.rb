@@ -50,8 +50,6 @@ class AuthorizationTest < ActionDispatch::IntegrationTest
       "servers index" => -> { get servers_path },
       "export the fleet list" => -> { get servers_path(format: :csv) },
       "choose the fleet columns" => -> { patch server_columns_path, params: { columns: %w[disk] } },
-      "export the fleet list" => -> { get servers_path(format: :csv) },
-      "choose the fleet columns" => -> { patch server_columns_path, params: { columns: %w[disk] } },
       "server page" => -> { get server_path(servers(:web)) },
       "server port check" => -> { get server_ping_path(servers(:web)) },
       "server SSH check" => -> { get server_ssh_check_path(servers(:web)) },
@@ -92,6 +90,7 @@ class AuthorizationTest < ActionDispatch::IntegrationTest
       "set up 2FA" => -> { get new_two_factor_path }
     },
     operate: {
+      "attach several OVH resources" => -> { Integration.create!(kind: "ovh", enabled: true, settings: { "application_key" => "a" }, secrets: { "application_secret" => "s", "consumer_key" => "c" }); post ovh_link_batch_path, params: { resource_ids: [ "1" ], server_id: "none" } },
       "journal of a failed unit" => -> { get server_unit_journal_path(servers(:web), unit: "nginx.service") },
       "attach a DNS name" => -> {
         Integration.create!(kind: "technitium", enabled: true, settings: { "url" => "https://d.test" }, secrets: { "api_token" => "t" })
