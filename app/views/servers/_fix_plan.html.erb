@@ -74,6 +74,7 @@
           <p class="fix-plan-reboot text-warn-ink"><%= server.inventory("health")&.data&.dig("reboot_required") ? t("servers.fix_plan.reboot_waiting") : t("servers.fix_plan.reboot") %></p>
         <% end %>
         <p><%= t("servers.fix_plan.check") %></p>
+        <div class="pt-2"><%= render "server_prompts/dialog", server: server, kind: :updates %></div>
       </div>
     </div>
   </details>

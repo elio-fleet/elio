@@ -43,7 +43,7 @@ class AppSetting < ApplicationRecord
   end
 
   # Instructions of the administrator added at the end of each prompt for an AI.
-  PROMPT_KINDS = %w[monitors firewall].freeze
+  PROMPT_KINDS = %w[monitors firewall updates].freeze
   PROMPT_INSTRUCTIONS_MAX = 2000
   validate :prompt_instructions_valid
 
