@@ -100,7 +100,10 @@
             <%= icon :clock, class: "h-3.5 w-3.5" %> <%= t(".temporary_accesses", count: @server.temporary_accesses.active.count) %>
           <% end %>
         </div>
-        <% if can?(:operate) %><%= render "servers/add_key_dialog", server: @server %><% end %>
+        <div class="flex flex-wrap items-center gap-2">
+          <%= render "server_prompts/dialog", server: @server, kind: :ssh %>
+          <% if can?(:operate) %><%= render "servers/add_key_dialog", server: @server %><% end %>
+        </div>
       </div>
       <div class="mt-4">
         <%= render "server_authorized_keys/frame", server: @server %>

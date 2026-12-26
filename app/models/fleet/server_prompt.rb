@@ -1,7 +1,8 @@
 # Texts to paste into an AI assistant, generated from what Elio knows about a
 # server (its last inventory): which Uptime Kuma monitors to create, which
 # firewall rules to set (the server's own firewall, and the OVHcloud network
-# firewall when the extension is on), how to install its updates. In the reader's language. Never
+# firewall when the extension is on), how to install its updates, how to
+# harden its SSH access. In the reader's language. Never
 # anything secret: no key, token, password or API credential, only names,
 # addresses, ports and versions. The instructions of the administrator
 # (AppSetting#prompt_instructions) come last, then those of the server's groups.
@@ -9,8 +10,9 @@
 #   ServerPrompt.new(server).monitors
 #   ServerPrompt.new(server).firewall
 #   ServerPrompt.new(server).updates
+#   ServerPrompt.new(server).ssh
 class ServerPrompt
-  KINDS = %i[monitors firewall updates].freeze
+  KINDS = %i[monitors firewall updates ssh].freeze
 
   # Lists longer than this end with the number of the others.
   MAX_PACKAGES = 80
@@ -37,7 +39,20 @@ class ServerPrompt
 
   def updates = document(:updates, [ server_section, state_section, fix_steps_section, pending_updates_section, services_section, containers_section ].compact)
 
+  # Elio does not read sshd_config: the task starts by asking for it.
+  def ssh = document(:ssh, [ server_section, addresses_section, ssh_access_section, ssh_sources_section, local_firewall_section ])
+
   private
+
+  # Who logs in: Elio's own account, which must keep its access, and the
+  # accounts with keys (how many of each type, never the keys).
+  def ssh_access_section
+    accounts = @server.account_snapshots.sort_by(&:unix_user).map do |account|
+      types = account.keys.map(&:type).tally.map { |type, count| "#{count} #{type}" }
+      t("ssh.account", user: account.unix_user, keys: types.join(", ").presence || t("none"))
+    end
+    section(:ssh_access, [ t("ssh.elio", user: @server.username), *accounts ])
+  end
 
   # What an update must take care of: a reboot already waiting, units already failed.
   def state_section
