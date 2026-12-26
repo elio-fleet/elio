@@ -9,6 +9,8 @@ en:
       one: Load %{load} for %{count} processor
       other: Load %{load} for %{count} processors
     reboot_required: Reboot required
+    cve: "%{name} on its packages or images"
+    image: "Image %{name}: updates and vulnerabilities"
     service_failed: "%{name} failed"
     services_failed:
       one: "%{count} service failed"

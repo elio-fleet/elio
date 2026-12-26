@@ -110,4 +110,71 @@ class MutedProblemTest < ActiveSupport::TestCase
     assert MutedProblem.mutable?("key" => "health.clock")
     assert_not MutedProblem.mutable?("text" => "an old reason")
   end
+
+  def cve(name, image: nil, severity: "critical")
+    server.server_vulnerabilities.create!(cve: name, origin: image ? "image" : "host", image: image, source: "debian", source_package: "openssl", packages: [ "libssl3" ], fixed_version: "3", severity: severity)
+  end
+
+  test "a CVE set aside no longer alerts on this server, a new one does; back once exploited" do
+    AppSetting.current.update!(vulnerability_alert_severity: "high")
+    health({})
+    cve("CVE-2026-0001")
+    servers(:db).server_vulnerabilities.create!(cve: "CVE-2026-0001", source: "debian", source_package: "openssl", fixed_version: "3", severity: "critical")
+    server.refresh_health!
+    assert_equal "crit", server.reload.health_status
+
+    MutedProblem.mute!(server, MutedProblem.cve_reason(server, "CVE-2026-0001"), user: nil, note: "Not reachable")
+    assert_equal "ok", server.reload.health_status
+    assert_equal [ servers(:db).id ], VulnerabilityAlert.rows.pluck(:server_id)
+
+    cve("CVE-2026-0002")
+    server.refresh_health!
+    assert_equal [ [ "health.vulnerability" ] ], reasons.map { |key, _| [ key ] }
+
+    CveRating.create!(cve: "CVE-2026-0001", exploited: true)
+    assert_equal 2, VulnerabilityAlert.rows(server.server_vulnerabilities).count
+    MutedProblem.mute!(server, MutedProblem.cve_reason(server, "CVE-2026-0001"), user: nil, note: "Known as exploited")
+    assert_equal [ "CVE-2026-0002" ], VulnerabilityAlert.rows(server.server_vulnerabilities).pluck(:cve)
+    assert_nil MutedProblem.cve_reason(server, "CVE-2020-1")
+  end
+
+  test "an image set aside: neither its update nor its CVEs, until the time is up" do
+    AppSetting.current.update!(vulnerability_alert_severity: "high", docker_alert_updates: true, docker_alert_vulnerabilities: true)
+    images = %w[nginx:1.27 redis:7].map { |tag| { "id" => tag, "tags" => [ tag ], "reference" => tag, "used" => true, "digests" => [ "x@sha256:old" ] } }
+    server.inventory_snapshots.find_or_initialize_by(category: "docker").update!(status: "ok", collected_at: Time.current, checked_at: Time.current, data: { "docker" => "ok", "containers" => [], "images" => images })
+    %w[nginx redis].zip(%w[1.27 7]).each { |name, tag| ImageUpdate.create!(reference: "#{name}:#{tag}", registry: "docker.io", repository: name, tag: tag, remote_digest: "sha256:new") }
+    cve("CVE-2026-0001", image: "nginx:1.27")
+    counts = -> { server.reload.docker_reasons.to_h { |reason| [ reason["key"], reason["params"]["count"] ] } }
+    server.reload.refresh_health!
+    assert_equal({ "health.image_vulnerabilities" => 1, "health.images_to_update" => 2 }, counts.call)
+
+    MutedProblem.mute!(server, MutedProblem.image_reason(server, "nginx:1.27"), user: nil, days: 7)
+    assert_equal({ "health.images_to_update" => 1 }, counts.call)
+    assert MutedProblem.cover?(Activity.record!(:image_update_available, server: server, user: nil, image: "nginx:1.27"))
+    assert_not MutedProblem.cover?(Activity.record!(:image_update_available, server: server, user: nil, image: "redis:7"))
+    assert_nil MutedProblem.image_reason(server, "mysql:8")
+
+    travel 8.days
+    MutedProblem.expire!
+    assert_equal 2, counts.call["health.images_to_update"]
+  end
+
+  test "a CVE set aside that is matched again is not announced" do
+    AppSetting.current.update!(vulnerability_alert_severity: "high")
+    cve("CVE-2026-0001")
+    cve("CVE-2026-0002")
+    MutedProblem.mute!(server, MutedProblem.cve_reason(server, "CVE-2026-0001"), user: nil, days: 30)
+    Vulnerabilities::Matcher.log_serious(server, %w[CVE-2026-0001 CVE-2026-0002])
+    assert_equal %w[CVE-2026-0002], Activity.of_kind(:vulnerability_found).sole.data["cves"]
+    assert_no_difference(-> { Activity.count }) { Vulnerabilities::Matcher.log_serious(server, %w[CVE-2026-0001]) }
+  end
+
+  test "the daily digest does not name its events" do
+    mute("health.units_failed", days: 7)
+    Activity.record!(:service_failed, server: server, user: nil, service: "nginx")
+    Activity.record!(:service_failed, server: server, user: nil, service: "redis")
+    text = NotificationDigest.new(from: 1.hour.ago, to: 1.minute.from_now).lines.join("\n")
+    assert_includes text, "redis"
+    assert_not_includes text, "nginx"
+  end
 end

@@ -55,7 +55,7 @@ module ComponentsHelper
   # An item of a menu: a link, or a button (method:) with an optional
   # confirmation. danger: in red, always after a menu_separator.
   def menu_item(label, path, icon: nil, method: nil, danger: false, confirm: nil, **options)
-    classes = "dropdown-item flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-subtle focus:bg-subtle focus:outline-none #{danger ? "text-crit-ink" : "text-ink-2 hover:text-ink"}"
+    classes = "dropdown-item flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-subtle focus:bg-subtle focus:outline-none #{danger ? "text-crit-ink" : "text-ink-2 hover:text-ink"} #{options.delete(:class)}".strip
     content = safe_join([ (icon(icon, class: "h-4 w-4 shrink-0") if icon), tag.span(label) ].compact)
     data = options.delete(:data) || {}
     data = data.merge(turbo_confirm: confirm, confirm_variant: (danger ? "danger" : nil)).compact if confirm

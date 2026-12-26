@@ -1,9 +1,9 @@
-<%# The "⋯" of a problem of a server: seen for a few days, or ignored. Locals: server, reason (a stored reason). %>
-<% token = MutedProblem.token(reason) %>
+<%# The "⋯" of a problem of a server: seen for a few days, or ignored.
+    Locals: server, reference (what names it, see MutedProblemsController: { problem: } a token, { cve: } or { image: }). %>
 <%= actions_menu label: t("muted_problems.menu.label") do %>
   <% MutedProblem::DAYS.each do |days| %>
-    <%= menu_item t("muted_problems.menu.seen", count: days), server_muted_problems_path(server, problem: token, days: days), icon: :clock, method: :post, class: "mute-#{days}" %>
+    <%= menu_item t("muted_problems.menu.seen", count: days), server_muted_problems_path(server, **reference, days: days), icon: :clock, method: :post, class: "mute-#{days}", data: { turbo_frame: "_top" } %>
   <% end %>
   <%= menu_separator %>
-  <%= menu_item t("muted_problems.menu.ignore"), new_server_muted_problem_path(server, problem: token), icon: :no_symbol %>
+  <%= menu_item t("muted_problems.menu.ignore"), new_server_muted_problem_path(server, **reference), icon: :no_symbol, data: { turbo_frame: "_top" } %>
 <% end %>

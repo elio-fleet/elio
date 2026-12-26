@@ -175,7 +175,7 @@ class NotificationChannelsControllerTest < ActionDispatch::IntegrationTest
       assert_select "details.channel-secret input[value=?]", NotificationChannel.find_by!(name: "Hook").signing_secret
       assert_select "details.channel-secret pre.channel-verification", text: /X-Elio-Signature/
     end
-    assert_select "##{ActionView::RecordIdentifier.dom_id(channel)} .channel-digest", "résumé quotidien"
+    assert_select "##{ActionView::RecordIdentifier.dom_id(channel)} .channel-digest", "résumé quotidien à 08:00"
   end
 
   test "the form shows the fields of each kind" do
@@ -218,5 +218,21 @@ class NotificationChannelsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 0, channel.reload.group_minutes
     get settings_notifications_path
     assert_select ".channel-group", 0
+  end
+
+  test "the hour and the time zone of the digest" do
+    sign_in users(:one)
+    channel = create_channel(daily_digest: true)
+    get edit_settings_notification_channel_path(channel)
+    assert_select "select[name='notification_channel[digest_hour]'] option[selected][value='8']"
+    assert_select "select[name='notification_channel[digest_time_zone]'] option[selected][value='Europe/Paris']"
+
+    patch settings_notification_channel_path(channel), params: { notification_channel: { digest_hour: 18, digest_time_zone: "Asia/Tokyo", digest_skip_quiet: "1" } }
+    assert_equal [ 18, "Asia/Tokyo", true ], channel.reload.values_at(:digest_hour, :digest_time_zone, :digest_skip_quiet)
+    get settings_notifications_path
+    assert_select ".channel-digest[title='Asia/Tokyo']", /18/
+
+    patch settings_notification_channel_path(channel), params: { notification_channel: { digest_time_zone: "Mars/Olympus" } }
+    assert_response :unprocessable_entity
   end
 end

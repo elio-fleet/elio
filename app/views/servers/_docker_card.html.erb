@@ -86,10 +86,11 @@
     <% end %>
 
     <% elsif section == "images" %>
+    <% muted = server.muted_problems.active.includes(:user).index_by(&:subject) %>
     <% if images.any? %>
       <div class="overflow-x-auto">
         <table class="table-dense">
-          <thead><tr><th class="pl-4">Image</th><th><%= t(".created") %></th><th class="text-right"><%= t("words.size") %></th><th><%= t(".used") %></th><th><%= t("words.registry") %></th><th class="pr-4"><%= t(".vulnerabilities") %></th></tr></thead>
+          <thead><tr><th class="pl-4">Image</th><th><%= t(".created") %></th><th class="text-right"><%= t("words.size") %></th><th><%= t(".used") %></th><th><%= t("words.registry") %></th><th><%= t(".vulnerabilities") %></th><th class="pr-4"></th></tr></thead>
           <tbody>
             <% images.sort_by { |image| [ image["used"] ? 0 : 1, image["reference"].to_s ] }.each do |image| %>
               <% scan = data.dig("scans", image["id"]) || {} %>
@@ -102,13 +103,21 @@
                 <td class="text-right text-xs tabular-nums"><%= human_bytes(image["size"]) %></td>
                 <td class="text-xs"><%= image["used"] ? t("words.yes") : tag.span(t("words.no"), class: "text-warn-ink") %></td>
                 <td class="text-xs"><%= image_update_badge(ImageUpdate.state_for(image, updates), updates[Array(image["tags"]).first]) %></td>
-                <td class="pr-4 text-xs">
+                <td class="text-xs">
                   <% if total.to_i.positive? %>
                     <%= link_to server_path(server, tab: "docker", section: "vulnerabilities"), class: "hover:underline" do %><strong class="<%= fixable.to_i.positive? ? "text-crit-ink" : "text-ink" %>"><%= total %></strong> <%= t(".including_fixable_html", fixable: fixable) %><% end %>
                   <% elsif scan["error"] %><span class="text-warn-ink" title="<%= scan["error"] %>"><%= scan["error"].truncate(60) %></span>
                   <% elsif scan["count"] %><span class="text-good-ink"><%= t(".none") %></span>
                   <% else %><span class="text-ink-3"><%= scan_label(scan["method"]) %></span><% end %>
                   <% if scan["at"] && scan["method"] != "none" %><span class="block text-[11px] text-ink-3"><%= scan_label(scan["method"]) %> · <%= relative_time_tag Time.zone.parse(scan["at"]) %><% if scan["shared_from"] %> · <span class="scan-shared"><%= t(".shared_from", server: scan["shared_from"]) %></span><% end %></span><% end %>
+                </td>
+                <td class="pr-4 text-right text-xs">
+                  <% if (problem = muted[MutedProblem.item_subject("image", image["reference"])]) %>
+                    <%= status_badge :neutral, t("muted_problems.muted_problem.badge"), class: "muted-badge", title: problem.note || t("muted_problems.muted_problem.seen", date: l(problem.until, format: :short)) %>
+                    <% if can?(:operate) %><%= button_to t("muted_problems.muted_problem.take_back"), server_muted_problem_path(server, problem), method: :delete, class: "take-back btn btn-ghost py-1 text-xs" %><% end %>
+                  <% elsif can?(:operate) && image["used"] && image["reference"].present? %>
+                    <%= render "muted_problems/menu", server: server, reference: { image: image["reference"] } %>
+                  <% end %>
                 </td>
               </tr>
             <% end %>
