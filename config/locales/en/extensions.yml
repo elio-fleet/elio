@@ -319,6 +319,7 @@ en:
         deploy_failed: failed
         deployments: Recent deployments
         open_in_coolify: open in Coolify
+        deployment_logs: Logs
         deploy_kinds:
           webhook: git webhook
           restart: restart
@@ -397,6 +398,9 @@ en:
         other: 'Connected to Technitium DNS Server %{version}: %{count} zones readable'
       writable: ". Warning: this token can also change or delete zones; Elio only needs to view them."
       http_warning: ". The address is in HTTP: the token travels unencrypted."
+      not_visible:
+        one: ". Chosen in the settings but not visible to this token: %{zones} (a typo, or no View permission on it)."
+        other: ". Chosen in the settings but not visible to this token: %{zones} (a typo, or no View permission on them)."
       invalid_token: 'Invalid or expired token: create a new one in Technitium.'
       api_error: 'Technitium refused the request: %{message}'
       not_json: 'Unexpected answer: is it the address of a Technitium DNS Server?'
@@ -411,6 +415,14 @@ en:
         unattached:
           one: "%{count} attached to no server"
           other: "%{count} attached to no server"
+        unreadable:
+          one: ". %{count} zone not read: %{zones}"
+          other: ". %{count} zones not read: %{zones}"
+      unreadable:
+        title: Zones not read at the last sync
+        reasons:
+          not_visible: Chosen in the settings, but the token does not see it (a typo, a deleted zone, or no View permission on it).
+          refused: 'Its records could not be read (%{message}); its previous records are kept.'
       help:
         title: Create a read-only API token in Technitium
         step1_html: "<strong>Administration → Groups</strong>: add a group (e.g. <code>Elio read-only</code>), and in <strong>Administration → Permissions</strong> give it <strong>View</strong> only on <strong>Zones</strong>."
@@ -459,6 +471,12 @@ en:
         one: "Coolify manages this server (coolify-proxy container), but no connection attaches it: its team or instance is not connected, or its address in Coolify is not the one Elio knows."
         other: "Coolify manages these servers (coolify-proxy container), but no connection attaches them: their team or instance is not connected, or their address in Coolify is not the one Elio knows."
       add_connection: Add a connection
+      project: Project
+      all_projects: All projects
+      environment: Environment
+      all_environments: All environments
+      state: State
+      all_states: All states
   coolify_helper:
     states:
       healthy: Running · healthy
@@ -484,6 +502,7 @@ en:
       clickhouse: ClickHouse
     dns_elsewhere: "The DNS points to %{targets}, not to this server"
     dns_missing: No DNS record for this domain
+    monitored: "Uptime Kuma probe %{name}: %{state}"
     no_domain: none
   coolify_resource:
     kinds:
