@@ -32,7 +32,7 @@
                 <span class="channel-group rounded-full bg-subtle px-2 py-0.5 text-xs font-medium text-ink-2"><%= t(channel.group_by_server? ? "notification_channel.group_by_server" : "notification_channel.group", count: channel.group_minutes) %></span>
               <% end %>
               <% if channel.daily_digest %>
-                <span class="channel-digest rounded-full bg-subtle px-2 py-0.5 text-xs font-medium text-ink-2"><%= t(".daily_digest") %></span>
+                <span class="channel-digest rounded-full bg-subtle px-2 py-0.5 text-xs font-medium text-ink-2" title="<%= channel.digest_zone %>"><%= t(".daily_digest", time: Automation.hour_options.dig(channel.digest_hour, 0)) %></span>
               <% end %>
             </h2>
             <p class="mt-1 break-all font-mono text-xs text-ink-3"><%= channel.masked_destination %></p>
