@@ -44,6 +44,17 @@ class Integrations::CoolifyTest < ActiveSupport::TestCase
                    "docker_version" => "29.9.2", "proxy" => "TRAEFIK", "domains" => %w[admin.example.com api.example.com n8n.example.com] }, servers["utils-1"].data)
   end
 
+  test "the Coolify host when Coolify is opened by its IP address" do
+    servers(:backup).update!(host: "192.0.2.35")
+    connection = enable_coolify.connections.first
+    fetched = Integrations::Coolify::Fetch.new(Integrations::Coolify.client(connection)).call
+    connection.update!(settings: connection.settings.merge("url" => "http://192.0.2.35:8000"))
+
+    Integrations::Coolify::Sync.new(connection, fetched).call
+    localhost = CoolifyResource.servers.find_by!(name: "localhost")
+    assert_equal [ servers(:backup), "instance" ], [ localhost.server, localhost.matched_by ]
+  end
+
   test "the resources with their server, project, environment and domains; unknown kinds skipped; no secret kept" do
     enable_coolify.connections.first.sync!
     resources = CoolifyResource.resources.index_by(&:name)
