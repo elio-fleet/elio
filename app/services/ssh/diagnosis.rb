@@ -35,9 +35,9 @@ class Ssh::Diagnosis
 
   def self.call(server, **options) = new(server, **options).call
 
-  def initialize(server, timeout: TIMEOUT, resolver: DEFAULT_RESOLVER, **connection_options)
+  def initialize(server, timeout: nil, resolver: DEFAULT_RESOLVER, **connection_options)
     @server = server
-    @timeout = timeout
+    @timeout = timeout || AppSetting.current.connect_timeout || TIMEOUT
     @resolver = resolver
     @connection_options = connection_options
     @steps = []

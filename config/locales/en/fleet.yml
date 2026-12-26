@@ -582,6 +582,7 @@ en:
       variant: "Variant: %{variant}"
       any_system: Any system
       shell: Sent as a script (sh -c)
+      low_priority: "Low priority (nice, ionice)"
       sudo: Prefixed with sudo -n
       timeout:
         one: Stopped after 1 second

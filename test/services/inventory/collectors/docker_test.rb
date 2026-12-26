@@ -11,7 +11,10 @@ class Inventory::Collectors::DockerTest < ActiveSupport::TestCase
   # Runs the collector against a fake server: the main command, then the scans.
   def collect(name, previous: nil, sudo: true, trivy: nil, packages: output(:image_packages), command_timeout: nil, df: nil, server: servers(:web))
     known_hosts = Rails.root.join("tmp", "test", "docker-#{SecureRandom.hex(4)}", "known_hosts")
+    # The scanners run behind the lines that lower their priority: the command itself.
+    plain = ->(command) { command.include?("exec\\ ") ? command[/\Asudo -n /].to_s + Shellwords.split(command).last.lines.last.delete_prefix("exec ") : command }
     handler = lambda do |command|
+      command = plain.call(command)
       if command.end_with?(Ssh::Commands.render("inventory.docker")) then FakeSsh::Response.new(output(name), "", 0)
       elsif command.end_with?(Ssh::Commands.render("inventory.docker_df")) then df || FakeSsh::Response.new(output(:df), "", 0)
       elsif command.include?("trivy image") then trivy || FakeSsh::Response.new(file_fixture("inventory/docker/trivy_report.txt").read, "", 0)
@@ -20,7 +23,7 @@ class Inventory::Collectors::DockerTest < ActiveSupport::TestCase
     end
     fake = FakeSsh.new(responses: { "sudo -n true" => FakeSsh::Response.new("", "", sudo ? 0 : 1) }, handler: handler)
     travel_to(NOW) do
-      [ Ssh::Connection.open(server, transport: fake, known_hosts_file: known_hosts, command_timeout: command_timeout) { |ssh| Collector.new(ssh, previous: previous).collect }, fake.commands ]
+      [ Ssh::Connection.open(server, transport: fake, known_hosts_file: known_hosts, command_timeout: command_timeout) { |ssh| Collector.new(ssh, previous: previous).collect }, fake.commands.map(&plain) ]
     end
   ensure
     FileUtils.rm_rf(known_hosts.dirname)
