@@ -107,6 +107,13 @@ fr:
       key: Clé
       open_in_coolify: Ouvrir dans Coolify
   tasks:
+    now:
+      title: "En ce moment"
+      counts: "%{running} en cours · %{waiting} en attente"
+      next: "Ensuite :"
+      more:
+        one: "et %{count} autre"
+        other: "et %{count} autres"
     progress:
       progress: Progression
     workers_warning:
@@ -191,6 +198,12 @@ fr:
         except_groups: 'Sauf les serveurs de :'
         except_group: Sauf %{group}
         group_checked_whole_fleet: 'Aucun groupe coché : tout le parc.'
+        queues: "Files d'attente"
+        queues_hint: "Ce qu'Elio fait en arrière-plan. La première file passe toujours avant les autres."
+        queue: "File"
+        queue_running: "En cours"
+        queue_waiting: "En attente"
+        queue_since: "depuis "
         intro_html: Collectes et vérifications lancées automatiquement, sur tout le parc ou sur certains groupes. Ce qu'elles détectent apparaît dans %{activity} et peut être notifié ; chaque passage est suivi dans %{tasks} (sauf les vérifications discrètes toutes les 15 minutes).
   automations_controller:
     saved_all: Automatisations enregistrées.
@@ -228,3 +241,16 @@ fr:
     rerun_label: "%{label} (relance)"
     rerun_failed_label: "%{label} (échecs relancés, %{servers})"
     orphaned: 'Interrompue : le job n''existe plus'
+  job_queues:
+    notifications:
+      label: "Notifications"
+      description: "Emails, webhooks et messages vers les canaux."
+    default:
+      label: "Courant"
+      description: "Travaux courts : accès expirés, contrôles de santé, premier inventaire d'un serveur."
+    inventory:
+      label: "Serveurs"
+      description: "Inventaires et scans de clés."
+    feeds:
+      label: "Téléchargements"
+      description: "Flux de vulnérabilités, notes des CVE, registres Docker, synchronisation des extensions."
