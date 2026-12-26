@@ -50,13 +50,13 @@ module IntegrationValues
       value = value(field.key)
       next if value.blank? || Integration.http_url?(value)
 
-      errors.add(:base, I18n.t("integration.url_expected", label: field.label))
+      errors.add(:base, I18n.t("integration.url_expected", label: field.label), field: field.key)
     end
   end
 
   def validate_required(message = "integration.required")
     fields.select(&:required).each do |field|
-      errors.add(:base, I18n.t(message, label: field.label)) if value(field.key).blank?
+      errors.add(:base, I18n.t(message, label: field.label), field: field.key) if value(field.key).blank?
     end
   end
 end

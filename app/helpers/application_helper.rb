@@ -39,6 +39,18 @@ module ApplicationHelper
                    **options
   end
 
+  # Why a field was refused, right below it.
+  def field_error(message, id: nil)
+    tag.p(message.to_s.upcase_first, id: id, class: "field-error mt-1 text-xs font-medium text-crit-ink")
+  end
+
+  # The error of a field that is not an attribute of its record (a setting
+  # kept in a JSON column): errors.add(:base, message, field: key).
+  def setting_error(record, key)
+    error = record.errors.find { |candidate| candidate.options[:field].to_s == key.to_s }
+    field_error(error.message, id: "#{key}-error") if error
+  end
+
   # "0 ligne", "1 ligne", "2 lignes": in French, 0 and 1 are singular
   # (Rails' pluralize only treats 1 as singular).
   def pluralize_fr(count, singular, plural)

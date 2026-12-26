@@ -15,7 +15,7 @@
     <% end %>
     <% if !@integration.enabled? && @integration.stored_data? %>
       <%= actions_menu id: "integration-actions" do %>
-        <%= menu_item t(".delete_data"), data_settings_integration_path(@integration.kind), icon: :trash, method: :delete, danger: true,
+        <%= menu_item t(".delete_data"), data_settings_integration_path(@integration.kind), icon: :trash, method: :delete, danger: true, confirm_name: @integration.label,
                       confirm: t(".delete_data_confirm", label: @integration.label) %>
       <% end %>
     <% end %>

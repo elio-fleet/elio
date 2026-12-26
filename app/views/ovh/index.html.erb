@@ -31,7 +31,7 @@
 <%= search_results_frame do %>
 <% if @pager.records.any? %>
   <div class="card overflow-x-auto">
-    <table id="ovh-resources" class="table-dense">
+    <table id="ovh-resources" data-controller="table-cards" class="table-dense table-cards">
       <thead>
         <tr>
           <% if @tab == "services" %><th class="pl-4"><%= t("words.service") %></th><th>Type</th><th><%= t("words.offer") %></th><th>Datacenter</th><th><%= t("words.expiry") %></th>

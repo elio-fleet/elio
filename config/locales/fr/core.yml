@@ -112,6 +112,7 @@ fr:
       label: Rechercher (⌘K)
       text: Rechercher…
     confirm_dialog:
+      type_name: "Pour confirmer, tapez"
       title: Êtes-vous sûr ?
       cancel: Annuler
       confirm: Confirmer
