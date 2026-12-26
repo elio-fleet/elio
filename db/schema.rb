@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -685,6 +685,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
     t.jsonb "download_validators", default: {}, null: false
     t.datetime "stale_alerted_at"
     t.boolean "matching", default: false, null: false
+    t.datetime "file_date"
     t.index ["source"], name: "index_vulnerability_feeds_on_source", unique: true
   end
 
