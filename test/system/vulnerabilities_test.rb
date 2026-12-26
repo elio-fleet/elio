@@ -17,6 +17,7 @@ class VulnerabilitiesSystemTest < ApplicationSystemTestCase
 
   test "a click on a CVE of the server opens its detail in a modal, closed with Escape" do
     visit server_path(servers(:web), tab: "vulnerabilities", view: "cves")
+    wait_for_ssh_check
 
     within("tr.server-vulnerability[data-cve='CVE-2024-6387']") do
       assert_selector ".cve-score", text: "8,1"
@@ -47,7 +48,7 @@ class VulnerabilitiesSystemTest < ApplicationSystemTestCase
     servers(:web).server_vulnerabilities.create!(origin: "host", source: "debian", cve: "CVE-2024-0003", source_package: "curl", packages: [ "curl" ],
                                                  installed_version: "1.0", fixed_version: "2.0", severity: "low")
     visit server_path(servers(:web), tab: "vulnerabilities")
-    assert_selector "turbo-frame[complete]:not([busy])", text: "Diagnostiquer" # the failed SSH check moves the page down: wait for it before clicking
+    wait_for_ssh_check
 
     assert_no_selector "li.fix-step"
     find("details.fix-plan summary").click
