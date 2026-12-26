@@ -33,6 +33,20 @@ class AutomationJobsTest < ActiveJob::TestCase
     assert task.started_at && task.finished_at
   end
 
+  test "a job run again (Elio restarted in the middle) follows the same items, without the servers gone meanwhile" do
+    automation = Automation.all_kinds.find { |candidate| candidate.kind == "keys_scan" }
+    task = automation.enqueue!(user: users(:one))
+    task.start!
+    task.add_items!(Server.all.to_a)
+    task.items.find_by!(server_name: "Web").finish!(:succeeded)
+    task.items.find_by!(server_name: "Database").start!
+    task.items.find_by!(server_name: "Backup").update_columns(server_id: nil)
+
+    stub_method(Keys::ServerScan, :call, Keys::ServerScan::Result.new(error_title: nil)) { RunAutomationJob.perform_now(automation, task) }
+    assert_equal Server.count, task.reload.items.count
+    assert_equal [ "succeeded", %w[succeeded] ], [ task.status, task.items.map(&:status).uniq ]
+  end
+
   test "RunAutomationJob marks its task failed when the run crashes" do
     automation = Automation.all_kinds.find { |automation| automation.kind == "keys_scan" }
     task = automation.enqueue!(user: users(:one))
@@ -59,6 +73,15 @@ class AutomationJobsTest < ActiveJob::TestCase
       assert_enqueued_with(job: RunAutomationJob, args: [ scan, task ])
       assert_equal Time.current, scan.reload.last_run_at
     end
+  end
+
+  test "an error in one check of the tick does not stop the automations" do
+    Automation.all_kinds.each { |automation| automation.update!(enabled: automation.kind == "keys_scan") }
+    boom = ->(*) { raise "boom" }
+    stub_method(MutedProblem, :expire!, boom) do
+      stub_method(Inventory::HealthStatus, :refresh_outdated!, boom) { RunDueAutomationsJob.perform_now }
+    end
+    assert_enqueued_jobs 1, only: RunAutomationJob
   end
 
   test "RunDueAutomationsJob ignores disabled automations" do

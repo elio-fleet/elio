@@ -53,7 +53,8 @@ module Vulnerabilities::Download
           end
           return { "etag" => response["etag"], "last_modified" => response["last-modified"] }.compact_blank
         else
-          raise Vulnerabilities::Error, I18n.t("vulnerabilities.download.http_error", code: response.code, uri: uri)
+          error = response.is_a?(Net::HTTPNotFound) || response.is_a?(Net::HTTPGone) ? Vulnerabilities::NotFound : Vulnerabilities::Error
+          raise error, I18n.t("vulnerabilities.download.http_error", code: response.code, uri: uri)
         end
       end
     end

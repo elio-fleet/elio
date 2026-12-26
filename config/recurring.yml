@@ -39,7 +39,7 @@ shared: &shared
     schedule: every hour at minute 50
   sweep_stale_tasks:
     class: SweepStaleTasksJob
-    schedule: every 15 minutes
+    schedule: every 5 minutes
   deliver_due_notification_batches:
     class: DeliverDueNotificationBatchesJob
     schedule: every 5 minutes

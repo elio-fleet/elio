@@ -84,9 +84,15 @@ class BackgroundTask < ApplicationRecord
   # The result in the reader's language when it was given as a LocalizedText.
   def result = localized_result ? LocalizedText.render(localized_result) : super
 
+  # A job run again (Elio restarted in the middle) finds the items of its
+  # first run: they wait again, those of the servers no longer concerned go.
   def add_items!(servers)
     now = Time.current
-    rows = servers.map { |server| { background_task_id: id, server_id: server.id, server_name: server.name, created_at: now, updated_at: now } }
+    items.unfinished.where.not(server_id: servers.map(&:id)).or(items.unfinished.where(server_id: nil)).delete_all
+    known = items.where(server_id: servers.map(&:id))
+    known_ids = known.pluck(:server_id).to_set
+    known.update_all(status: "queued", message: nil, started_at: nil, finished_at: nil, updated_at: now)
+    rows = servers.reject { |server| known_ids.include?(server.id) }.map { |server| { background_task_id: id, server_id: server.id, server_name: server.name, created_at: now, updated_at: now } }
     BackgroundTaskItem.insert_all!(rows) if rows.any?
     items.reset
   end
@@ -115,9 +121,12 @@ class BackgroundTask < ApplicationRecord
     self
   end
 
-  # A crash of the job itself (not of one server).
+  # A crash of the job itself (not of one server). Nothing to fail when the
+  # task ended meanwhile.
   def fail!(message)
     with_lock do
+      next if finished?
+
       items.where(status: %w[queued running]).update_all(status: "failed", message: I18n.t("background_task.interrupted"), finished_at: Time.current, updated_at: Time.current)
       update!(status: "failed", result: message, localized_result: nil, started_at: started_at || Time.current, finished_at: Time.current)
     end

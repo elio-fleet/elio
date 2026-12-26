@@ -48,6 +48,28 @@ class Vulnerabilities::UpdateTest < ActiveSupport::TestCase
     assert_equal %w[22.04 24.04], VulnerabilityFeed.for("ubuntu").releases
   end
 
+  test "Ubuntu: a release that cannot be downloaded does not stop the others" do
+    record_os(servers(:web), id: "ubuntu", codename: "noble", version_id: "24.04")
+    record_os(servers(:db), id: "ubuntu", codename: "groovy", version_id: "20.10")
+    download = ->(error) { ->(url, **, &block) { url.include?("20.10") ? raise(error, "HTTP") : block.call(ubuntu_osv_zip, {}) } }
+
+    stub_method(Vulnerabilities::Download, :open, download.(Vulnerabilities::NotFound)) { Vulnerabilities::Update.call("ubuntu") }
+    feed = VulnerabilityFeed.for("ubuntu")
+    assert_equal [ %w[24.04], %w[20.10], false ], [ feed.releases, feed.unavailable_releases, feed.failed? ]
+
+    Vulnerability.delete_all
+    travel 1.minute
+    stub_method(Vulnerabilities::Download, :open, download.(Vulnerabilities::Error)) do
+      assert_raises(Vulnerabilities::Error) { Vulnerabilities::Update.call("ubuntu") }
+    end
+    assert_equal 2, Vulnerability.where(release: "24.04").count
+    assert_equal "HTTP", VulnerabilityFeed.for("ubuntu").last_error, "still reported"
+
+    stub_method(Vulnerabilities::Download, :open, ->(*, **) { raise Vulnerabilities::NotFound, "HTTP" }) do
+      assert_raises(Vulnerabilities::Error) { Vulnerabilities::Update.call("ubuntu") }
+    end
+  end
+
   test "a file without any release of the fleet is refused and changes nothing" do
     record_os(servers(:web), codename: "bullseye", version_id: "11")
     error = assert_raises(Vulnerabilities::Error) { load_debian_feed }

@@ -32,7 +32,7 @@ class AutomationTest < ActiveSupport::TestCase
   test "due? and next_run_at" do
     automation = Automation.all_kinds.find { |automation| automation.kind == "keys_scan" }
     automation.update!(enabled: false)
-    freeze_time do
+    travel_to Time.current.beginning_of_minute do
       assert_not automation.due?
       assert_nil automation.next_run_at
 
@@ -47,6 +47,25 @@ class AutomationTest < ActiveSupport::TestCase
       automation.update!(last_run_at: 60.minutes.ago)
       assert automation.due?
     end
+  end
+
+  test "a daily run keeps its time, however long it takes or waits" do
+    automation = Automation.all_kinds.find { |candidate| candidate.kind == "keys_scan" }
+    automation.update!(interval_minutes: 1440, window_start_hour: 3, window_end_hour: 4, last_run_at: nil)
+    starts = []
+    travel_to Time.zone.local(2026, 3, 2, 3, 0, 2) do
+      40.times do
+        assert automation.due?, "due on #{Time.current}"
+        starts << Time.current
+        automation.enqueue!
+        travel 4.minutes # waits behind the other jobs
+        stub_method(Keys::ServerScan, :call, ->(*, **) { travel(3.minutes); Keys::ServerScan::Result.new(error_title: nil) }) { automation.run! }
+        travel_to starts.last - 1.second + 1.day # the tick is not to the second either
+        travel_to starts.last + 1.day if starts.last.sec.zero?
+      end
+    end
+    assert_equal [ 3 ], starts.map(&:hour).uniq
+    assert_equal 40, starts.map(&:to_date).uniq.size
   end
 
   test "the keys scan scans every server and counts the new keys without public_key" do

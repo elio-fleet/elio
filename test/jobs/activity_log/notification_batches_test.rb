@@ -150,6 +150,15 @@ class NotificationBatchesTest < ActiveJob::TestCase
     assert_match "1 serveur touché : Web\n", mail.body.to_s
   end
 
+  test "a channel that works again while its batch is postponed: tried at once" do
+    notify(:unknown_key_detected)
+    batch = NotificationBatch.sole
+    batch.channel.define_singleton_method(:claim_attempt!) { false } # retry_at is empty again
+    DeliverNotificationBatchJob.new.perform(batch)
+    assert_enqueued_with(job: DeliverNotificationBatchJob, args: [ batch ])
+    assert_in_delta Time.current, batch.reload.send_at, 5
+  end
+
   test "an error is recorded and tried again at the channel's next attempt; a paused or unsubscribed channel sends nothing" do
     notify(:unknown_key_detected)
     batch = NotificationBatch.sole

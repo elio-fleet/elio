@@ -134,6 +134,9 @@ class BackgroundTaskTest < ActiveSupport::TestCase
     assert task.localized_result, "kept when no result is given"
 
     task.fail!("boom")
+    assert_equal "succeeded", task.reload.status, "a task that ended meanwhile is left as it is"
+    task.update!(status: "running")
+    task.fail!("boom")
     assert_equal [ "boom", nil ], [ task.result, task.localized_result ]
   end
 

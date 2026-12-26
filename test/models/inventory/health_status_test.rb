@@ -18,6 +18,21 @@ class Inventory::HealthStatusTest < ActiveSupport::TestCase
 
   def evaluate = Inventory::HealthStatus.evaluate(@server.reload)
 
+  test "fixing one of several CVEs, timers or ports is not a new problem" do
+    reason = ->(key, **params) { [ Inventory::HealthStatus.reason("warn", key, **params).to_h.as_json ] }
+    news = ->(previous, current) { Inventory::HealthStatus.new_reasons(previous, current).size }
+
+    assert_equal 0, news.(reason.(:vulnerabilities, count: 2), reason.(:vulnerability, cve: "CVE-2026-0002"))
+    assert_equal 0, news.(reason.(:vulnerability, cve: "CVE-2026-0002"), reason.(:vulnerabilities, count: 2)), "new CVEs have their own event"
+    assert_equal 1, news.([], reason.(:vulnerability, cve: "CVE-2026-0002"))
+    assert_equal 0, news.(reason.(:timers_failed, count: 2, names_all: %w[a b]), reason.(:timer_failed, name: "b"))
+    assert_equal 1, news.(reason.(:timer_failed, name: "b"), reason.(:timers_failed, count: 2, names_all: %w[a b]))
+    ports = ->(*keys) { reason.(:ports_unexpected, count: keys.size, ports: keys.first(3).join(", "), names_all: keys) }
+    assert_equal 0, news.(ports.("1/tcp", "2/tcp", "3/tcp", "4/tcp"), ports.("2/tcp", "3/tcp", "4/tcp"))
+    assert_equal 0, news.(ports.("1/tcp", "2/tcp"), reason.(:port_unexpected, port: "2/tcp"))
+    assert_equal 1, news.(ports.("1/tcp", "2/tcp"), reason.(:port_unexpected, port: "5/tcp"))
+  end
+
   test "unknown before any health collection" do
     assert_equal Inventory::HealthStatus::Result.new(state: "unknown", reasons: []), evaluate
   end

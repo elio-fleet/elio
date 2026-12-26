@@ -43,21 +43,25 @@ class Inventory::HealthStatus
   # Parameters that measure a problem rather than name it: a disk going from
   # 91 to 92 % is the same problem, a second failed service is a new one.
   MEASURES = %w[percent ratio load count].freeze
-  # Parameters that detail a problem without being part of it: every failed
-  # unit (kept only to compare two readings, never shown), the containers
-  # named in a Docker reason about several.
-  DETAILS = %w[names_all containers].freeze
-  FAILED_UNITS_KEYS = %w[health.service_failed health.units_failed health.units_failed_more].freeze
+  # Parameters that detail a problem without being part of it: every item of
+  # a reason about several (kept to compare two readings, never shown), the
+  # first ones named in its text.
+  DETAILS = %w[names_all containers ports].freeze
+  PORT_KEYS = %w[health.port_unexpected health.ports_unexpected].freeze
+  CVE_KEYS = %w[health.vulnerability health.vulnerabilities].freeze
 
   # The stored reasons of `current` that were not in `previous`, or that went
-  # from warn to crit (Server#refresh_health! logs them). Failed units are one
-  # problem whatever their number: new only when a unit fails that had not
-  # (a unit that recovers changes the text, not the problems).
+  # from warn to crit (Server#refresh_health! logs them). The reasons about
+  # one or several items of the same family (units, containers, timers, ports)
+  # are one problem whatever their number: new only when an item appears, not
+  # when one of them recovers and the text changes. So are the CVEs, whose new
+  # ones have an event of their own (vulnerability_found).
   def self.new_reasons(previous, current)
     tones = Array(previous).to_h { |reason| [ identity(reason), reason["tone"] ] }
-    failed_before = Array(previous).select { |reason| failed_units?(reason) }.flat_map { |reason| failed_unit_names(reason) }
+    before = Array(previous).group_by { |reason| family(reason) }
     Array(current).select do |reason|
-      next (failed_unit_names(reason) - failed_before).any? if failed_units?(reason) && failed_before.any?
+      known = before[family(reason)] if family(reason)
+      next new_items?(known, reason) if known
 
       tone = tones[identity(reason)]
       tone.nil? || (reason["tone"] == "crit" && tone != "crit")
@@ -70,14 +74,26 @@ class Inventory::HealthStatus
     [ reason["key"] || reason["text"], (reason["params"] || {}).to_h.except(*MEASURES, *DETAILS) ]
   end
 
-  def self.failed_units?(reason) = reason.is_a?(Hash) && FAILED_UNITS_KEYS.include?(reason["key"])
+  def self.family(reason)
+    return unless reason.is_a?(Hash)
 
-  # Every unit a failed-units reason names (only the first ones in a reason
-  # stored before `names_all`).
-  def self.failed_unit_names(reason)
-    params = reason["params"] || {}
-    Array(params["names_all"]).presence || [ params["name"], *params["names"], *params["first_names"] ].compact
+    key = reason["key"]
+    MutedProblem::FAMILIES[key] || ("port" if PORT_KEYS.include?(key)) || ("cve" if CVE_KEYS.include?(key))
   end
+
+  # Whether a reason names an item the previous ones of its family did not.
+  # Not when one of them does not name them all (stored before `names_all`).
+  def self.new_items?(previous, reason)
+    before = previous.map { |known| item_names(known) }
+    now = item_names(reason)
+    before.all?(&:any?) && now.any? && (now - before.flatten).any?
+  end
+
+  def self.item_names(reason)
+    params = reason["params"] || {}
+    MutedProblem.names(reason).presence || [ params["port"] ].compact
+  end
+  private_class_method :new_items?, :item_names
 
   def self.reason(tone, key, **params) = Reason.new(tone: tone, key: key.to_s.include?(".") ? key.to_s : "health.#{key}", params: params)
 
@@ -101,7 +117,8 @@ class Inventory::HealthStatus
   # 11: alert severity of the server's groups, exploited CVEs (KEV) alert whatever their severity.
   # 12: every timer and container kept with the reasons that count them (names_all), problems set aside left out (MutedProblem).
   # 13: one OVHcloud reason per kind of problem, whatever the number of addresses.
-  VERSION = 13
+  # 14: every unexpected port kept with the reason that counts them (names_all).
+  VERSION = 14
 
   def self.refresh_outdated!
     setting = AppSetting.current
@@ -236,7 +253,7 @@ class Inventory::HealthStatus
     unexpected = Inventory::PortAnalysis.new(@server).unexpected_ports
     return [] if unexpected.empty?
 
-    [ unexpected.one? ? self.class.reason("warn", :port_unexpected, port: unexpected.first.key) : self.class.reason("warn", :ports_unexpected, count: unexpected.size, ports: unexpected.map(&:key).first(3).join(", ")) ]
+    [ unexpected.one? ? self.class.reason("warn", :port_unexpected, port: unexpected.first.key) : self.class.reason("warn", :ports_unexpected, count: unexpected.size, ports: unexpected.map(&:key).first(3).join(", "), names_all: unexpected.map(&:key)) ]
   end
 
   # The percentage is formatted by the language ("83 %" with a non-breaking

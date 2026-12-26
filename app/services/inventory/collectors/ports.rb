@@ -80,10 +80,8 @@ class Inventory::Collectors::Ports < Inventory::Collector
       parse_ufw(ufw).merge(ipv6_open_in_ip6tables(sections["ip6tables"].to_s))
     elsif present.(firewalld) && firewalld.match?(/^\s+target:/)
       parse_firewalld(firewalld, sections["firewalld_services"].to_s)
-    elsif present.(nft) && nft.include?("hook input")
-      parse_nft(nft)
-    elsif present.(iptables) && iptables.include?("-P INPUT")
-      parse_iptables(iptables, sections["ip6tables"].to_s)
+    elsif (netfilter = parse_netfilter((nft if present.(nft)), (iptables if present.(iptables)), sections["ip6tables"].to_s))
+      netfilter
     elsif [ ufw, firewalld, nft, iptables ].any? { |text| unreadable.(text) }
       { "tool" => "unknown", "active" => nil }
     else
@@ -162,18 +160,41 @@ class Inventory::Collectors::Ports < Inventory::Collector
   # nothing. Its table gives the family it filters: inet both, ip IPv4 only
   # (IPv6 is then open unless an ip6 or inet table drops it), ip6 IPv6 only.
   def self.parse_nft(text)
-    input = text[/chain input \{.*?\n\s*\}/m].to_s
-    policy = input[/policy (\w+);/, 1]
-    rules = input.lines.count { |line| line.match?(/\b(accept|drop|reject)\b/) && !line.include?("policy") }
-    return { "tool" => "none", "active" => false } if policy != "drop" && rules.zero?
+    chains = nft_input_chains(text)
+    policy = chains.any? { |chain| chain[:policy] == "drop" } ? "drop" : chains.first&.dig(:policy)
+    return { "tool" => "none", "active" => false } if policy != "drop" && chains.none? { |chain| chain[:rules].any? }
 
-    family = { "ip" => "ipv4", "ip6" => "ipv6" }[text[0, text.index(input)].scan(/^table (\w+) /).last&.first]
-    allowed = input.scan(/(tcp|udp) dport (\{[^}]+\}|\d+(?:-\d+)?) .*?accept/).flat_map do |proto, ports|
-      ports.delete("{} ").split(",").map { |port| { "rule" => "#{port.tr("-", ":")}/#{proto}", "family" => family }.compact }
+    allowed = chains.flat_map do |chain|
+      chain[:rules].join("\n").scan(/(tcp|udp) dport (\{[^}]+\}|\d+(?:-\d+)?) .*?accept/).flat_map do |proto, ports|
+        ports.delete("{} ").split(",").map { |port| { "rule" => "#{port.tr("-", ":")}/#{proto}", "family" => chain[:family] }.compact }
+      end
     end
-    ipv6_filtered = text.scan(/^table (?:ip6|inet) \S+ \{.*?^\}/m).any? { |table| table.match?(/hook input.*policy drop/) }
     { "tool" => "nftables", "active" => true, "default_incoming" => (policy == "drop" ? "deny" : policy), "allowed" => allowed.uniq,
-      "ipv6_open" => (true if family == "ipv4" && !ipv6_filtered) }.compact
+      "ipv6_open" => (true if chains.all? { |chain| chain[:family] == "ipv4" }) }.compact
+  end
+
+  # The chains that receive the incoming traffic, whatever their name
+  # ("input", "INPUT" when written by iptables-nft): their family (nil for
+  # both), policy and rules. Not those of fail2ban, which only ban addresses.
+  def self.nft_input_chains(text)
+    text.scan(/^table (\w+) \S+ \{(.*?)^\}/m).flat_map do |family, table|
+      table.scan(/^\s*chain (\S+) \{(.*?)\n\s*\}/m).filter_map do |name, body|
+        next unless body.include?("hook input") && !name.start_with?("f2b")
+
+        { family: { "ip" => "ipv4", "ip6" => "ipv6" }[family], policy: body[/policy (\w+);/, 1],
+          rules: body.lines.select { |line| line.match?(/\b(accept|drop|reject)\b/) && !line.include?("policy") } }
+      end
+    end
+  end
+
+  # nftables and iptables, nil when neither is readable. The rules written by
+  # iptables-nft show in both: read with iptables, which says their sources.
+  def self.parse_netfilter(nft, iptables, ip6tables)
+    by_nft = parse_nft(nft) if nft&.include?("hook input")
+    by_iptables = parse_iptables(iptables, ip6tables) if iptables&.include?("-P INPUT")
+    return by_nft || by_iptables unless by_nft && by_iptables&.dig("active")
+
+    by_nft["active"] && !nft.match?(/^\s*chain INPUT \{/) ? by_nft : by_iptables
   end
 
   # "-P INPUT ACCEPT" without any "-A INPUT" rule (the Debian default)

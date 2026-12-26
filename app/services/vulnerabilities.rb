@@ -4,6 +4,9 @@
 module Vulnerabilities
   class Error < StandardError; end
 
+  # The file of a feed does not exist (404): a release it no longer follows.
+  class NotFound < Error; end
+
   # Feed of a system ({ "id" => "debian", "codename" => "bookworm" } from the
   # os inventory or a Docker image): ["debian", "bookworm"], ["ubuntu", "24.04"], or nil.
   def self.target(os_data)

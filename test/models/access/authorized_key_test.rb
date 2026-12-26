@@ -6,6 +6,15 @@ class AuthorizedKeyTest < ActiveSupport::TestCase
     @type, @key = @ed25519.split(" ")
   end
 
+  test "an RSA key cut short is not a key: it cannot break the pages that show key sizes" do
+    whole = Base64.strict_encode64(OpenSSL::PKey::RSA.new(2048).public_key.to_blob)
+    assert_equal 2048, AuthorizedKey.parse("ssh-rsa #{whole}").sole.rsa_bits
+    [ 16, 20, 24, 28, 40, whole.length - 4 ].each do |length|
+      assert_empty AuthorizedKey.parse("ssh-rsa #{whole.first(length)} cut"), length.to_s
+    end
+    assert_nil AuthorizedKey.new(type: "ssh-rsa", key: Base64.strict_encode64([ 7, "ssh-rsa" ].pack("Na*"))).rsa_bits
+  end
+
   test "parses a key with a comment" do
     key = AuthorizedKey.parse(@ed25519).sole
 

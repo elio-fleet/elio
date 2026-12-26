@@ -34,6 +34,7 @@ class RotateSshKeyJob < ApplicationJob
         rotation.update!(servers_count: rotation.steps.count + servers.size)
         servers.each { |server| rotate(rotation, server) }
       end
+      rotation.update!(servers_count: rotation.steps.count) # without the servers deleted meanwhile
       rotation.finish!
     end
   ensure
@@ -47,12 +48,21 @@ class RotateSshKeyJob < ApplicationJob
   end
 
   def rotate(rotation, server)
+    return unless Server.exists?(server.id) # deleted since the list was read
+
     account = AuthorizedKeysAccount.login(server)
     install(rotation, server)
     verify_and_cleanup(rotation, server, account)
-    rotation.steps.create!(server: server, server_name: server.name, status: :rotated)
+    record(rotation, server, status: :rotated)
   rescue StepFailed => e
-    rotation.steps.create!(server: server, server_name: server.name, status: :failed, phase: e.phase, error_message: e.message)
+    record(rotation, server, status: :failed, phase: e.phase, error_message: e.message)
+  end
+
+  # Nothing to record for a server deleted while its key was being changed.
+  def record(rotation, server, **attributes)
+    rotation.transaction(requires_new: true) { rotation.steps.create!(server: server, server_name: server.name, **attributes) }
+  rescue ActiveRecord::InvalidForeignKey, ActiveRecord::RecordInvalid
+    raise if Server.exists?(server.id)
   end
 
   def install(rotation, server)

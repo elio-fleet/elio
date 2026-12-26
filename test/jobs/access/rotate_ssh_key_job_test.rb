@@ -84,6 +84,21 @@ class RotateSshKeyJobTest < ActiveJob::TestCase
     assert_equal 2, SshKey.app_keys.size
   end
 
+  test "a server deleted during the rotation does not stop it" do
+    fake = FakeServers.new
+    rotation = @rotation
+    fake.define_singleton_method(:check) do |server, key, token|
+      server.destroy! if server.name == "Backup"
+      Server.find_by(name: "Web")&.destroy! if server.name == "Database"
+      super(server, key, token)
+    end
+
+    run_job(rotation, fake)
+
+    assert_equal %w[Database], rotation.steps.reload.where.not(server_id: nil).map(&:server_name)
+    assert_equal :activated, rotation.reload.status
+  end
+
   test "retrying redoes only the failed servers" do
     run_job(@rotation, FakeServers.new("Database" => "verify"))
     fake = FakeServers.new

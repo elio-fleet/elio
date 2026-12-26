@@ -10,8 +10,8 @@ class StaleTasksTest < ActiveSupport::TestCase
     end.tap { |task| task.update_columns(created_at: created_at) }
   end
 
-  def sweep(live: [])
-    stub_method(StaleTasks, :live_job_ids, live) { StaleTasks.call }
+  def sweep(live: [], pending: live)
+    stub_method(StaleTasks, :live_job_ids, live) { stub_method(StaleTasks, :pending_job_ids, pending) { StaleTasks.call } }
   end
 
   test "a task item or an automation task remembers the id of its job" do
@@ -42,8 +42,7 @@ class StaleTasksTest < ActiveSupport::TestCase
     task = per_server_task
     recent = per_server_task(created_at: 2.hours.ago)
 
-    assert_equal 0, sweep(live: task.items.map(&:active_job_id))
-    assert_equal 0, sweep(live: task.items.map(&:active_job_id))
+    assert_equal 0, sweep(live: task.items.map(&:active_job_id), pending: (task.items + recent.items).map(&:active_job_id))
     assert task.items.reload.all? { |item| item.status == "queued" }
     assert recent.items.reload.all? { |item| item.status == "queued" }
   end
@@ -59,6 +58,35 @@ class StaleTasksTest < ActiveSupport::TestCase
     assert_equal 1, sweep
     assert_equal [ "failed", "Interrompue : le job n'existe plus" ], [ task.reload.status, task.result ]
     assert_not_nil task.finished_at
+  end
+
+  # The real tables of Solid Queue, made in the transaction of the test.
+  def with_solid_queue_tables
+    ActiveRecord::Migration.suppress_messages { load Rails.root.join("db/queue_schema.rb") }
+    [ SolidQueue::Job, SolidQueue::FailedExecution, SolidQueue::ReadyExecution, SolidQueue::ClaimedExecution, SolidQueue::Process ].each(&:reset_column_information)
+    yield
+  end
+
+  def solid_queue_job(task, **attributes)
+    SolidQueue::Job.insert!({ queue_name: "default", class_name: "RunAutomationJob", active_job_id: task.active_job_id, created_at: Time.current, updated_at: Time.current, **attributes }).first["id"]
+  end
+
+  test "Solid Queue says that the job failed or is gone: the task ends after a few minutes, not hours" do
+    with_solid_queue_tables do
+      automation = Automation.all_kinds.find { |candidate| candidate.kind == "keys_scan" }
+      failed, gone, waiting, held, recent = Array.new(5) { automation.enqueue!(user: nil, tracked: true) }
+      [ failed, gone, waiting, held ].each { |task| task.update_columns(created_at: 10.minutes.ago) }
+      SolidQueue::FailedExecution.insert!({ job_id: solid_queue_job(failed), error: "killed", created_at: Time.current })
+      SolidQueue::ReadyExecution.insert!({ job_id: solid_queue_job(waiting), queue_name: "default", priority: 0, created_at: Time.current })
+      SolidQueue::ClaimedExecution.insert!({ job_id: solid_queue_job(held), process_id: 999, created_at: Time.current })
+
+      assert_equal 2, StaleTasks.call
+      assert_equal %w[failed failed queued queued queued], [ failed, gone, waiting, held, recent ].map { |task| task.reload.status }
+
+      held.update_columns(created_at: 4.hours.ago)
+      assert_equal 1, StaleTasks.call, "held by a worker that no longer exists: after AFTER"
+      assert_equal %w[queued failed], [ waiting, held ].map { |task| task.reload.status }
+    end
   end
 
   test "a finished task is left alone" do

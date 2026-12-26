@@ -30,7 +30,9 @@ class ServerJournalTest < ActiveSupport::TestCase
     expired = Activity.record!(:key_expired, server: @server, public_key: public_keys(:alice), unix_user: "deploy", user: nil)
     unknown = Activity.record!(:unknown_key_detected, server: @server, unix_user: "deploy", key_name: "laptop")
 
-    assert_equal [ unknown, expired, @key ], entries(show: "access")
+    root = Activity.record!(:unknown_root_key_detected, server: @server, unix_user: "root", key_name: "intruder")
+
+    assert_equal [ root, unknown, expired, @key ], entries(show: "access")
   end
 
   test "the search reads the notes and the events, with the filter" do
