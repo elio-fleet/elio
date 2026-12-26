@@ -80,6 +80,13 @@ class AutomationJobsTest < ActiveJob::TestCase
     assert_equal "Base de vulnérabilités Debian Security Tracker non mise à jour depuis 5 jours", Activity.of_kind(:vulnerability_feed_failed).sole.summary
   end
 
+  test "RunDueAutomationsJob announces the end of support of a system" do
+    travel_to Time.zone.local(2026, 12, 26, 12)
+    servers(:web).update_columns(os_id: "ubuntu", os_version: "22.04", os_name: "Ubuntu 22.04.5 LTS")
+    RunDueAutomationsJob.perform_now
+    assert Activity.of_kind(:os_support_ending).one?
+  end
+
   test "on a new installation, the first tick creates the automations and starts every collection" do
     RunDueAutomationsJob.perform_now
 

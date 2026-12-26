@@ -55,6 +55,9 @@ en:
       problem_unmuted:
         label: Problem taken back
         description: "Someone took back a problem that was set aside."
+      os_support_ending:
+        label: End of support soon
+        description: "The security support of a system of the fleet ends in less than 6 months, then in less than 3 months."
       server_rebooted:
         label: Server rebooted
         description: A server has rebooted since the last inventory.
@@ -341,6 +344,9 @@ en:
       problem_seen: "“%{server}”: %{problem}, seen until %{date}"
       problem_ignored: "“%{server}”: %{problem}, ignored (%{note})"
       problem_unmuted: "“%{server}”: %{problem}, taken back"
+      os_support_ending:
+        one: "%{name}: security support ends on %{date} (less than %{months} months left), %{count} server"
+        other: "%{name}: security support ends on %{date} (less than %{months} months left), %{count} servers"
       vulnerability_feed_failed: 'Vulnerability feed %{feed} not updated: %{error}'
       vulnerability_feed_stale:
         one: Vulnerability feed %{feed} not updated for %{count} day

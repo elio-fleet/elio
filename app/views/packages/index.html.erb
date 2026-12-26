@@ -16,7 +16,8 @@
       <%= filter_bar_end do %>
         <% if @servers_without_inventory.positive? %><span class="text-xs text-ink-3"><%= t(".packages_inventory_yet_html", t: (t("count.servers_have", count: @servers_without_inventory))) %></span><% end %>
         <% if @q.blank? %>
-          <%= view_toggle [ [ "packages", t(".by_package"), :list_bullet, packages_path ], [ "servers", t(".by_server"), :server_stack, packages_path(view: "servers") ] ],
+          <%= view_toggle [ [ "packages", t(".by_package"), :list_bullet, packages_path ], [ "servers", t(".by_server"), :server_stack, packages_path(view: "servers") ],
+                          [ "systems", t(".by_system"), :calendar, packages_path(view: "systems") ] ],
                 current: @view, label: t(".group_by") %>
         <% end %>
       <% end %>
@@ -66,6 +67,8 @@
   <% else %>
     <div class="card"><%= empty_state t(".package_contains_html", q: @q), icon: :magnifying_glass %></div>
   <% end %>
+<% elsif @view == "systems" %>
+  <%= render "systems", releases: @releases %>
 <% elsif @view == "servers" %>
   <%= render "security_by_server", by_server: @by_server, pager: @pager %>
 <% else %>

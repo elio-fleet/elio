@@ -106,7 +106,7 @@ class AttentionList
   end
 
   def fleet_items
-    [ security_updates_item, vulnerabilities_item, exploited_item ].compact
+    [ security_updates_item, vulnerabilities_item, exploited_item, *ending_support_items ].compact
   end
 
   def docker_server_items
@@ -128,6 +128,18 @@ class AttentionList
     servers = @servers.select { |server| server.inventory("health")&.data&.dig("updates", "security").to_i.positive? }
     Item.new("warn", :shield_check, I18n.t("count.servers", count: servers.size), I18n.t("attention_list.security_updates", count: @summary.security_updates),
              I18n.t("attention_list.see_packages"), @routes.packages_path, servers.map { |server| server_ref(server) })
+  end
+
+  # A release whose support ends within 6 months: to plan, a warning in the
+  # last 3 (once past, it is a health reason of each server).
+  def ending_support_items
+    Inventory::OsReleases.of(@servers).filter_map do |release|
+      next unless (months = release.months_left)
+
+      Item.new(months > 3 ? "info" : "warn", :calendar, I18n.t("count.servers", count: release.servers.size),
+               I18n.t("attention_list.support_ending", name: release.name, date: I18n.l(release.status.date, format: :long)),
+               I18n.t("attention_list.see_systems"), @routes.packages_path(view: "systems"), release.servers.map { |server| server_ref(server) })
+    end
   end
 
   # Fixable CVEs at the alert severity of each server (VulnerabilityAlert), on the whole fleet:

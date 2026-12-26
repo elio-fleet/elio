@@ -76,6 +76,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_140000) do
     t.integer "activity_retention_days"
     t.integer "critical_retention_days"
     t.integer "health_retention_days", default: 30, null: false
+    t.jsonb "os_support_alerts", default: {}, null: false
   end
 
   create_table "automations", force: :cascade do |t|
@@ -528,6 +529,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_140000) do
     t.string "expected_ports"
     t.string "expected_containers"
     t.jsonb "health_thresholds", default: {}, null: false
+    t.string "vulnerabilities_basis"
     t.index "lower((host)::text), port, username", name: "index_servers_on_lower_host_port_username", unique: true
     t.index "lower((name)::text)", name: "index_servers_on_lower_name", unique: true
     t.index ["docker_status"], name: "index_servers_on_docker_status"
@@ -670,6 +672,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_140000) do
     t.jsonb "unavailable_releases", default: [], null: false
     t.jsonb "download_validators", default: {}, null: false
     t.datetime "stale_alerted_at"
+    t.boolean "matching", default: false, null: false
     t.index ["source"], name: "index_vulnerability_feeds_on_source", unique: true
   end
 

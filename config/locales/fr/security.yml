@@ -56,6 +56,7 @@ fr:
       see: Voir
       system: système
       vulnerability_page: Page de la vulnérabilité
+      temporary: "Ce n'est pas une CVE : Debian donne un identifiant provisoire (TEMP-…) à un problème de sécurité qui n'a pas encore de numéro CVE. Il n'a pas de score, et peut changer ou disparaître quand une CVE lui est attribuée."
       average_html: moyenne de %{t}
       score_yet: Pas encore de note
       risk_exploitation_within_30_html: de risque d'exploitation sous 30 jours, plus que %{epss_percentage} des CVE

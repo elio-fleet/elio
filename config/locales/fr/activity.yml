@@ -55,6 +55,9 @@ fr:
       problem_unmuted:
         label: Problème repris
         description: "Quelqu'un a repris un problème mis de côté."
+      os_support_ending:
+        label: Fin de support proche
+        description: "Le support de sécurité d'un système du parc se termine dans moins de 6 mois, puis dans moins de 3 mois."
       server_rebooted:
         label: Serveur redémarré
         description: Un serveur a redémarré depuis le dernier inventaire.
@@ -341,6 +344,9 @@ fr:
       problem_seen: "« %{server} » : %{problem}, vu jusqu'au %{date}"
       problem_ignored: "« %{server} » : %{problem}, ignoré (%{note})"
       problem_unmuted: "« %{server} » : %{problem}, repris"
+      os_support_ending:
+        one: "%{name} : le support de sécurité se termine le %{date} (dans moins de %{months} mois), %{count} serveur"
+        other: "%{name} : le support de sécurité se termine le %{date} (dans moins de %{months} mois), %{count} serveurs"
       vulnerability_feed_failed: 'Base de vulnérabilités %{feed} non mise à jour : %{error}'
       vulnerability_feed_stale:
         one: Base de vulnérabilités %{feed} non mise à jour depuis %{count} jour

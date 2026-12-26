@@ -149,6 +149,24 @@ class Vulnerabilities::UpdateTest < ActiveSupport::TestCase
     assert_not rows.where(source_package: "openssh").exists?(description: "matched before")
   end
 
+  test "an update interrupted before every server was matched: the next one matches them all, even with an unchanged file" do
+    record_os(servers(:web))
+    record_packages(servers(:web), [ dpkg("openssh-server", "1:9.2p1-2+deb12u2", source: "openssh") ])
+    load_debian_feed
+    assert_not VulnerabilityFeed.for("debian").matching
+
+    stub_method(Vulnerabilities::Matcher, :call_all, ->(*) { raise "stopped" }) do
+      assert_raises(RuntimeError) { load_debian_feed }
+    end
+    assert VulnerabilityFeed.for("debian").matching
+
+    rows = servers(:web).server_vulnerabilities
+    rows.update_all(description: "matched before")
+    load_debian_feed
+    assert_not rows.exists?(description: "matched before")
+    assert_not VulnerabilityFeed.for("debian").matching
+  end
+
   test "a CVE Debian starts to ignore is matched again and keeps that status on the server" do
     record_os(servers(:web))
     record_packages(servers(:web), [ dpkg("openssh-server", "1:9.2p1-2+deb12u3", source: "openssh") ])

@@ -75,22 +75,67 @@ module Vulnerabilities::Matcher
     end
   end
 
+  # Bumped when the matching itself changes (a new rule for signed packages…):
+  # every server is matched again in full at its next inventory.
+  VERSION = 1
+
   # `only`: the source packages to match again, the others keep their rows
   # (every package on the first match of a server).
-  def self.call(server, refresh_health: true, only: nil)
+  #
+  # `previous`: after an inventory, its dpkg packages before it (rows of
+  # PACKAGE_COLUMNS). Only the source packages whose binaries or versions
+  # changed are matched again, none when nothing changed; in full when the
+  # last match was not made from that previous list (another release or
+  # running kernel, a failed match, a new version of Elio's matching) or when
+  # the feed is being updated (VulnerabilityFeed#matching).
+  def self.call(server, refresh_health: true, only: nil, previous: nil)
     # Read from the database: during a collection, a copy loaded before it would hold the previous kernel.
     os = Inventory::Snapshot.find_by(server_id: server.id, category: "os")&.data || {}
     target = Vulnerabilities.target(os)
-    return unless target && VulnerabilityFeed.for(target.first).releases.include?(target.last)
+    return unless target
 
+    feed = VulnerabilityFeed.for(target.first)
+    return unless feed.releases.include?(target.last)
+
+    current = server.packages.where(manager: "dpkg").pluck(*PACKAGE_COLUMNS)
+    basis = basis(target, os["kernel"], current)
+    if previous
+      only = changed_sources(previous, current) if !feed.matching && server.vulnerabilities_basis == basis(target, os["kernel"], previous)
+    elsif server.vulnerabilities_basis != basis
+      only = nil
+    end
     only = nil if server.vulnerabilities_checked_at.nil?
-    packages = server.packages.where(manager: "dpkg").pluck(:name, :source_name, :source_version, :version)
-                     .map { |name, source, source_version, version| package(name, version, source: source, source_version: source_version) }
-    rows = affected(*target, packages, running_kernel: os["kernel"], only: only).map { |row| row.merge(server_id: server.id, origin: "host", image: nil) }
-    replace(server, rows, origin: "host", log: server.vulnerabilities_checked_at.present?, only: only)
-    server.update_columns(vulnerabilities_checked_at: Time.current)
-    server.refresh_health! if refresh_health
+    unless only&.empty?
+      packages = current.map { |name, source, source_version, version| package(name, version, source: source, source_version: source_version) }
+      rows = affected(*target, packages, running_kernel: os["kernel"], only: only).map { |row| row.merge(server_id: server.id, origin: "host", image: nil) }
+      replace(server, rows, origin: "host", log: server.vulnerabilities_checked_at.present?, only: only)
+    end
+    # The feed changed meanwhile: this match may hold old entries, the next inventory matches in full.
+    basis = nil if previous && (feed.matching || feed_state(feed) != [ feed.refreshed_at, feed.matching ])
+    server.update_columns(vulnerabilities_checked_at: Time.current, vulnerabilities_basis: basis)
+    server.refresh_health! if refresh_health && !only&.empty?
   end
+
+  PACKAGE_COLUMNS = %i[name source_name source_version version].freeze
+
+  # What a match is computed from, besides the feed: "1|debian|bookworm|6.1.0-25-amd64|<md5 of the packages>".
+  def self.basis(target, kernel, packages)
+    [ VERSION, *target, kernel, Digest::MD5.hexdigest(packages.map { |row| row.join("\t") }.sort.join("\n")) ].join("|")
+  end
+
+  def self.feed_state(feed) = VulnerabilityFeed.where(source: feed.source).pick(:refreshed_at, :matching)
+
+  # The feed packages (sources) whose installed binaries or versions differ
+  # between two lists of PACKAGE_COLUMNS rows, those gone included.
+  def self.changed_sources(previous, current)
+    by_source = lambda do |rows|
+      rows.map { |name, source, source_version, version| package(name, version, source: source, source_version: source_version) }
+          .group_by(&:source).transform_values { |packages| packages.map { |package| [ package.name, package.version ] }.sort }
+    end
+    before, after = by_source.(previous), by_source.(current)
+    (before.keys | after.keys).reject { |source| before[source] == after[source] }
+  end
+  private_class_method :basis, :feed_state, :changed_sources
 
   # CVEs of `packages` (Package) in a feed release: rows without server_id.
   # The oldest installed version of a source counts, except for the kernel:

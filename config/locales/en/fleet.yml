@@ -430,6 +430,8 @@ en:
     install_key: Install the key
     see_keys: See the keys
     no_inventory: No inventory yet
+    support_ending: "%{name}: support ends on %{date}"
+    see_systems: See the systems
     see_packages: See the updates
     see_vulnerabilities: See the vulnerabilities
     unknown_keys:

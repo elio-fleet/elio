@@ -145,4 +145,19 @@ class PackagesControllerTest < ActionDispatch::IntegrationTest
     assert_equal %w[server package installed_version available_version origin reboot], rows.first
     assert_equal [ [ "Database", "linux-image-amd64", "1", "2", "'=cmd", "true" ], [ "Web", "openssl", "3.0.14", "3.0.15", nil, "false" ] ], rows.drop(1)
   end
+
+  test "by system: the releases of the fleet, the end of their support and their servers" do
+    travel_to Time.zone.local(2026, 12, 26, 12)
+    servers(:web).update_columns(os_id: "ubuntu", os_version: "22.04", os_name: "Ubuntu 22.04.5 LTS")
+    servers(:db).update_columns(os_id: "debian", os_version: "12", os_name: "Debian GNU/Linux 12 (bookworm)")
+    sign_in users(:viewer)
+
+    get packages_path(view: "systems")
+
+    assert_equal [ "ubuntu 22.04", "debian 12" ], css_select("tr.system-release").map { |row| row["data-release"] }
+    assert_select "tr.system-release[data-state=soon]" do
+      assert_select ".end-of-life", text: /31 mai 2027/
+      assert_select "a[href=?]", server_path(servers(:web)), text: "Web"
+    end
+  end
 end

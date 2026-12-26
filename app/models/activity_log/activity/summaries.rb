@@ -77,6 +77,9 @@ module Activity::Summaries
       where = data["image"] ? Activity::Summaries.t(:in_image, image: data["image"], server: server_name) : target
       Activity::Summaries.t(:vulnerability_found, count: data["count"].to_i, where: where, cves: Array(data["cves"]).join(", ")) + Activity::Summaries.list(data["packages"])
     end,
+    os_support_ending: proc do
+      Activity::Summaries.t(:os_support_ending, name: data["name"], date: I18n.l(Date.iso8601(data["date"]), format: :long), months: data["months"], count: data["count"].to_i) + Activity::Summaries.list(data["servers"])
+    end,
     vulnerability_feed_failed: proc do
       next Activity::Summaries.t(:vulnerability_feed_stale, feed: data["feed"], count: data["days"].to_i) if data["days"]
 
