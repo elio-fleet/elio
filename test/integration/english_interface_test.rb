@@ -229,6 +229,10 @@ class EnglishInterfaceTest < ActionDispatch::IntegrationTest
     assert_english edit_settings_integration_path("manual_dns"), except: data
     assert_english new_settings_integration_connection_path("manual_dns"), except: data
     assert_english edit_settings_integration_connection_path("manual_dns", office), except: data + [ "h2", "textarea" ]
+    record = Dns::CsvEdit.new(office.value(:records)).records.first
+    assert_english settings_manual_dns_records_path(office), except: data
+    assert_english new_settings_manual_dns_record_path(office), except: data
+    assert_english edit_settings_manual_dns_record_path(office, record), except: data
   end
 
   test "the check finds French" do

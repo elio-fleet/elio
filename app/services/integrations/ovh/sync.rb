@@ -58,6 +58,11 @@ class Integrations::Ovh::Sync
       Activity.record!(:ovh_service_unmanaged, user: nil, service: service.name, kind: service.kind) if @integration.value(:alert_unmanaged_service)
     end
 
+    mitigated = Integrations::Ovh.mitigated_ips
+    once(state, "mitigated", mitigated.keys) do |ip|
+      Activity.record!(:ovh_mitigation, server: mitigated[ip].server, user: nil, ip: ip) if @integration.value(:alert_mitigation)
+    end
+
     @integration.update_columns(state: state)
   end
 

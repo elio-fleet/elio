@@ -106,6 +106,15 @@ class Inventory::Collectors::NetworkTest < ActiveSupport::TestCase
                  Inventory::Collectors::Network.changes(previous, data)
   end
 
+  test "tunnels that are off and have no address are left out, the others stay" do
+    links = [ { "ifname" => "tunl0", "link_type" => "ipip", "linkinfo" => { "info_kind" => "ipip" } }, { "ifname" => "sit1", "link_type" => "sit", "linkinfo" => { "info_kind" => "sit" } } ]
+    addresses = [ { "ifname" => "tunl0", "link_type" => "ipip", "flags" => [ "NOARP" ], "addr_info" => [] },
+                  { "ifname" => "sit1", "link_type" => "sit", "flags" => [ "NOARP" ], "addr_info" => [ { "family" => "inet", "local" => "10.9.0.1", "prefixlen" => 30, "scope" => "global" } ] },
+                  { "ifname" => "eth1", "link_type" => "ether", "flags" => [], "addr_info" => [] } ]
+    data = Inventory::Collectors::Network.parse(Hash.new("").merge("link" => links.to_json, "addr" => addresses.to_json))
+    assert_equal %w[sit1 eth1], data["interfaces"].map { |interface| interface["name"] }
+  end
+
   test "is part of the system inventory automation" do
     assert_equal %w[os network], Automation::KINDS.fetch(:inventory_os).categories
     assert_equal "Réseau", Inventory::Collector.label_for("network")

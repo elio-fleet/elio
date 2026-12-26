@@ -56,9 +56,14 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # The buttons are pressed by a DOM click, not at mouse coordinates: on a
   # slow machine the dialog may still be moving into place, and a click on
   # its backdrop cancels.
-  def accept_app_confirm(button = nil)
+  # type: the name to type first, for a deletion that asks for it.
+  def accept_app_confirm(button = nil, type: nil)
     yield
     dialog = page.document.find("#confirm-dialog[open]")
+    if type
+      assert dialog.find("[data-confirm-accept]", visible: :all).disabled?, "the name must be typed first"
+      dialog.find("#confirm-dialog-name").set(type)
+    end
     (button ? dialog.find_button(button) : dialog.find("[data-confirm-accept]")).execute_script("this.click()")
     page.document.assert_no_selector "#confirm-dialog[open]"
   end

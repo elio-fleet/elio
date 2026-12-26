@@ -42,7 +42,8 @@ class Integrations::Gandi::Sync
   def domain_row(domain, livedns)
     fqdn = domain["fqdn"].to_s.downcase
     { "fqdn" => fqdn, "expires_at" => domain.dig("dates", "registry_ends_at"), "autorenew" => autorenew?(domain["autorenew"]),
-      "livedns" => livedns.include?(fqdn) || domain.dig("nameserver", "current") == "livedns" }
+      "livedns" => livedns.include?(fqdn) || domain.dig("nameserver", "current") == "livedns",
+      "organization" => domain.dig("sharing_space", "id") || @integration.value(:organization) }.compact
   end
 
   # A boolean in the list of domains, an object ({ "enabled" }) in the details of one.

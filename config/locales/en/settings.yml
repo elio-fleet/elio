@@ -2,6 +2,8 @@ en:
   settings_controller:
     saved: Settings saved.
   settings:
+    onboardings_controller:
+      hidden: "Setup steps hidden."
     language:
       title: Language
       label: Default language

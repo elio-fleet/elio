@@ -169,4 +169,52 @@ class CoolifyControllerTest < ActionDispatch::IntegrationTest
     get ports_path
     assert_select ".coolify-port-owner", "n8n"
   end
+
+  test "the project of the servers in the fleet list, not while the extension is off" do
+    get servers_path
+    assert_select "##{ActionView::RecordIdentifier.dom_id(servers(:web))} a.coolify-projects", text: /Facturation/
+    @integration.update!(enabled: false)
+    get servers_path
+    assert_select "a.coolify-projects", 0
+  end
+
+  test "image vulnerabilities and deployments name the resource, on its tab and in Docker" do
+    api = CoolifyResource.find_by!(name: "api-facturation")
+    name = "#{api.uuid}-092157000000"
+    deployed = Time.zone.parse(api.deployments.first["at"])
+    servers(:web).inventory_snapshots.create!(category: "docker", status: "ok", collected_at: Time.current, checked_at: Time.current, data: { "docker" => "ok",
+      "containers" => [ { "name" => name, "image" => "registry.test/api:1", "state" => "running", "created_at" => (deployed + 1.minute).iso8601, "restarts" => 0 } ],
+      "images" => [ { "id" => "sha256:abc", "reference" => "registry.test/api:1", "tags" => [ "registry.test/api:1" ], "used" => true, "size" => 1 } ], "scans" => {} })
+    servers(:web).server_vulnerabilities.create!(cve: "CVE-2026-0001", source: "scanner", origin: "image", image: "registry.test/api:1", source_package: "openssl", packages: [ "libssl3" ],
+                                                 installed_version: "1", fixed_version: "2", severity: "high")
+
+    get server_path(servers(:web), tab: "coolify")
+    assert_select "tr.coolify-resource[data-uuid=#{api.uuid}] .coolify-image-cves", text: /1 CVE dans l'image, 1 corrigeable/
+    assert_select ".coolify-deployment .deployment-container", 1
+    get server_path(servers(:web), tab: "docker")
+    assert_select ".container-deployment", text: /623a4be/
+    get server_path(servers(:web), tab: "docker", section: "images")
+    assert_select ".image-resources", text: /api-facturation/
+    get docker_path(tab: "cves")
+    assert_select ".image-uses", text: /\(api-facturation\)/
+  end
+
+  test "a container created by hand has no deployment" do
+    api = CoolifyResource.find_by!(name: "api-facturation")
+    assert_nil api.deployment_of("created_at" => (Time.zone.parse(api.deployments.first["finished_at"]) + 1.day).iso8601)
+    assert_nil api.deployment_of("created_at" => nil)
+  end
+
+  test "probes: the resource behind a probe, and the domains without one" do
+    Integration.find_or_initialize_by(kind: "uptime_kuma").update!(enabled: true, settings: { "url" => "https://uptime.example.test" }, secrets: { "api_key" => "k" })
+    UptimeKumaMonitor.create!(monitor_id: 1, name: "API", monitor_type: "http", url: "https://api.example.com/up", status: 1, server: servers(:web))
+
+    get monitors_path
+    assert_select ".monitor-resource", text: /api-facturation/
+    assert_select "#suggested-monitors .suggested-monitor[data-domain='admin.example.com']", text: /back-office/
+    assert_select ".suggested-monitor[data-domain='api.example.com']", 0
+    assert_select "#suggested-monitors a[href='https://uptime.example.test/add']"
+    get server_path(servers(:web), tab: "monitors")
+    assert_select ".suggested-monitor[data-domain='admin.example.com']"
+  end
 end

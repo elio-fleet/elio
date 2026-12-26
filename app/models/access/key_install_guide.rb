@@ -1,7 +1,8 @@
 # The commands an admin copies to install Elio's public key on a server, for
 # the account Elio will log in with: root, an existing account with sudo, or a
 # dedicated account without privileges. Optionally restricts the key to Elio's
-# address (`from=`). Only shown on the settings page: Elio never runs them.
+# address (`from=`). Shown on the settings page and where the key is refused
+# (ssh_keys/setup_hint): Elio never runs them.
 class KeyInstallGuide
   ACCOUNTS = %w[root sudo dedicated].freeze
   DEFAULT_DEDICATED_USER = "elio"
@@ -18,6 +19,10 @@ class KeyInstallGuide
     @username = account_username(username.to_s.strip)
     @from = restriction(from.to_s.gsub(/\s+/, ""))
   end
+
+  # For the account Elio logs in to this server with: root, or another account
+  # (its own command, then the one giving it sudo).
+  def self.for(server, ssh_key) = new(ssh_key, account: server.username == "root" ? "root" : "sudo")
 
   def self.account_label(account) = I18n.t("key_install_guide.accounts.#{account}")
 

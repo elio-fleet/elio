@@ -1,0 +1,21 @@
+<%# The servers being handled, and those that wait (now: a RunningNow). %>
+<section id="running-now" class="card mb-4">
+  <div class="card-header">
+    <h2 class="text-sm font-semibold"><%= t("tasks.now.title") %></h2>
+    <span class="text-xs text-ink-3"><%= t("tasks.now.counts", running: now.running_count, waiting: now.waiting_count) %></span>
+  </div>
+  <ul class="divide-y divide-line">
+    <% now.running.each do |item| %>
+      <li class="running-item flex flex-wrap items-baseline gap-x-2 px-4 py-2 text-sm">
+        <span class="font-medium"><%= item.server ? link_to(item.server_name, server_path(item.server), class: "text-ink hover:text-accent") : item.server_name %></span>
+        <%= link_to item.task.label, task_path(item.task), class: "text-xs text-ink-3 hover:text-accent" %>
+        <% if item.started_at %><span class="ml-auto text-xs text-ink-3 tabular-nums"><%= task_duration(Time.current - item.started_at) %></span><% end %>
+      </li>
+    <% end %>
+    <% if now.waiting_count.positive? %>
+      <li class="waiting-items px-4 py-2 text-xs text-ink-3">
+        <%= t("tasks.now.next") %> <%= now.waiting.map(&:server_name).join(", ") %><% if now.waiting_count > now.waiting.size %> <%= t("tasks.now.more", count: now.waiting_count - now.waiting.size) %><% end %>
+      </li>
+    <% end %>
+  </ul>
+</section>

@@ -1,7 +1,9 @@
 # Runs an automation, followed by its BackgroundTask when there is one (the
 # quiet automations, every 15 minutes, have none).
 class RunAutomationJob < ApplicationJob
-  queue_as :default
+  # With the jobs of the same kind (Automation::Definition#queue).
+  queue_as { arguments.first.definition.queue }
+  queue_with_priority { QUEUES.fetch(arguments.first.definition.queue) }
 
   discard_on ActiveJob::DeserializationError
 

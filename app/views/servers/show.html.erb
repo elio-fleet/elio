@@ -30,7 +30,7 @@
         <%= menu_item t(".duplicate"), new_server_path(from: @server.id), icon: :server_stack %>
         <%= menu_item t(".commands"), server_commands_path(@server), icon: :document_text %>
         <%= menu_separator %>
-        <%= menu_item t("servers.delete_button.delete_server"), server_path(@server), icon: :trash, method: :delete, danger: true, class: "delete-server",
+        <%= menu_item t("servers.delete_button.delete_server"), server_path(@server), icon: :trash, method: :delete, danger: true, class: "delete-server", confirm_name: @server.name,
                       confirm: t("servers.delete_button.warning", server_name: @server.name) + (temporary.positive? ? t("servers.delete_button.temporary_warning", count: temporary) : ""),
                       data: { confirm_label: t("servers.delete_button.delete_server") } %>
       <% end %>
@@ -100,7 +100,10 @@
             <%= icon :clock, class: "h-3.5 w-3.5" %> <%= t(".temporary_accesses", count: @server.temporary_accesses.active.count) %>
           <% end %>
         </div>
-        <% if can?(:operate) %><%= render "servers/add_key_dialog", server: @server %><% end %>
+        <div class="flex flex-wrap items-center gap-2">
+          <%= render "server_prompts/dialog", server: @server, kind: :ssh %>
+          <% if can?(:operate) %><%= render "servers/add_key_dialog", server: @server %><% end %>
+        </div>
       </div>
       <div class="mt-4">
         <%= render "server_authorized_keys/frame", server: @server %>

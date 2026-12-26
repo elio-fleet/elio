@@ -79,7 +79,7 @@
   <div class="card overflow-x-auto" data-controller="modal">
     <%# The severity header goes back to the usual order (fixable, most serious first). %>
     <% sort_path = ->(sort) { vulnerabilities_path(request.query_parameters.except("page", "sort").merge("sort" => sort).compact) } %>
-    <table id="vulnerabilities" class="table-dense">
+    <table id="vulnerabilities" data-controller="table-cards" class="table-dense table-cards">
       <thead><tr><%= sort_header t(".severity"), sort_path.(nil), direction: ("desc" unless @sort), class: "pl-4" %><th><%= t("words.score") %></th>
         <%= sort_header "EPSS", sort_path.("epss"), direction: ("desc" if @sort == "epss"), sorted_on: "EPSS", class: "col-num" %><th>CVE</th><th><%= t(".packages") %></th><th><%= t(".servers") %></th><th class="pr-4"><%= t("words.fix") %></th></tr></thead>
       <tbody>

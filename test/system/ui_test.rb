@@ -209,7 +209,7 @@ class UiTest < ApplicationSystemTestCase
     stub_method(Keys::AuthorizedKeyRemoval, :call, remover) do
       visit public_key_path(alice)
       find(".actions-menu summary").click
-      accept_app_confirm { click_on "Retirer de tous les serveurs" }
+      accept_app_confirm(type: "Alice") { click_on "Retirer de tous les serveurs" }
 
       within("#key-accesses") do
         assert_selector "li.bulk-result.is-success", text: "Web"

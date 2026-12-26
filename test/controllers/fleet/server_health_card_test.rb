@@ -128,4 +128,21 @@ class ServerHealthCardTest < ActionDispatch::IntegrationTest
     get server_path(@server)
     assert_select "#server-health-details .health-empty"
   end
+
+  test "the reboots and deployments of the period are drawn on the charts and explained below" do
+    collect
+    @server.health_samples.delete_all
+    sign_in users(:viewer)
+    2.times { |i| @server.health_samples.create!(collected_at: (i + 1).hours.ago, load_percent: 10, memory_percent: 20, disk_percent: 30) }
+    Activity.record!(:server_rebooted, server: @server, user: nil, booted_at: 90.minutes.ago.iso8601)
+    2.times { Activity.record!(:coolify_deployed, server: @server, user: nil, application: "shop") }
+
+    get server_path(@server)
+    assert_select ".history-chart", 3
+    assert_select ".history-chart .chart-event[data-type=reboot]", 3
+    assert_select ".history-chart .chart-event[data-type=deployment]", 3 # the two at once share a line
+    assert_select ".chart-legend", text: /1 redémarrage.*2 déploiements/m
+    assert_select ".chart-maxima", 0
+    assert_select ".history-chart figcaption", text: /10\u00A0% maintenant/
+  end
 end
