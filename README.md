@@ -150,7 +150,7 @@ Supported: **Debian and Ubuntu** (others get health and system only), Docker, sn
 
 | For | Commands (read-only) |
 |---|---|
-| System, network | `/etc/os-release`, `uname`, `hostname`, `systemd-detect-virt`, `/proc`, `timedatectl`, `ip -j addr`, `ip -j link` |
+| System, network | `/etc/os-release`, `uname`, `hostname`, `systemd-detect-virt`, `/proc`, `timedatectl`, `ip -j addr`, `ip -j link`, `ip -j route`, `/etc/resolv.conf` |
 | Health | `/proc/loadavg`, `/proc/meminfo`, `df`, `/var/run/reboot-required`, `systemctl --failed` (and `show` of the failed units), `apt-get -s dist-upgrade` (simulation, only when the package database changed), `/proc/vmstat` (out-of-memory kills) |
 | Packages | `dpkg-query -W`, `apt list --upgradable`, `apt-cache policy` (repository of each package), the last lines of `/var/log/dpkg.log`, `snap list` |
 | Services, scheduled tasks | `systemctl list-units`, `show` of the loaded services and of the timers, `journalctl -u` of a failed unit or of the service a timer starts (only when an operator or admin opens its journal or output), `/etc/crontab`, `/etc/cron.d`, `/var/spool/cron` |
