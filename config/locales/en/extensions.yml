@@ -701,6 +701,11 @@ en:
     permit: allow
     deny: deny
   uptime_kuma_helper:
+    days:
+      one: "%{count} day"
+      other: "%{count} days"
+    expired: expired
+    response_over_24_h: "Response time over 24 hours: %{low} to %{high} ms"
     states:
       up: Up
       down: Down

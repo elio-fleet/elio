@@ -186,6 +186,18 @@ fr:
         start: il y a 1 an
         middle: 6 mois
     now_axis: maintenant
+    average_and_maximum: "moyenne %{average} · maximum %{maximum}"
+    chart_maxima: "maximum de chaque jour"
+    chart_events:
+      reboot:
+        one: "%{count} redémarrage ou mise à niveau du système"
+        other: "%{count} redémarrages ou mises à niveau du système"
+      deployment:
+        one: "%{count} déploiement"
+        other: "%{count} déploiements"
+      deploy_failed:
+        one: "%{count} déploiement échoué"
+        other: "%{count} déploiements échoués"
     breadcrumb: Fil d'Ariane
     more_actions: Plus d'actions
     more: Plus

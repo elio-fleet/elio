@@ -1,5 +1,5 @@
 <%# Health of the server: figures of the last inventory (Inventory::Collectors::Health), 24-hour sparklines, the disk trend (Inventory::DiskTrend),
-    disks, and charts over a period (Inventory::HealthHistory, ?period=). Locals: server; @health_history, @chart_history, @disk_trend from the controller. %>
+    disks, and charts over a period (Inventory::HealthHistory, ?period=). Locals: server; @health_history, @chart_history, @chart_events, @disk_trend from the controller. %>
 <% snapshot = server.inventory("health") %>
 <% health = snapshot&.collected? ? snapshot.data : nil %>
 <% thresholds = Inventory::HealthThresholds.new(server, app_settings) %>
@@ -75,13 +75,14 @@
           <%= filter_chip Inventory::HealthHistory.period_label(key), server_path(server, period: key, anchor: "disks-charts"), active: key == chart %>
         <% end %>
       </nav>
-      <% points = @chart_history.points %>
+      <% axis = { from: @chart_history.from, to: @chart_history.to, period: chart, events: @chart_events } %>
       <div class="health-history grid gap-4 px-4 pb-4 sm:grid-cols-3">
-        <%= history_chart points.map { |time, load, _, _| [ time, load ] }, label: t(".load_processors"), from: @chart_history.from, to: @chart_history.to, period: chart %>
-        <%= history_chart points.map { |time, _, memory, _| [ time, memory ] }, label: t(".memory"), threshold: thresholds.memory_warn, from: @chart_history.from, to: @chart_history.to, period: chart %>
-        <%= history_chart points.map { |time, _, _, disk| [ time, disk ] }, label: t(".fullest_disk"), threshold: thresholds.disk_warn, from: @chart_history.from, to: @chart_history.to, period: chart,
+        <%= history_chart @chart_history.series(:load), label: t(".load_processors"), **axis %>
+        <%= history_chart @chart_history.series(:memory), label: t(".memory"), threshold: thresholds.memory_warn, **axis %>
+        <%= history_chart @chart_history.series(:disk), label: t(".fullest_disk"), threshold: thresholds.disk_warn, **axis,
                           color: (fullest && fullest["used_percent"] >= thresholds.disk_crit ? "var(--color-crit)" : "var(--color-accent)") %>
       </div>
+      <%= chart_legend @chart_events, maxima: @chart_history.daily? %>
     </details>
   <% elsif snapshot&.failed? %>
     <p class="inventory-error px-4 py-4 text-sm text-crit-ink"><%= snapshot.message %></p>

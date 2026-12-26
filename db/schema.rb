@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_250000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -272,6 +272,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
     t.float "load_percent"
     t.float "memory_percent"
     t.float "disk_percent"
+    t.float "load_max"
+    t.float "memory_max"
+    t.float "disk_max"
+    t.boolean "daily", default: false, null: false
     t.index ["collected_at"], name: "index_inventory_health_samples_on_collected_at"
     t.index ["server_id", "collected_at"], name: "index_inventory_health_samples_on_server_id_and_collected_at"
   end
@@ -620,6 +624,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
     t.index ["server_id"], name: "index_uptime_kuma_monitors_on_server_id"
   end
 
+  create_table "uptime_kuma_samples", force: :cascade do |t|
+    t.bigint "uptime_kuma_monitor_id", null: false
+    t.datetime "recorded_at", null: false
+    t.float "response_time_ms", null: false
+    t.index ["recorded_at"], name: "index_uptime_kuma_samples_on_recorded_at"
+    t.index ["uptime_kuma_monitor_id", "recorded_at"], name: "idx_on_uptime_kuma_monitor_id_recorded_at_f42f20ae35"
+  end
+
   create_table "users", force: :cascade do |t|
     t.string "email", default: "", null: false
     t.string "encrypted_password", default: "", null: false
@@ -729,4 +741,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
   add_foreign_key "temporary_accesses", "servers", on_delete: :cascade
   add_foreign_key "tolerated_keys", "users", on_delete: :nullify
   add_foreign_key "uptime_kuma_monitors", "servers", on_delete: :nullify
+  add_foreign_key "uptime_kuma_samples", "uptime_kuma_monitors", on_delete: :cascade
 end

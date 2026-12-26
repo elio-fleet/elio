@@ -186,6 +186,18 @@ en:
         start: 1 year ago
         middle: 6 months
     now_axis: now
+    average_and_maximum: "average %{average} · maximum %{maximum}"
+    chart_maxima: "maximum of each day"
+    chart_events:
+      reboot:
+        one: "%{count} reboot or system upgrade"
+        other: "%{count} reboots or system upgrades"
+      deployment:
+        one: "%{count} deployment"
+        other: "%{count} deployments"
+      deploy_failed:
+        one: "%{count} failed deployment"
+        other: "%{count} failed deployments"
     breadcrumb: Breadcrumb
     more_actions: More actions
     more: More
