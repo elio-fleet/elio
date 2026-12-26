@@ -46,6 +46,8 @@ Rails.application.routes.draw do
     resources :temporary_accesses, only: %i[index update], path: "temporary-accesses"
     resources :notes, only: %i[create edit update destroy], controller: "server_notes" do
       post :preview, on: :collection
+      # Pinned at the top of the server's page.
+      resource :pin, only: %i[create destroy], controller: "server_note_pins"
     end
   end
   resource :server_pings, only: :create, path: "servers/pings"

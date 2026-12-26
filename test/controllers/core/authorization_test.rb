@@ -137,6 +137,7 @@ class AuthorizationTest < ActionDispatch::IntegrationTest
       "extend a temporary access" => -> { patch server_temporary_access_path(servers(:web), 0), params: { duration: "60" } }
     },
     administer: {
+      "pin someone else's note" => -> { post server_note_pin_path(servers(:web), servers(:web).notes.create!(body: "x", user: nil)) },
       "DNS alerts" => -> { patch settings_dns_alerts_path, params: { dns_alerts: { outside: "1" } } },
       "general settings" => -> { get settings_path },
       "save the general settings" => -> { patch settings_path, params: { app_setting: { default_locale: "fr" } } },

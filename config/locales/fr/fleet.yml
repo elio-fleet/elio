@@ -489,10 +489,19 @@ fr:
       edit: Modifier
       delete: Supprimer
       delete_confirm: Cette note sera supprimée.
+      pinned: épinglée
+      pin: Épingler
+      unpin: Désépingler
+    pinned:
+      title: Notes épinglées
+      in_journal: Dans le journal
   server_notes_controller:
     added: Note ajoutée.
     updated: Note modifiée.
     deleted: Note supprimée.
+  server_note_pins_controller:
+    pinned: Note épinglée en haut de la page du serveur.
+    unpinned: Note désépinglée.
   my_key_accesses_controller:
     no_key: "Aucune clé n'est à vous : choisissez-la d'abord dans « Mes clés SSH »."
     added: "« %{name} » ajoutée sur le compte %{account} pendant %{label}, jusqu'à %{time}."
