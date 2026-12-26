@@ -8,7 +8,7 @@ class MutedProblemsSystemTest < ApplicationSystemTestCase
     servers(:web).refresh_health!
     sign_in users(:operator)
     visit server_path(servers(:web))
-    assert_selector "turbo-frame[complete]:not([busy])", text: "Diagnostiquer" # the failed SSH check moves the page down
+    wait_for_ssh_check
 
     within("#server-attention .attention-item", text: "nginx") do
       find(".actions-menu summary").click
@@ -16,7 +16,7 @@ class MutedProblemsSystemTest < ApplicationSystemTestCase
     end
     assert_selector "#flash .toast", text: "Problème marqué comme vu pour 7 jours."
     assert_no_selector "#server-attention .attention-item", text: "nginx"
-    assert_selector "turbo-frame[complete]:not([busy])", text: "Diagnostiquer" # the failed SSH check moves the page down
+    wait_for_ssh_check
 
     within("#server-attention .attention-item", text: "Horloge") do
       find(".actions-menu summary").click
@@ -37,7 +37,7 @@ class MutedProblemsSystemTest < ApplicationSystemTestCase
     CveScore.create!(cve: "CVE-2026-0001", provider_key: "nvd", score: 9.8, fetched_at: Time.current)
     sign_in users(:operator)
     visit server_path(servers(:web), tab: "vulnerabilities", view: "cves")
-    assert_selector "turbo-frame[complete]:not([busy])", text: "Diagnostiquer" # the failed SSH check moves the page down
+    wait_for_ssh_check
     click_on "CVE-2026-0001"
 
     within("dialog[open] .detail-on-server") do
@@ -54,7 +54,7 @@ class MutedProblemsSystemTest < ApplicationSystemTestCase
                                               data: { "docker" => "ok", "containers" => [], "images" => [ { "id" => "sha256:abc", "tags" => [ "nginx:1.27" ], "reference" => "nginx:1.27", "used" => true } ] })
     sign_in users(:operator)
     visit server_path(servers(:web), tab: "docker", section: "images")
-    assert_selector "turbo-frame[complete]:not([busy])", text: "Diagnostiquer" # the failed SSH check moves the page down
+    wait_for_ssh_check
 
     within(".docker-image") do
       find(".actions-menu summary").click

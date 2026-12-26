@@ -37,6 +37,14 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   # next test (and slow it down) once this one is over.
   teardown { page.has_no_selector?("turbo-frame[busy]", wait: 10) }
 
+  # A server's page checks its SSH access on display, and the failure (always,
+  # in these tests) moves the rest of the page down: a click made at that
+  # moment lands beside its target. To call before the first click, and again
+  # after a change of tab, which loads the page again.
+  def wait_for_ssh_check
+    page.document.assert_selector "turbo-frame[complete]:not([busy])", text: "Diagnostiquer"
+  end
+
   # The fleet page's actions are in its "Actions" menu.
   def fleet_action(label)
     find("#fleet-actions summary").click

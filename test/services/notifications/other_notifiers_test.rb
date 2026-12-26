@@ -82,6 +82,7 @@ class Notifications::OtherNotifiersTest < ActiveSupport::TestCase
     assert_equal({ critical: 0, warning: 1, info: 1 }, digest.counts)
     assert_match(/\AParc : \d\/3 en ligne/, digest.lines.first)
     assert_includes digest.lines, "- Port public ouvert : Port 3306/tcp ouvert publiquement sur « Web » (mysql @everyone *bold*)"
+    Server.update_all(reachable: true, health_status: "ok")
     assert_equal [ "Rien à signaler." ], NotificationDigest.new(from: 10.days.ago, to: 9.days.ago).lines.last(1)
   end
 end

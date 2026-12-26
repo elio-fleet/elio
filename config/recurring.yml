@@ -21,7 +21,7 @@ shared: &shared
     schedule: every minute
   notification_digests:
     class: NotificationDigestJob
-    schedule: every day at 8am
+    schedule: every hour at minute 0
   purge_health_samples:
     class: Inventory::PurgeHealthSamplesJob
     schedule: every day at 4am

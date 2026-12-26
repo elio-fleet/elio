@@ -7,6 +7,7 @@ class TasksTest < ApplicationSystemTestCase
 
   test "an inventory started from a server page is followed until it ends" do
     visit server_path(servers(:web))
+    wait_for_ssh_check
     click_on "Actualiser l'inventaire"
 
     assert_selector "h1", text: "Inventaire de « Web »"
