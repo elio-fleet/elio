@@ -83,8 +83,20 @@ class Inventory::Collection
 
   def log_changes(collector, previous, data)
     collector.changes(previous, data).each do |change|
-      Activity.record!(change.fetch(:kind), server: @server, user: nil, **change.fetch(:data, {}))
+      details = change.fetch(:data, {})
+      details = details.merge(was_required: reboot_was_required?(details[:previous_boot_at])).compact if change.fetch(:kind) == :server_rebooted
+      Activity.record!(change.fetch(:kind), server: @server, user: nil, **details)
     end
+  end
+
+  # Whether the server asked for a reboot since its previous boot (only a
+  # reboot lifts it); nil when its health was never read.
+  def reboot_was_required?(previous_boot_at)
+    health = @server.inventory("health")
+    return unless health&.collected?
+
+    required_at = health.data["reboot_last_required_at"]
+    required_at.present? && Time.iso8601(required_at) > Time.iso8601(previous_boot_at)
   end
 
   def error_outcome(message) = Inventory::Collector::Outcome.new(status: "error", data: {}, message: message)

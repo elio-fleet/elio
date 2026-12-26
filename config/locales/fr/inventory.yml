@@ -63,6 +63,7 @@ fr:
       commands: les commandes marquées root
       fix_html: "Ces informations ne se lisent qu'en root : se connecter en root, ou permettre à ce compte d'utiliser sudo sans mot de passe (<code>NOPASSWD</code>, commande dans les réglages, section clé SSH). Pour Docker seul, ajouter le compte au groupe docker suffit. Elio ne propose pas de ligne sudoers limitée à ses propres commandes : il en lance trop en root (voir %{commands}) pour qu'une telle ligne reste complète."
     system_card:
+      restarts: Redémarrages et mises à niveau
       machine: Machine
       system: Système
       read_html: relevé %{collected_at}

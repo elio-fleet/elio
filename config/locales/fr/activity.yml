@@ -309,6 +309,9 @@ fr:
       server_back_online: "« %{server} » répond à nouveau"
       os_upgraded: "« %{server} » est passé de %{from} à %{to}"
       server_rebooted: "« %{server} » a redémarré"
+      reboot_new_kernel: "nouveau noyau, %{from} → %{to}"
+      reboot_was_required: il était requis
+      reboot_not_required: pas requis aux derniers relevés
       health_warning: "« %{server} » est à surveiller : %{reasons}"
       health_warning_new: "Nouveau problème sur « %{server} », toujours à surveiller : %{reasons}"
       health_critical: "« %{server} » est en état critique : %{reasons}"
