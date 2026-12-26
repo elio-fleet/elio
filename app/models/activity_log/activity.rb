@@ -29,6 +29,7 @@ class Activity < ApplicationRecord
     Kind.new(:server_unreachable, :servers, :warning),
     Kind.new(:server_back_online, :servers, :info),
     Kind.new(:os_upgraded, :servers, :info),
+    Kind.new(:os_support_ending, :servers, :warning),
     Kind.new(:server_rebooted, :servers, :info),
     Kind.new(:health_warning, :servers, :warning),
     Kind.new(:health_critical, :servers, :critical),

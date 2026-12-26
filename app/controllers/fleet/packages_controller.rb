@@ -3,12 +3,13 @@
 # servers that have them, the exact name first; without a search, the pending
 # security updates, by package (paged by name) or by server (?view=servers,
 # with the apt command that installs them all, shown and never run by Elio),
-# and as .csv for a spreadsheet.
+# and as .csv for a spreadsheet; ?view=systems, the releases of the fleet and
+# the end of their support.
 class PackagesController < ApplicationController
   RESULTS_PER_PAGE = 25
   SECURITY_PER_PAGE = 50
   SERVERS_PER_PAGE = 20
-  VIEWS = %w[packages servers].freeze
+  VIEWS = %w[packages servers systems].freeze
 
   def index
     return export if request.format.csv?
@@ -23,7 +24,11 @@ class PackagesController < ApplicationController
       @versions = @results.transform_values { |rows| newest_first(rows.group_by(&:version)) }
     else
       @view = VIEWS.include?(params[:view]) ? params[:view] : VIEWS.first
-      @view == "servers" ? by_server : by_package
+      case @view
+      when "servers" then by_server
+      when "systems" then @releases = Inventory::OsReleases.of(Server.all)
+      else by_package
+      end
     end
     @servers_without_inventory = Server.where.not(id: Inventory::Package.select(:server_id)).count
   end
