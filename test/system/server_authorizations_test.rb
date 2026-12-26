@@ -23,6 +23,7 @@ class ServerAuthorizationsTest < ApplicationSystemTestCase
     stub_method(Keys::AuthorizedKeysReader, :call_all, keys_read(reader)) do
       stub_method(Keys::PublicKeyAuthorization, :call, authorizer) do
         visit server_path(servers(:web), tab: "keys")
+        wait_for_ssh_check
 
         assert_selector "li.authorized-key", count: 1
         open_add_key_dialog
@@ -51,6 +52,7 @@ class ServerAuthorizationsTest < ApplicationSystemTestCase
     stub_method(Keys::AuthorizedKeysReader, :call_all, keys_read(reader)) do
       stub_method(Keys::PublicKeyAuthorization, :call, authorizer) do
         visit server_path(servers(:web), tab: "keys")
+        wait_for_ssh_check
 
         open_add_key_dialog
         within("dialog.add-key-dialog[open]") do
@@ -83,6 +85,7 @@ class ServerAuthorizationsTest < ApplicationSystemTestCase
     stub_method(Keys::AuthorizedKeysReader, :call_all, keys_read(reader)) do
       stub_method(Keys::PublicKeyAuthorization, :call, authorizer) do
         visit server_path(servers(:web), tab: "keys")
+        wait_for_ssh_check
         assert_selector "li.authorized-key", count: 1
 
         open_add_key_dialog
@@ -124,6 +127,7 @@ class ServerAuthorizationsTest < ApplicationSystemTestCase
     stub_method(Keys::AuthorizedKeysReader, :call_all, read_all) do
       stub_method(Keys::PublicKeyAuthorization, :call, authorizer) do
         visit server_path(servers(:web), tab: "keys")
+        wait_for_ssh_check
 
         open_add_key_dialog
         within("dialog.add-key-dialog[open]") do

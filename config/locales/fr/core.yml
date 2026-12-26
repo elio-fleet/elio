@@ -18,6 +18,31 @@ fr:
     settings: Paramètres
     server_groups: Groupes de serveurs
     account: Mon compte
+  sidebar_counts:
+    unreachable:
+      one: "%{count} serveur injoignable sur %{total}"
+      other: "%{count} serveurs injoignables sur %{total}"
+    servers:
+      one: "%{count} serveur"
+      other: "%{count} serveurs"
+    temporary_accesses:
+      one: "%{count} accès temporaire en cours"
+      other: "%{count} accès temporaires en cours"
+    vulnerabilities:
+      one: "%{count} vulnérabilité corrigeable qui alerte"
+      other: "%{count} vulnérabilités corrigeables qui alertent"
+    docker_critical:
+      one: "%{count} serveur avec un problème Docker critique"
+      other: "%{count} serveurs avec un problème Docker critique"
+    docker_warning:
+      one: "%{count} serveur avec un problème Docker à surveiller"
+      other: "%{count} serveurs avec un problème Docker à surveiller"
+    scheduled_tasks:
+      one: "%{count} serveur avec une tâche en échec ou en retard"
+      other: "%{count} serveurs avec une tâche en échec ou en retard"
+    running_tasks:
+      one: "%{count} exécution en cours"
+      other: "%{count} exécutions en cours"
   command_palette:
     pages: Pages
     groups: Groupes

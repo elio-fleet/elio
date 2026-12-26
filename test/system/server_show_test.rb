@@ -44,7 +44,7 @@ class ServerShowTest < ApplicationSystemTestCase
 
     within("#server-health") do
       # Turbo loses a click on a link of a frame that is still finishing its load.
-      assert_selector "turbo-frame[complete]:not([busy])", text: "Diagnostiquer"
+      wait_for_ssh_check
       click_on "Diagnostiquer"
       assert_selector ".ssh-diagnosis-result", text: "Échec : Port SSH ouvert"
       assert_selector ".ssh-diagnosis-step[data-step=dns][data-status=ok]"
@@ -61,6 +61,7 @@ class ServerShowTest < ApplicationSystemTestCase
 
   test "authorized keys load lazily in their tab and can be reloaded" do
     visit server_path(servers(:web))
+    wait_for_ssh_check
     within("nav.server-tabs") { click_on "Clés SSH" }
     assert_selector "nav.server-tabs a[aria-current=page]", text: "Clés SSH"
 
@@ -77,6 +78,7 @@ class ServerShowTest < ApplicationSystemTestCase
   # own answer (it did, and the deletion confirmed next did nothing).
   test "a confirmation opened right after a cancelled one still waits for its answer" do
     visit server_path(servers(:backup))
+    wait_for_ssh_check
     find("#server-actions summary").click
     dismiss_app_confirm { first("button.delete-server").click }
 
@@ -93,6 +95,7 @@ class ServerShowTest < ApplicationSystemTestCase
 
   test "deleting a server from its page" do
     visit server_path(servers(:backup))
+    wait_for_ssh_check
 
     find("#server-actions summary").click
     dismiss_app_confirm { first("button.delete-server").click }
@@ -112,6 +115,7 @@ class ServerShowTest < ApplicationSystemTestCase
   test "opening and closing the details of a key" do
     stub_method_until_teardown(Keys::AuthorizedKeysReader, :call_all, keys_read(Keys::AuthorizedKeysReader::Result.new(keys: AuthorizedKey.parse(public_keys(:alice).content), error_title: nil, error_details: nil)))
     visit server_path(servers(:web), tab: "keys")
+    wait_for_ssh_check
 
     within("#server-authorized-keys") do
       assert_selector "li.authorized-key", text: "alice@laptop"
@@ -139,7 +143,7 @@ class ServerShowTest < ApplicationSystemTestCase
       Inventory::UnitJournal::Result.new(lines: [ "nginx[812]: bind() to 0.0.0.0:80 failed (98: Address already in use)" ], error: nil)
     })
     visit server_path(servers(:web), tab: "services")
-    assert_selector "turbo-frame[complete]:not([busy])", text: "Diagnostiquer" # the failed SSH check moves the page down: wait for it before clicking
+    wait_for_ssh_check
 
     within("li.systemd-unit[data-state=failed]") do
       assert_selector "summary", text: "Journal et commande de relance"
@@ -157,6 +161,7 @@ class ServerShowTest < ApplicationSystemTestCase
               { "name" => "nginx-exporter.service", "active" => "inactive", "sub" => "dead", "type" => "simple", "enabled" => "disabled" } ]
     servers(:web).inventory_snapshots.create!(category: "services", status: "ok", data: { "units" => units }, collected_at: Time.current, checked_at: Time.current)
     visit server_path(servers(:web), tab: "services")
+    wait_for_ssh_check
 
     field = find("form.services-search input[name=q]")
     field.send_keys("nginx")
