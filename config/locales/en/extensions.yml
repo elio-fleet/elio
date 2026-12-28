@@ -756,6 +756,11 @@ en:
     data_deleted: Data of the %{label} extension deleted.
     turn_off_first: Turn the extension off before deleting its data.
   ovh_helper:
+    source_port: source port %{port}
+    tcp_options:
+      established: established connections only
+      syn: new connections only
+    fragments: fragments only
     manager: "Open at OVHcloud"
     from_source: from %{source}
     no_firewall: 'OVH: no firewall'
