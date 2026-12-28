@@ -211,7 +211,7 @@ class ServerPrompt
       firewalls.flat_map do |ip, firewall|
         rules = Array(firewall["rules"]).sort_by { |rule| rule["sequence"].to_i }
         [ t(firewall["enabled"] ? "ovh.enabled" : "ovh.disabled", ip: ip, count: rules.size),
-          *rules.map { |rule| "  #{t("ovh.rule", sequence: rule["sequence"], action: rule["action"], protocol: rule["protocol"] || "any", port: rule["destinationPort"] || "*", source: rule["source"] || "any", option: [ rule["tcpOption"], rule["fragments"] && "fragments" ].compact.join(" "))}".rstrip } ]
+          *rules.map { |rule| "  #{t("ovh.rule", sequence: rule["sequence"], action: rule["action"], protocol: rule["protocol"] || "any", port: rule["destinationPort"] || "*", source: rule["source"] || "any", option: [ rule["tcpOption"], rule["fragments"] && "fragments", rule["sourcePort"].presence && "source port #{rule["sourcePort"]}" ].compact.join(" "))}".rstrip } ]
       end
     end
     ipv6 = overview.ipv6_bypassing_ovh
