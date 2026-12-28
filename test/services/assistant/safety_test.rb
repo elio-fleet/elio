@@ -12,7 +12,7 @@ class Assistant::SafetyTest < ActiveSupport::TestCase
 
   CANARY = "hunter2canary"
   # The tools that need an argument; a new one without its line here fails.
-  ARGUMENTS = { "get_server" => { server: "Web" }, "health_history" => { server: "Web" }, "search_packages" => { name: "openssl" },
+  ARGUMENTS = { "get_server" => { server: "Web" }, "health_history" => { server: "Web" }, "find" => { text: "shop" }, "search_packages" => { name: "openssl" },
                 "get_vulnerability" => { cve: "CVE-2026-0001" }, "server_firewall" => { server: "Web" } }.freeze
 
   setup do
@@ -64,7 +64,7 @@ class Assistant::SafetyTest < ActiveSupport::TestCase
     @web.update_columns(ip_addresses: [ "203.0.113.7" ])
     inventory!(@web, "os", { "hostname" => "web.internal.example" })
     tools = Assistant::Endpoint.tools([], base_url: "https://elio.example").map(&:name_value)
-    assert_equal %w[fleet_overview list_servers get_server health_history], tools
+    assert_equal %w[fleet_overview find list_servers get_server health_history], tools
     texts = tools.map { |tool| ask(tool, categories: [], **ARGUMENTS.fetch(tool, {})).to_json }.join
     [ "203.0.113.7", "web.internal", "openssl", "backup", "CVE-", "shop", "Alice" ].each { |hidden| assert_not_includes texts, hidden }
   end

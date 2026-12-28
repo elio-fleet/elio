@@ -91,7 +91,7 @@ class Assistant::Tool
   def servers_in(server: nil, group: nil)
     return [ find_server(server) ] if server
 
-    (group ? Server.in_group(find_group(group)) : Server.all).order(:name).includes(:inventory_snapshots).to_a
+    (group ? Server.in_group(find_group(group)) : Server.all).order(:name).includes(:inventory_snapshots, :server_groups).to_a
   end
 
   # Of how many servers a category of the inventory was read, since when, and
@@ -113,10 +113,13 @@ class Assistant::Tool
   # an event or a command often names one.
   def shareable(value) = reads?(:addresses) ? value : Assistant::Addresses.hide_all(value)
 
-  # Searched as it is shown: a search must not confirm what is masked.
+  # Searched as it is shown: a search must not confirm what is masked. Only
+  # the texts that match are masked: a fleet has tens of thousands of them.
   def text_found?(query, *texts)
     needle = query.to_s.strip.downcase
-    texts.flatten.compact.any? { |text| shareable(Assistant::Secrets.mask(text.to_s)).downcase.include?(needle) }
+    texts.flatten.compact.any? do |text|
+      text.to_s.downcase.include?(needle) && shareable(Assistant::Secrets.mask(text.to_s)).downcase.include?(needle)
+    end
   end
 
   # The problems of a server that the categories allow to tell, and how many

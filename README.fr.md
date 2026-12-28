@@ -237,7 +237,7 @@ Les extensions qui lisent du DNS (OVHcloud avec son produit DNS, Technitium DNS,
 
 ## Assistants IA
 
-Un assistant qui parle le **Model Context Protocol** (Claude Code, par exemple) peut interroger votre parc : « que faut-il corriger en premier ? », « quels serveurs ont un port ouvert à tous ? », « que s'est-il passé sur ce serveur cette nuit ? ». Désactivé par défaut.
+Un assistant qui parle le **Model Context Protocol** (Claude Code, par exemple) peut interroger votre parc : « que faut-il corriger en premier ? », « qui sert ce domaine ? », « quels serveurs ont un port ouvert à tous ? », « que s'est-il passé sur ce serveur cette nuit ? ». Désactivé par défaut.
 
 - **Activez-le** dans *Paramètres → Assistant IA*, et choisissez ce qui peut être lu, par catégorie : adresses, paquets, services et tâches planifiées, Docker, vulnérabilités, ports et firewall, accès SSH, notes, journal, extensions. Le nom, les groupes, le système et la santé des serveurs sont toujours lisibles. Une catégorie décochée retire ses questions, et ses données de toutes les réponses.
 - **Connectez-le** : chaque utilisateur crée un jeton dans *Mon compte → Jetons d'accès* (30, 90 ou 365 jours, affiché une seule fois, révocable), puis pour Claude Code :
@@ -274,7 +274,7 @@ Un assistant qui parle le **Model Context Protocol** (Claude Code, par exemple) 
 - Les extensions OVHcloud et Gandi ont été construites sur des réponses d'API enregistrées ou documentées, pas encore essayées sur un vrai compte (Uptime Kuma 2.5, Technitium DNS 15.6 et Coolify ont été essayés sur de vraies instances). L'API de Coolify ne donne pas les sauvegardes des bases à l'intérieur d'un service (le PostgreSQL de n8n…).
 - CVE des images Docker sans Trivy ni Grype : images Debian et Ubuntu seulement (pas Alpine). Trivy a été essayé sur un vrai serveur, Grype pas encore.
 - Paquets EFI signés (grub, shim, fwupd) : vérifiés sur les données réelles des dépôts, pas encore sur un vrai serveur EFI.
-- L'accès des assistants IA a été essayé avec Claude Code, sur un parc de démonstration ; pas encore avec d'autres assistants.
+- L'accès des assistants IA a été essayé avec Claude Code, sur un parc de démonstration et sur neuf vraies machines ; pas encore avec d'autres assistants.
 - Debian note peu de ses CVE : les notes viennent des fournisseurs que vous activez (NVD, Red Hat, CVE.org par défaut).
 
 ## Développement
