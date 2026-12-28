@@ -34,7 +34,7 @@ en:
         http: "This page is served over HTTP: the tokens would cross your network unencrypted. Serve Elio over HTTPS."
         categories: "What they may read"
         categories_intro: "The name, groups, system and health of the servers are always readable. The rest is up to you, for every token."
-        never: "Never readable: private keys, passwords, tokens, credentials of the extensions and of the notification channels. A note, an event or a command is a free text: it may hold an address, or a secret someone wrote there."
+        never: "Never readable: private keys, passwords, tokens, credentials of the extensions and of the notification channels. In the notes, events and commands, what looks like a secret is hidden, in its usual forms only: a password written in a sentence would be read."
         connect: "Connect an assistant"
         connect_html: "Create a token in %{account}, then:"
         my_account: "My account"

@@ -54,6 +54,13 @@
       <li><%= t en: "The extensions you enable (Uptime Kuma, OVHcloud, Technitium DNS, Gandi, Coolify), read-only. Nothing else: no telemetry.", fr: "Les extensions que vous activez (Uptime Kuma, OVHcloud, Technitium DNS, Gandi, Coolify), en lecture seule. Rien d'autre : aucune télémétrie." %></li>
     </ul>
 
+    <h2 id="assistants"><%= t en: "AI assistants", fr: "Assistants IA" %></h2>
+    <ul>
+      <li><%= t en: "Off by default. Once on, an assistant reads what Elio has already collected, with a personal token that expires and can be revoked. It changes nothing and never reaches a server.", fr: "Désactivé par défaut. Une fois activé, un assistant lit ce qu'Elio a déjà collecté, avec un jeton personnel qui expire et peut être révoqué. Il ne modifie rien et n'atteint jamais un serveur." %></li>
+      <li><%= t en: "An administrator chooses the categories it may read. Keys, passwords and credentials never are; what looks like a secret in a command or a note is hidden, in its usual forms.", fr: "Un administrateur choisit les catégories lisibles. Les clés, mots de passe et identifiants ne le sont jamais ; ce qui ressemble à un secret dans une commande ou une note est masqué, sous ses formes courantes." %></li>
+      <li><%= t en: "The assistant connects to Elio, not the other way round. What it reads goes to the provider of its model, unless the model runs on your side.", fr: "C'est l'assistant qui se connecte à Elio, pas l'inverse. Ce qu'il lit part chez le fournisseur de son modèle, sauf si le modèle tourne chez vous." %></li>
+    </ul>
+
     <h2 id="extensions"><%= t en: "Extensions", fr: "Extensions" %></h2>
     <ul>
       <li><%= t en: "Their HTTP client only knows the GET method: an extension cannot change anything on the service it reads, whatever its key allows. Answers are read in chunks and capped (20 MB), with short timeouts.", fr: "Leur client HTTP ne connaît que la méthode GET : une extension ne peut rien modifier sur le service qu'elle lit, quels que soient les droits de sa clé. Les réponses sont lues par morceaux et plafonnées (20 Mo), avec des délais courts." %></li>

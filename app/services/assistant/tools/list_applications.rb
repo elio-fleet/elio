@@ -1,7 +1,7 @@
 # What Coolify runs: applications, services and databases.
 class Assistant::Tools::ListApplications < Assistant::Tool
   describe "list_applications", "The applications, services and databases of Coolify: state, server, project, last deployment, state of the backups.", category: "extensions",
-           properties: { server: SERVER, kind: { type: "string", enum: CoolifyResource::RESOURCE_KINDS }, search: SEARCH.merge(description: "Part of the name or of the project."),
+           properties: { server: SERVER, kind: { type: "string", enum: CoolifyResource::RESOURCE_KINDS }, search: SEARCH.merge(description: "Part of the name, of the project or of the name of the server."),
                          problems_only: { type: "boolean", description: "Only those stopped, unhealthy, whose last deployment failed, or whose backup failed or is late." }, page: PAGE }
 
   def self.available?(categories) = super && Integration.enabled?(:coolify)
@@ -11,7 +11,7 @@ class Assistant::Tools::ListApplications < Assistant::Tool
     resources = resources.where(server: find_server(server)) if server
     resources = resources.where(kind: kind) if kind
     resources = resources.to_a
-    resources.select! { |resource| text_found?(search, resource.name, resource.data["project"]) } if search
+    resources.select! { |resource| text_found?(search, resource.name, resource.data["project"], resource.server&.name) } if search
     resources.select! { |resource| problem?(resource) } if problems_only
     { **paged(:applications, resources, page) { |resource| shareable(row(resource)) },
       synchronized_at: time(resources.filter_map { |resource| resource.connection.last_synced_at }.min), url: link(routes.coolify_path) }

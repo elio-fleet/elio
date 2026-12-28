@@ -44,6 +44,7 @@ Elio watches a fleet of Debian and Ubuntu servers from one place: which ones are
 | **Alerts** | What needs attention, by severity, on the overview, each with what to do; a **searchable journal** of events (text, period, severity, kind; each event has its own link; CSV / JSON export for an audit); notifications to Slack, Discord, Mattermost or Rocket.Chat, email or a signed webhook (plain HTTP allowed per channel for an internal service), grouped by type, and by server if wanted, over a delay of your choice (critical ones right away), not sent when the problem ended meanwhile; daily digest at the hour you choose. |
 | **Automation** | Every collection runs on schedule, within the hours you choose, on the whole fleet or per group (some groups left out if needed), followed live in the *Runs* tab of the *Journal*. |
 | **Extensions** | **Uptime Kuma** (monitors attached to each server), **OVHcloud** (IPs, network firewall, DNS records, services), **Technitium DNS** (zones and records), **Gandi** (LiveDNS records, domains and their expiry), **Coolify** (what it runs on each server, deployments, backups; one connection per team) and **manual DNS sources** (records pasted as CSV), read-only, with **one DNS of the fleet** and **prompts for an AI assistant** (monitors to create, firewall rules) that end with your own instructions. |
+| **AI assistant** | An assistant (Claude Code…) can **question the fleet** through the Model Context Protocol: read-only, off by default, with a token per person and the categories you choose — see [AI assistants](#ai-assistants). |
 | **Team** | Roles (admin, operator, read-only), invitations, mandatory two-factor authentication, **notes on each server** (Markdown) in its journal, ⌘K search everywhere, light and dark themes, the same layout on every page (one Save per settings page, dangerous actions behind a menu and a confirmation). |
 
 | | |
@@ -234,6 +235,22 @@ The extensions that read DNS (OVHcloud with its DNS product, Technitium DNS, Gan
 - *Preview* shows what will be read and every refused line with its reason, without saving. **Each save replaces all the records of the source**: paste the whole list again to update it. Deleting the source deletes its records.
 - Its records go to the [DNS of the fleet](#dns-of-the-fleet), under the source's name; each change is logged in the journal.
 
+## AI assistants
+
+An assistant that speaks the **Model Context Protocol** (Claude Code, for example) can question your fleet: "what should I patch first?", "which servers have a port open to everyone?", "what happened on this server last night?". Off by default.
+
+- **Turn it on** in *Settings → AI assistant*, and choose what may be read, by category: addresses, packages, services and scheduled tasks, Docker, vulnerabilities, ports and firewall, SSH access, notes, journal, extensions. The name, groups, system and health of the servers are always readable. A category turned off removes its questions and its data from every answer.
+- **Connect**: each user creates a token in *My account → Access tokens* (30, 90 or 365 days, shown once, revocable), then for Claude Code:
+
+  ```sh
+  claude mcp add --transport http elio https://<your domain>/mcp --header "Authorization: Bearer elio_…"
+  ```
+
+- **Read-only**: the assistant reads what Elio has already collected. It never triggers a connection to a server, and changes nothing. Commands (an update, a firewall rule) are given for you to run.
+- **Never readable**: private keys, passwords, tokens, credentials of the extensions and of the notification channels. What looks like a password or a token in a command, a note or an event is hidden too; this recognizes the usual forms, not everything.
+- **Where the data goes**: to the provider of the model, unless the model runs on your side. Notes, events and names are texts written by people and servers: an assistant that also has tools able to act could be misled by one of them. Give it only the categories it needs.
+- Elio only accepts tokens, not OAuth: the assistant must reach Elio on your network. The connectors of claude.ai, which connect from the Internet, do not work.
+
 ## Security
 
 - Elio's SSH key, API keys, webhooks and 2FA secrets are **encrypted in the database** and never sent back to the browser.
@@ -257,6 +274,7 @@ The extensions that read DNS (OVHcloud with its DNS product, Technitium DNS, Gan
 - The OVHcloud and Gandi extensions were built on recorded or documented API answers, not tried on a real account yet (Uptime Kuma 2.5, Technitium DNS 15.6 and Coolify were tried on real instances). Coolify's API does not give the backups of the databases inside a service (n8n's PostgreSQL…).
 - Container image CVEs without Trivy or Grype: Debian and Ubuntu based images only (not Alpine). Trivy was tried on a real server, Grype not yet.
 - Signed EFI packages (grub, shim, fwupd) were checked against real repository data, not on a real EFI server yet.
+- The access of AI assistants was tried with Claude Code, on a demonstration fleet; not with other assistants yet.
 - Debian rates few of its CVEs: the scores come from the providers you enable (NVD, Red Hat, CVE.org by default).
 
 ## Development

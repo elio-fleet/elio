@@ -53,7 +53,9 @@ class Assistant::ContextToolsTest < ActiveSupport::TestCase
     assert_equal 1, ask("list_notes", search: "disk")["total"]
     assert_equal 0, ask("list_notes", search: "hunter2")["total"]
     assert_equal 0, ask("list_notes", search: "203.0.113", categories: %w[notes])["total"]
-    assert_not_includes ask("list_notes", categories: %w[notes]).to_json, "203.0.113.9"
+    closed = ask("list_notes", categories: %w[notes]).to_json
+    [ "203.0.113.9", users(:one).email ].each { |hidden| assert_not_includes closed, hidden }
+    assert_equal users(:one).email, notes.last["author"]
   end
 
   test "the probes, the DNS, the hosting and Coolify are told with the server they lead to" do
@@ -71,6 +73,8 @@ class Assistant::ContextToolsTest < ActiveSupport::TestCase
 
     assert_equal [ [ "Shop", "Web" ] ], ask("list_monitors", state: "down")["monitors"].map { |monitor| monitor.values_at("name", "server") }
     assert_equal [ "shop.example.com" ], ask("list_dns_records", search: "203.0.113.7")["records"].map { |record| record["name"] }
+    assert_equal %w[list_dns_records list_monitors list_applications].index_with { |tool| tool == "list_applications" ? 2 : 1 },
+                 %w[list_dns_records list_monitors list_applications].index_with { |tool| ask(tool, search: "web")["total"] }, "a search finds the name of the server too"
     assert_equal 0, ask("list_dns_records", problem: "outside_fleet")["total"]
     assert_equal %w[example.com vps-1], ask("list_hosting")["services"].map { |service| service["name"] }
     assert_equal [ "example.com" ], ask("list_hosting", expires_within_days: 30)["services"].map { |service| service["name"] }
