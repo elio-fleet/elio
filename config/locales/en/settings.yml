@@ -21,8 +21,23 @@ en:
       users: Users
       vulnerabilities: Vulnerabilities
       docker: Docker
+      assistant: "AI assistant"
       firewall: Firewall
       extensions: Extensions
+    assistants:
+      show:
+        title: "Access of AI assistants"
+        intro: "An assistant such as Claude Code can ask Elio about the fleet (Model Context Protocol). It only reads what Elio has already collected: it changes nothing and opens no SSH connection."
+        enable: "Let AI assistants read Elio"
+        enable_hint: "Each user then creates an access token in My account. Turned off, the tokens no longer open anything."
+        provider: "What an assistant reads is sent to the provider of its model, outside your network, unless the model runs at your place."
+        http: "This page is served over HTTP: the tokens would cross your network unencrypted. Serve Elio over HTTPS."
+        categories: "What they may read"
+        categories_intro: "The name, groups, system and health of the servers are always readable. The rest is up to you, for every token."
+        never: "Never readable: private keys, passwords, tokens, credentials of the extensions and of the notification channels. A note, an event or a command is a free text: it may hold an address, or a secret someone wrote there."
+        connect: "Connect an assistant"
+        connect_html: "Create a token in %{account}, then:"
+        my_account: "My account"
     users:
       index:
         actions_of: Actions of %{email}
@@ -117,3 +132,38 @@ en:
       ignored_groups: 'Groups not concerned by “without a DNS name”:'
       save: Save the DNS alerts
       saved: DNS alerts saved.
+  assistants_controller:
+    saved: "AI assistant access saved."
+  assistant:
+    no_category: "only the servers and their health"
+    categories:
+      addresses:
+        label: "Addresses and host names"
+        hint: "IP addresses, host names, network"
+      packages:
+        label: "Packages and updates"
+        hint: "installed versions, pending updates"
+      services:
+        label: "Services and scheduled tasks"
+        hint: "systemd units, cron jobs and timers with their commands"
+      docker:
+        label: "Docker"
+        hint: "containers, images, new versions"
+      vulnerabilities:
+        label: "Vulnerabilities"
+        hint: "CVEs of the servers and of the images, fixes"
+      firewall:
+        label: "Ports and firewall"
+        hint: "open ports, rules, SSH sources, OVHcloud firewall"
+      ssh_access:
+        label: "SSH access"
+        hint: "accounts, public keys, temporary accesses, unknown keys"
+      notes:
+        label: "Notes"
+        hint: "the notes left on the servers, as they were written"
+      journal:
+        label: "Journal"
+        hint: "events of the fleet, with the email of their author"
+      extensions:
+        label: "Extensions"
+        hint: "probes, DNS, hosting, Coolify, for the extensions that are on"

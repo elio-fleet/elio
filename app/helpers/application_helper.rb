@@ -102,6 +102,7 @@ module ApplicationHelper
       { label: t("nav.automations"), hint: hint.(:automations), url: settings_automations_path },
       { label: t("command_palette.vulnerability_feeds"), hint: hint.(:vulnerability_feeds), url: settings_vulnerabilities_path },
       { label: t("nav.docker"), hint: hint.(:docker_settings), url: settings_docker_path },
+      { label: t("settings.nav.assistant"), hint: hint.(:settings_page), url: settings_assistant_path },
       { label: t("command_palette.jobs"), hint: "Mission Control", url: "/jobs" }
     ] if can?(:administer)
     pages = pages.map { |page| page.merge(group: t("command_palette.pages")) }

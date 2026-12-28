@@ -21,8 +21,23 @@ fr:
       users: Utilisateurs
       vulnerabilities: Vulnérabilités
       docker: Docker
+      assistant: "Assistant IA"
       firewall: Firewall
       extensions: Extensions
+    assistants:
+      show:
+        title: "Accès des assistants IA"
+        intro: "Un assistant comme Claude Code peut interroger Elio sur le parc (Model Context Protocol). Il lit seulement ce qu'Elio a déjà relevé : il ne change rien et n'ouvre aucune connexion SSH."
+        enable: "Laisser les assistants IA lire Elio"
+        enable_hint: "Chaque utilisateur crée ensuite un jeton d'accès dans Mon compte. Une fois désactivé, les jetons n'ouvrent plus rien."
+        provider: "Ce qu'un assistant lit est envoyé au fournisseur de son modèle, hors de votre réseau, sauf si le modèle tourne chez vous."
+        http: "Cette page est servie en HTTP : les jetons passeraient en clair sur votre réseau. Servez Elio en HTTPS."
+        categories: "Ce qu'ils peuvent lire"
+        categories_intro: "Le nom, les groupes, le système et la santé des serveurs sont toujours lisibles. Le reste dépend de vous, pour tous les jetons."
+        never: "Jamais lisibles : clés privées, mots de passe, jetons, identifiants des extensions et des canaux de notification. Une note, un événement ou une commande est un texte libre : il peut contenir une adresse, ou un secret que quelqu'un y a écrit."
+        connect: "Connecter un assistant"
+        connect_html: "Créez un jeton dans %{account}, puis :"
+        my_account: "Mon compte"
     users:
       index:
         actions_of: Actions de %{email}
@@ -117,3 +132,38 @@ fr:
       ignored_groups: 'Groupes non concernés par « sans nom DNS » :'
       save: Enregistrer les alertes DNS
       saved: Alertes DNS enregistrées.
+  assistants_controller:
+    saved: "Accès des assistants IA enregistré."
+  assistant:
+    no_category: "seulement les serveurs et leur santé"
+    categories:
+      addresses:
+        label: "Adresses et noms d'hôte"
+        hint: "adresses IP, noms d'hôte, réseau"
+      packages:
+        label: "Paquets et mises à jour"
+        hint: "versions installées, mises à jour en attente"
+      services:
+        label: "Services et tâches planifiées"
+        hint: "unités systemd, tâches cron et timers avec leurs commandes"
+      docker:
+        label: "Docker"
+        hint: "conteneurs, images, nouvelles versions"
+      vulnerabilities:
+        label: "Vulnérabilités"
+        hint: "CVE des serveurs et des images, correctifs"
+      firewall:
+        label: "Ports et pare-feu"
+        hint: "ports ouverts, règles, sources SSH, pare-feu OVHcloud"
+      ssh_access:
+        label: "Accès SSH"
+        hint: "comptes, clés publiques, accès temporaires, clés inconnues"
+      notes:
+        label: "Notes"
+        hint: "les notes laissées sur les serveurs, telles quelles"
+      journal:
+        label: "Journal"
+        hint: "événements du parc, avec l'email de leur auteur"
+      extensions:
+        label: "Extensions"
+        hint: "sondes, DNS, hébergement, Coolify, pour les extensions actives"

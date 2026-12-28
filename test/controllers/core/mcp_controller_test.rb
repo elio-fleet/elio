@@ -1,0 +1,110 @@
+require "test_helper"
+
+class McpControllerTest < ActionDispatch::IntegrationTest
+  include StubHelpers
+
+  setup do
+    Throttled::STORE.clear
+    AppSetting.current.update!(assistant_enabled: true)
+    @token = AccessToken.create!(user: users(:viewer), name: "Laptop")
+  end
+  teardown { Throttled::STORE.clear }
+
+  def mcp(method, params = {}, token: @token.plain_token, version: "2025-11-25", **headers)
+    post mcp_path, params: { jsonrpc: "2.0", id: 1, method: method, params: params }.to_json, headers: {
+      "Authorization" => ("Bearer #{token}" if token), "Content-Type" => "application/json",
+      "Accept" => "application/json, text/event-stream", "MCP-Protocol-Version" => version, **headers
+    }.compact
+  end
+
+  # The same in the protocol without a handshake (2026-07-28).
+  def modern(method, params = {})
+    meta = { "io.modelcontextprotocol/protocolVersion" => "2026-07-28", "io.modelcontextprotocol/clientCapabilities" => {},
+             "io.modelcontextprotocol/clientInfo" => { name: "test", version: "1" } }
+    mcp(method, params.merge(_meta: meta), version: "2026-07-28", "Mcp-Method" => method)
+  end
+
+  test "off: nothing is there, even with a valid token" do
+    AppSetting.current.update!(assistant_enabled: false)
+    mcp("tools/list")
+    assert_response :not_found
+    assert_empty response.body
+  end
+
+  test "without a valid token: 401, whatever the session" do
+    [ nil, "elio_wrong" ].each do |token|
+      mcp("tools/list", token: token)
+      assert_response :unauthorized
+      assert_match(/Bearer/, response.headers["WWW-Authenticate"])
+      assert_empty response.body
+    end
+    users(:viewer).deactivate!
+    mcp("tools/list")
+    assert_response :unauthorized
+  end
+
+  test "a client connects with the handshake, without a session or a cookie" do
+    mcp("initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "test", version: "1" } })
+
+    assert_response :success
+    result = response.parsed_body["result"]
+    assert_equal [ "elio", Elio::VERSION, "2025-11-25" ], [ result.dig("serverInfo", "name"), result.dig("serverInfo", "version"), result["protocolVersion"] ]
+    assert_match(/read-only/, result["instructions"])
+    assert_nil response.headers["Set-Cookie"]
+    assert_nil response.headers["Mcp-Session-Id"]
+    assert_equal "no-store", response.headers["Cache-Control"]
+
+    mcp("tools/list")
+    assert_kind_of Array, response.parsed_body.dig("result", "tools")
+    assert_equal "127.0.0.1", @token.reload.last_used_ip
+  end
+
+  test "a client connects without the handshake" do
+    modern("server/discover")
+    assert_response :success
+    assert_includes response.parsed_body.dig("result", "supportedVersions"), "2026-07-28"
+
+    modern("tools/list")
+    assert_response :success
+    assert_equal "private", response.parsed_body.dig("result", "cacheScope")
+  end
+
+  test "no long stream is opened" do
+    get mcp_path, headers: { "Authorization" => "Bearer #{@token.plain_token}", "Accept" => "text/event-stream" }
+    assert_response :method_not_allowed
+    modern("subscriptions/listen", { notifications: { toolsListChanged: true } })
+    assert_response :not_found
+  end
+
+  test "a page of another site and a request too big are refused" do
+    mcp("tools/list", "Origin" => "https://evil.example")
+    assert_response :forbidden
+    mcp("tools/list", { cursor: "x" * Assistant::Endpoint::MAX_REQUEST_BYTES })
+    assert_response :content_too_large
+  end
+
+  test "an error inside a tool gives no detail to the client and is logged" do
+    failing = MCP::Tool.define(name: "failing", description: "x", input_schema: { type: "object", properties: {} }) { raise "secret detail" }
+    log = StringIO.new
+    stub_method_until_teardown(Assistant::Endpoint, :tools, [ failing ])
+    stub_method_until_teardown(Rails, :logger, ActiveSupport::Logger.new(log))
+    mcp("tools/call", { name: "failing", arguments: {} })
+
+    assert_no_match(/secret detail/, response.body)
+    assert_match(/error/i, response.body)
+    assert_match(/secret detail/, log.string)
+    assert_no_match(/#{@token.plain_token}/, log.string)
+  end
+
+  test "wrong tokens are limited per address, requests per token" do
+    20.times { mcp("tools/list", token: "elio_wrong") }
+    mcp("tools/list", token: "elio_wrong")
+    assert_response :too_many_requests
+    mcp("tools/list")
+    assert_response :success, "a valid token is not blocked by the wrong ones of the same address"
+
+    119.times { mcp("ping") }
+    mcp("ping")
+    assert_response :too_many_requests
+  end
+end

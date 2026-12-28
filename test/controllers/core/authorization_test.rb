@@ -184,6 +184,8 @@ class AuthorizationTest < ActionDispatch::IntegrationTest
       "update an extension connection" => -> { with_demo_multi { |connection| patch settings_integration_connection_path("demo_multi", connection), params: { connection: { name: "x" } } } },
       "delete an extension connection" => -> { with_demo_multi { |connection| delete settings_integration_connection_path("demo_multi", connection) } },
       "vulnerability feeds" => -> { get settings_vulnerabilities_path },
+      "AI assistant settings" => -> { get settings_assistant_path },
+      "change the AI assistant settings" => -> { patch settings_assistant_path, params: { app_setting: { assistant_enabled: "1" } } },
       "docker settings" => -> { get settings_docker_path },
       "update the CVE scores" => -> { post scores_settings_vulnerabilities_path },
       "new score provider" => -> { get new_settings_score_provider_path },
