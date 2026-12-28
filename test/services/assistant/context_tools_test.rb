@@ -53,7 +53,9 @@ class Assistant::ContextToolsTest < ActiveSupport::TestCase
     assert_equal 1, ask("list_notes", search: "disk")["total"]
     assert_equal 0, ask("list_notes", search: "hunter2")["total"]
     assert_equal 0, ask("list_notes", search: "203.0.113", categories: %w[notes])["total"]
-    assert_not_includes ask("list_notes", categories: %w[notes]).to_json, "203.0.113.9"
+    closed = ask("list_notes", categories: %w[notes]).to_json
+    [ "203.0.113.9", users(:one).email ].each { |hidden| assert_not_includes closed, hidden }
+    assert_equal users(:one).email, notes.last["author"]
   end
 
   test "the probes, the DNS, the hosting and Coolify are told with the server they lead to" do

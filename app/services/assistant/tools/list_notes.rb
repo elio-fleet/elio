@@ -14,9 +14,10 @@ class Assistant::Tools::ListNotes < Assistant::Tool
 
   private
 
-  # Not what it is about (ServerNote#subject): the journal tells it.
+  # Not what it is about (ServerNote#subject): the journal tells it. The emails
+  # of the accounts belong to the journal too.
   def row(note)
-    { server: note.server.name, text: shareable(note.body), author: note.user&.email, written_at: time(note.created_at), edited_at: (time(note.updated_at) if note.edited?),
+    { server: note.server.name, text: shareable(note.body), author: (note.user&.email if reads?(:journal)), written_at: time(note.created_at), edited_at: (time(note.updated_at) if note.edited?),
       pinned: (true if note.pinned?) }.compact
   end
 end
