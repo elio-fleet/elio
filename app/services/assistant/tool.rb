@@ -128,10 +128,11 @@ class Assistant::Tool
       problems_not_shared: (hidden.size if hidden.any?) }.compact
   end
 
-  # When a category of the inventory was read, and what went wrong since.
+  # When a category of the inventory was read, and what went wrong at the last try.
   def reading(snapshot)
     return { status: "never_collected" } unless snapshot
 
-    { status: snapshot.status, read_at: time(snapshot.collected_at), last_try_at: (time(snapshot.checked_at) if snapshot.checked_at != snapshot.collected_at) }.compact
+    { status: snapshot.status, read_at: time(snapshot.collected_at), last_try_at: (time(snapshot.checked_at) if snapshot.checked_at != snapshot.collected_at),
+      problem: (shareable(snapshot.message) if snapshot.message.present?) }.compact
   end
 end

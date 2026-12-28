@@ -51,10 +51,10 @@ class Inventory::Collectors::Ports < Inventory::Collector
     end.to_h
   end
 
-  # "0.0.0.0:22", "[::]:22", "*:22", "127.0.0.53%lo:53", "[::ffff:127.0.0.1]:6379"
+  # "0.0.0.0:22", "[::]:22", "*:22", "127.0.0.53%lo:53", "[::ffff:127.0.0.1]:6379", "[fe80::1]%eth0:546"
   def self.split_address(local)
     address, _, port = local.rpartition(":")
-    address = address.delete_prefix("[").delete_suffix("]").sub(/%.*\z/, "")
+    address = address.sub(/%[^\]]*/, "").delete_prefix("[").delete_suffix("]")
     address = address.delete_prefix("::ffff:") if address.start_with?("::ffff:") && address.count(".") == 3
     [ address, port ]
   end
@@ -233,11 +233,13 @@ class Inventory::Collectors::Ports < Inventory::Collector
         .map { |line| line.delete_prefix("-A DOCKER-USER ") }.first(50)
   end
 
-  # Public ports that appeared or disappeared (by port and protocol).
+  # Public ports that appeared or disappeared (by port and protocol). Older
+  # inventories kept a link-local address as "fe80::1]" and called it public:
+  # such a port did not close.
   def self.changes(previous, data)
     public_ports = ->(entries) { Array(entries).select { |entry| entry["scope"] == "public" }.map { |entry| "#{entry["port"]}/#{entry["proto"]}" }.to_set }
     processes = Array(data["listening"]).to_h { |entry| [ "#{entry["port"]}/#{entry["proto"]}", entry["process"] ] }
-    before = public_ports.(previous["listening"])
+    before = public_ports.(Array(previous["listening"]).reject { |entry| entry["address"].to_s.end_with?("]") })
     after = public_ports.(data["listening"])
 
     (after - before).sort.map { |port| { kind: :port_opened, data: { port: port, process: processes[port] }.compact } } +
