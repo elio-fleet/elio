@@ -12,4 +12,10 @@
       <%= link_to t(".saved"), account_path(anchor: "access-tokens"), class: "btn btn-primary" %>
     </div>
   </div>
+  <% if Assistant.enabled? %>
+    <section id="connect" class="card mt-4 p-5">
+      <h2 class="text-sm font-semibold"><%= t(".connect") %></h2>
+      <%= render "access_tokens/connect", token: @new_token.plain_token %>
+    </section>
+  <% end %>
 </div>

@@ -123,6 +123,9 @@ class AppSetting < ApplicationRecord
 
   def critical_activity_days = critical_retention_days || activity_days
 
+  # What the AI assistants may read (Assistant::CATEGORIES), in the order of the list.
+  normalizes :assistant_categories, with: ->(values) { Assistant::CATEGORIES & Array(values).map(&:to_s) }
+
   # "registry user token" lines (ImageRegistry::Credentials).
   encrypts :docker_registry_credentials
 

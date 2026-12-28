@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -99,6 +99,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_100000) do
     t.integer "connect_timeout"
     t.string "image_vulnerability_alert_severity"
     t.string "expected_time_zone"
+    t.boolean "assistant_enabled", default: false, null: false
+    t.jsonb "assistant_categories", default: ["addresses", "packages", "services", "docker", "vulnerabilities", "firewall", "ssh_access", "notes", "journal", "extensions"], null: false
   end
 
   create_table "automations", force: :cascade do |t|

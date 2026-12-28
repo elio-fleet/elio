@@ -30,6 +30,7 @@ en:
     access_tokens:
       title: Access tokens
       intro: A token lets a program, such as an AI assistant, read Elio in your name without your password.
+      assistant_off: "Nothing accepts these tokens yet: an administrator has to turn on the access of AI assistants in the settings."
       none: No token.
       add: Create a token
       name: Name
@@ -95,7 +96,12 @@ en:
       change_password: Change the password
       password_change_required: An administrator asked you to choose a new password, different from the current one, before going on in Elio.
   access_tokens:
+    connect:
+      address: "Address"
+      claude_code: "With Claude Code"
+      others: "Another assistant: a “Streamable HTTP” server at this address, with the header Authorization: Bearer and the token."
     created:
+      connect: "Connect an assistant"
       title: New access token
       keep_html: "Copy the token “%{name}” now: <strong>it will not be shown again</strong>. Whoever has it reads Elio in your name."
       token: Access token

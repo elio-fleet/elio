@@ -4,6 +4,9 @@
 <section id="access-tokens" class="card p-5">
   <h2 class="text-sm font-semibold"><%= t(".title") %></h2>
   <p class="mt-1 text-sm text-ink-3"><%= t(".intro") %></p>
+  <% unless Assistant.enabled? %>
+    <p class="assistant-off mt-2 text-sm text-ink-3"><%= t(".assistant_off") %></p>
+  <% end %>
 
   <% if tokens.any? %>
     <ul class="mt-4 divide-y divide-line rounded-md border border-line">
