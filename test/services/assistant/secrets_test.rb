@@ -8,6 +8,14 @@ class Assistant::SecretsTest < ActiveSupport::TestCase
       "RESTIC_PASSWORD=hunter2 restic backup /srv" => "RESTIC_PASSWORD=[hidden] restic backup /srv",
       "AWS_SECRET_ACCESS_KEY=\"hunter2\" aws s3 sync" => "AWS_SECRET_ACCESS_KEY=[hidden] aws s3 sync",
       "curl https://bob:hunter2@example.com/x" => "curl https://[hidden]@example.com/x",
+      "psql postgres://app:hunt@er2@db.example.com/shop" => "psql postgres://[hidden]@db.example.com/shop",
+      "redis-cli -h cache -a hunter2 ping" => "redis-cli -h cache -a [hidden] ping",
+      "docker login -u bob -p hunter2 registry.example.com" => "docker login -u bob -p [hidden] registry.example.com",
+      "docker login ghcr.io dckr_pat_hunter2hunter2" => "docker login ghcr.io [hidden]",
+      "publish with npm_hunter2hunter2hunter2" => "publish with [hidden]",
+      "stripe sk_live_hunter2hunter2" => "stripe [hidden]",
+      "maps AIzaSyHunter2hunter2hunter2" => "maps [hidden]",
+      "session eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.hunter2_hunter2" => "session [hidden]",
       "curl -fsS 'https://example.com/run?token=hunter2&job=1'" => "curl -fsS 'https://example.com/run?token=[hidden]&job=1'",
       "curl -u bob:hunter2 https://example.com" => "curl -u bob:[hidden] https://example.com",
       "curl -H 'Authorization: Bearer hunter2hunter2' https://example.com" => "curl -H 'Authorization: Bearer [hidden]' https://example.com",
@@ -23,7 +31,7 @@ class Assistant::SecretsTest < ActiveSupport::TestCase
   end
 
   test "ordinary texts are left alone" do
-    [ "vault/token-server:1.2.3", "systemd-ask-password-wall.service", "apt-get install --only-upgrade libpwquality1 passwd", "https://example.com/path@v2",
+    [ "vault/token-server:1.2.3", "systemd-ask-password-wall.service", "apt-get install --only-upgrade libpwquality1 passwd", "https://example.com/path@v2", "see https://example.com, then write to bob@example.com", "docker run -p 8080:80 nginx", "redis-cli -h cache ping",
       "Reset the password of the shop on Monday", "tar -czf /srv/backup.tgz /etc", "ssh-ed25519 key of bob@example.com", "mysqldump -u root --port 3306 shop" ].each do |text|
       assert_equal text, Assistant::Secrets.mask(text)
     end

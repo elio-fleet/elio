@@ -14,7 +14,7 @@ class Assistant::Tools::ListContainers < Assistant::Tool
     containers.select! { |one, container, _| text_found?(search, one.name, container.values_at("name", "image", "project", "service")) } if search
     containers.select! { |_, container, image| show == "updates" ? newer?(image) : Inventory::ContainerKind.match?(container, show) } if show
     containers.sort_by! { |one, container, _| [ Inventory::ContainerKind.match?(container, "trouble") ? 0 : 1, one.name.downcase, container["name"].to_s ] }
-    { **paged(:containers, containers, page) { |one, container, image| row(one, container, image) }, reading: coverage(servers, "docker"),
+    { **paged(:containers, containers, page) { |one, container, image| shareable(row(one, container, image)) }, reading: coverage(servers, "docker"),
       **named(:servers_where_docker_is_unreadable, servers.select { |one| one.inventory("docker")&.data&.dig("docker") == "unreadable" }),
       url: link(routes.docker_path(tab: "containers")) }
   end

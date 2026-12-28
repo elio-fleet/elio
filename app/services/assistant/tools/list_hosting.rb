@@ -10,7 +10,10 @@ class Assistant::Tools::ListHosting < Assistant::Tool
 
   def answer(server: nil, expires_within_days: nil, page: 1)
     items = (Integration.enabled?(:ovh) ? ovh : []) + (Integration.enabled?(:gandi) ? gandi : [])
-    items.select! { |item| item.server == find_server(server) } if server
+    if server
+      server = find_server(server)
+      items.select! { |item| item.server == server }
+    end
     items.select! { |item| item.expires_on && item.expires_on <= expires_within_days.days.from_now.to_date } if expires_within_days
     services = paged(:services, items.sort_by { |item| [ item.expires_on || Date.new(9999), item.name.to_s ] }, page) do |item|
       shareable({ provider: item.provider, kind: item.kind, name: item.name, expires_on: item.expires_on&.iso8601, days_left: (item.expires_on - Date.current if item.expires_on)&.to_i,

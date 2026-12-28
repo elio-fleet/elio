@@ -171,8 +171,8 @@ fr:
         label: "Vulnérabilités"
         hint: "CVE des serveurs et des images, correctifs"
       firewall:
-        label: "Ports et pare-feu"
-        hint: "ports ouverts, règles, sources SSH, pare-feu OVHcloud"
+        label: "Ports et firewall"
+        hint: "ports ouverts, règles, sources SSH, firewall OVHcloud"
       ssh_access:
         label: "Accès SSH"
         hint: "comptes, clés publiques, accès temporaires, clés inconnues"

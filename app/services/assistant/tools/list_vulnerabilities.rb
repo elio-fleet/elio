@@ -30,13 +30,13 @@ class Assistant::Tools::ListVulnerabilities < Assistant::Tool
     paged(:cves, rows, page) do |row|
       rating = ratings[row.cve]
       { cve: row.cve, severity: row.severity, score: rating&.score&.to_f, epss: rating&.epss&.to_f, exploited: (true if rating&.exploited), fixable: row.fixable,
-        packages: row.packages, images: row.images.presence, server_count: row.servers.size, **named(:servers, row.servers) }.compact
+        packages: row.packages, images: shareable(row.images).presence, server_count: row.servers.size, **named(:servers, row.servers) }.compact
     end
   end
 
   def packages(scope, page)
     paged(:packages, PackageVulnerabilities.new(scope).groups, page) do |group|
-      { package: group.source_package, image: group.image, severity: group.severity, cve_count: group.count, fixable_cve_count: group.fixable_count, by_severity: group.by_severity,
+      { package: group.source_package, image: shareable(group.image), severity: group.severity, cve_count: group.count, fixable_cve_count: group.fixable_count, by_severity: group.by_severity,
         exploited_count: group.exploited_count.nonzero?, highest_score: group.max_score&.to_f, installed: group.installed_version, fixed_in: group.target_version,
         reboot_needed: (true if group.reboot? && group.target_version), server_count: group.servers.size, **named(:servers, group.servers) }.compact
     end

@@ -27,5 +27,11 @@ module Users
         respond_with user, location: after_sign_in_path_for(user)
       end
     end
+
+    private
+
+    # Straight to the form, which then knows it was a sign out: what a password
+    # manager fills by itself must not sign in again (filled_submit_controller.js).
+    def after_sign_out_path_for(_scope) = new_user_session_path(signed_out: 1)
   end
 end

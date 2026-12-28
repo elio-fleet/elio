@@ -158,4 +158,17 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     mcp("prompts/get", { name: "harden_ssh", arguments: { server: "web" } })
     assert response.parsed_body["error"]
   end
+
+  test "what the assistant asks is not written in the log" do
+    lines = StringIO.new
+    logger = ActiveSupport::Logger.new(lines)
+    Rails.logger.broadcast_to(logger)
+    mcp("tools/call", { name: "find", arguments: { text: "hunter2canary" } })
+    assert_response :success
+    parameters = lines.string.lines.grep(/Parameters:/).join
+    assert_includes parameters, "tools/call"
+    assert_not_includes parameters, "hunter2canary"
+  ensure
+    Rails.logger.stop_broadcasting_to(logger)
+  end
 end

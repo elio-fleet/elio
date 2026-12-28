@@ -8,5 +8,7 @@ Rails.application.config.filter_parameters += [
   # Webhook URLs (Slack, Discord) are secrets: anyone who knows them can post.
   :webhook, :recipients,
   # Registry tokens (Settings → Docker).
-  :credentials
+  :credentials,
+  # What an AI assistant asks (/mcp): its calls are kept with their secrets hidden (AssistantCall), not here.
+  "params.arguments"
 ]

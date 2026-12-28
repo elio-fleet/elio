@@ -19,7 +19,7 @@ class Assistant::Tools::SearchPackages < Assistant::Tool
 
   def versions(rows)
     rows.group_by { |row| [ row.version, row.manager, row.origin, row.available_version, row.security ] }.map do |(version, manager, origin, available, security), list|
-      { version: version, manager: manager, repository: origin, update_to: available, security_update: (true if security && available),
+      { version: version, manager: manager, repository: (shareable(origin) if origin), update_to: available, security_update: (true if security && available),
         server_count: list.size, **named(:servers, list.map(&:server).sort_by(&:name)) }.compact
     end
   end

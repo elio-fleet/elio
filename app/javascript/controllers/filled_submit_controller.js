@@ -7,7 +7,9 @@ import { Controller } from "@hotwired/stimulus"
 // - the browser filled the password by itself (:autofill): it does so as soon
 //   as the page opens, and signing out would sign in again;
 // - the last attempt was refused (`enabled` false): trying again and again
-//   would lock the account.
+//   would lock the account;
+// - the person has just signed out (`enabled` false): some managers fill the
+//   page as soon as it opens too.
 export default class extends Controller {
   static targets = ["field"]
   static values = { enabled: { type: Boolean, default: true } }
