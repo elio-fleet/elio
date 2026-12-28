@@ -93,4 +93,12 @@ class Assistant::FleetToolsTest < ActiveSupport::TestCase
     assert_match(/Possible periods: 24h, 7d, 30d/, ask("health_history", server: "Web", period: "1y"))
     assert_equal({}, ask("health_history", server: "Backup")["summary"])
   end
+
+  test "a reading that failed says why, without the addresses not shared" do
+    servers(:web).inventory_snapshots.find_or_initialize_by(category: "health").update!(status: "error", message: "203.0.113.7: connection timed out", checked_at: Time.current)
+    assert_match(/203\.0\.113\.7: connection timed out/, ask("get_server", server: "Web").to_json)
+    closed = ask("get_server", server: "Web", categories: []).to_json
+    assert_match(/connection timed out/, closed)
+    assert_not_includes closed, "203.0.113.7"
+  end
 end
