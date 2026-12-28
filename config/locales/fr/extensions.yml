@@ -756,6 +756,11 @@ fr:
     data_deleted: Données de l'extension %{label} supprimées.
     turn_off_first: Désactivez l'extension avant de supprimer ses données.
   ovh_helper:
+    source_port: port source %{port}
+    tcp_options:
+      established: connexions déjà établies seulement
+      syn: nouvelles connexions seulement
+    fragments: fragments seulement
     manager: "Ouvrir chez OVHcloud"
     from_source: depuis %{source}
     no_firewall: 'OVH : pas de firewall'

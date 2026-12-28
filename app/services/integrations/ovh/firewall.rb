@@ -1,7 +1,15 @@
 # Evaluates the OVHcloud network firewall of an IP for a port, like OVH does:
 # the rules in sequence order, the first one that matches decides; no
-# matching rule lets the traffic through.
+# matching rule lets the traffic through. The question is whether anyone may
+# open a new connection to the port:
+# - a rule for the established connections or the fragments does not decide it
+#   ("permit tcp established" lets the answers in, it opens nothing);
+# - a rule for some sources (address or source port) decides for them only: a
+#   permit makes the port :restricted if the others are then refused, a deny
+#   does not protect it from the others.
 module Integrations::Ovh::Firewall
+  ANY_SOURCE = [ "", "any", "0.0.0.0/0" ].freeze
+
   # :permit, :deny or :restricted (allowed only from some sources); nil when
   # the firewall is off; :not_covered for an IPv6 address (the OVH network
   # firewall filters only IPv4).
@@ -9,12 +17,20 @@ module Integrations::Ovh::Firewall
     return :not_covered if ip && ipv6?(ip)
     return unless firewall && firewall["enabled"]
 
-    rule = Array(firewall["rules"]).sort_by { |candidate| candidate["sequence"].to_i }.find { |candidate| matches?(candidate, proto, port) }
-    return :permit unless rule
-    return :deny if rule["action"] == "deny"
+    rules = Array(firewall["rules"]).sort_by { |rule| rule["sequence"].to_i }.select { |rule| new_connection?(rule) && matches?(rule, proto, port) }
+    for_some, for_all = rules.partition { |rule| some_sources?(rule) }
+    decisive = for_all.first
+    return :permit unless decisive && decisive["action"] == "deny"
 
-    rule["source"].present? && !%w[0.0.0.0/0 any].include?(rule["source"]) ? :restricted : :permit
+    for_some.any? { |rule| rule["action"] != "deny" && rule["sequence"].to_i < decisive["sequence"].to_i } ? :restricted : :deny
   end
+
+  # Whether the rule sees the first packet of a connection (tcpOption: "established" or "syn").
+  def self.new_connection?(rule) = rule["tcpOption"].to_s != "established" && rule["fragments"] != true
+  private_class_method :new_connection?
+
+  def self.some_sources?(rule) = ANY_SOURCE.exclude?(rule["source"].to_s) || rule["sourcePort"].present?
+  private_class_method :some_sources?
 
   def self.ipv6?(ip)
     IPAddr.new(ip.to_s.split("/").first).ipv6?
