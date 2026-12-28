@@ -16,7 +16,7 @@ class McpController < ActionController::API
 
   def handle
     access_token.used!(ip: request.remote_ip)
-    status, headers, body = Assistant::Endpoint.new.call(request)
+    status, headers, body = Assistant::Endpoint.new(call_log: Assistant::CallLog.new(token: access_token, ip: request.remote_ip)).call(request)
     headers.each { |name, value| response.headers[name] = value }
     response.headers["Cache-Control"] = "no-store"
     self.status = status

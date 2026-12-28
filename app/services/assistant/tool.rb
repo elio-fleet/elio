@@ -38,11 +38,12 @@ class Assistant::Tool
 
     def available?(categories) = category.nil? || categories.include?(category)
 
-    # The same as a tool of the SDK, for one request.
-    def definition(categories:, base_url:)
+    # The same as a tool of the SDK, for one request; `call_log` (Assistant::CallLog) writes down its use.
+    def definition(categories:, base_url:, call_log: nil)
       tool = new(categories: categories, base_url: base_url)
-      MCP::Tool.define(name: tool_name, description: @description, input_schema: @schema, annotations: ANNOTATIONS) do |server_context: nil, **arguments|
-        tool.respond(arguments)
+      name = tool_name
+      MCP::Tool.define(name: name, description: @description, input_schema: @schema, annotations: ANNOTATIONS) do |server_context: nil, **arguments|
+        call_log ? call_log.record(name, arguments) { tool.respond(arguments) } : tool.respond(arguments)
       end
     end
   end

@@ -247,6 +247,7 @@ An assistant that speaks the **Model Context Protocol** (Claude Code, for exampl
   ```
 
 - **Read-only**: the assistant reads what Elio has already collected. It never triggers a connection to a server, and changes nothing. Commands (an update, a firewall rule) are given for you to run.
+- **Traced**: the administrators see what each assistant asked, when and with whose token (*Settings → AI assistant → Calls*): the tool and its parameters, not the answer.
 - **Never readable**: private keys, passwords, tokens, credentials of the extensions and of the notification channels. What looks like a password or a token in a command, a note or an event is hidden too; this recognizes the usual forms, not everything.
 - **Where the data goes**: to the provider of the model, unless the model runs on your side. Notes, events and names are texts written by people and servers: an assistant that also has tools able to act could be misled by one of them. Give it only the categories it needs.
 - Elio only accepts tokens, not OAuth: the assistant must reach Elio on your network. The connectors of claude.ai, which connect from the Internet, do not work.
