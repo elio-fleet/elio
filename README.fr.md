@@ -247,6 +247,7 @@ Un assistant qui parle le **Model Context Protocol** (Claude Code, par exemple) 
   ```
 
 - **Lecture seule** : l'assistant lit ce qu'Elio a déjà collecté. Il ne déclenche jamais de connexion à un serveur et ne modifie rien. Les commandes (une mise à jour, une règle de firewall) sont données pour que vous les lanciez.
+- **Tracé** : les administrateurs voient ce que chaque assistant a demandé, quand et avec le jeton de qui (*Paramètres → Assistant IA → Appels*) : l'outil et ses paramètres, pas la réponse.
 - **Jamais lisibles** : clés privées, mots de passe, jetons, identifiants des extensions et des canaux de notification. Ce qui ressemble à un mot de passe ou à un jeton dans une commande, une note ou un événement est masqué aussi ; cela reconnaît les formes courantes, pas tout.
 - **Où vont les données** : chez le fournisseur du modèle, sauf si le modèle tourne chez vous. Les notes, événements et noms sont des textes écrits par des personnes et des serveurs : un assistant qui a aussi des outils capables d'agir pourrait être trompé par l'un d'eux. Ne lui donnez que les catégories nécessaires.
 - Elio n'accepte que des jetons, pas OAuth : l'assistant doit joindre Elio sur votre réseau. Les connecteurs de claude.ai, qui se connectent depuis Internet, ne fonctionnent pas.

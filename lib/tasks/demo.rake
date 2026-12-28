@@ -19,6 +19,7 @@ namespace :dev do
       fleet.build_extensions_offline(built[:web], built[:db])
       fleet.build_dns_and_firewall(built[:db])
       fleet.build_notes(built[:db], admin: admin, operator: operator)
+      fleet.build_assistant_calls(admin: admin, operator: operator)
       Server.find_each(&:refresh_health!)
       fleet.build_muted_problems(built[:backup], admin: admin)
     end

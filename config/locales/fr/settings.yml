@@ -38,6 +38,24 @@ fr:
         connect: "Connecter un assistant"
         connect_html: "Créez un jeton dans %{account}, puis :"
         my_account: "Mon compte"
+        see_calls: "Voir les appels"
+    assistant_calls:
+      index:
+        title: "Appels des assistants"
+        intro: "Ce que chaque assistant a demandé à Elio, et avec le jeton de qui : l’outil et ses paramètres, pas la question tapée ni la réponse. Conservé aussi longtemps que le journal."
+        all_users: "Tous les utilisateurs"
+        user: "Utilisateur"
+        filter: "Filtrer"
+        when: "Quand"
+        tool: "Outil"
+        parameters: "Paramètres"
+        answer: "Réponse"
+        deleted_user: "Utilisateur supprimé"
+        calls: "appels"
+        none: "Aucun assistant n’a encore rien demandé."
+        outcomes:
+          refused: "Refusé"
+          error: "Erreur"
     users:
       index:
         actions_of: Actions de %{email}

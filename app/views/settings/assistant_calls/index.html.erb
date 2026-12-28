@@ -1,0 +1,43 @@
+<% content_for :title, t("title", page: "#{t(".title")} · #{t("settings.nav.assistant")}") %>
+<% page = capture do %>
+<div class="max-w-2xl">
+  <p class="text-xs text-ink-3"><%= link_to t("settings.nav.assistant"), settings_assistant_path, class: "hover:text-ink" %> /</p>
+  <h2 class="mt-1 text-lg font-semibold"><%= t(".title") %></h2>
+  <p class="mt-1 text-sm text-ink-2"><%= t(".intro") %></p>
+</div>
+
+<% if @users.many? %>
+  <%= form_with url: settings_assistant_calls_path, method: :get, data: search_form_data do |f| %>
+    <%= filter_bar do %>
+      <%= f.select :user, [ [ t(".all_users"), "" ], *@users.map { |user| [ user.email, user.id ] } ], { selected: @user&.id }, aria: { label: t(".user") }, data: { action: "change->auto-submit#submit" }, class: "input w-auto py-1.5" %>
+      <noscript><%= f.submit t(".filter"), class: "btn btn-secondary" %></noscript>
+    <% end %>
+  <% end %>
+<% end %>
+
+<%= search_results_frame do %>
+<% if @calls.any? %>
+  <div class="card overflow-x-auto">
+    <table id="assistant-calls" data-controller="table-cards" class="table-dense table-cards">
+      <thead><tr><th class="pl-4"><%= t(".when") %></th><th><%= t(".user") %></th><th><%= t(".tool") %></th><th><%= t(".parameters") %></th><th class="col-secondary pr-4"><%= t(".answer") %></th></tr></thead>
+      <tbody>
+        <% @calls.each do |call| %>
+          <tr class="assistant-call">
+            <td class="col-nowrap pl-4 text-xs"><%= relative_time_tag call.created_at %></td>
+            <td class="text-xs"><%= call.user&.email || t(".deleted_user") %><span class="block text-ink-3"><%= call.token_name %><%= " · #{call.ip}" if call.ip %></span></td>
+            <td class="font-mono text-xs"><%= call.tool %>
+              <% unless call.outcome == "ok" %><%= status_badge (call.outcome == "error" ? :crit : :neutral), t(".outcomes.#{call.outcome}"), class: "call-outcome font-sans" %><% end %></td>
+            <td class="col-truncate text-xs text-ink-2" title="<%= call.arguments_text %>"><%= call.arguments_text.presence || "—" %></td>
+            <td class="col-secondary col-nowrap pr-4 text-xs text-ink-3 tabular-nums"><%= number_to_human_size(call.answer_bytes) %> · <%= call.duration_ms %> ms</td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <%= render "shared/pagination", pager: @pager, noun: t(".calls") %>
+<% else %>
+  <div class="card"><%= empty_state t(".none"), icon: :clipboard %></div>
+<% end %>
+<% end %>
+<% end %>
+<%= render "settings/frame", page: page %>

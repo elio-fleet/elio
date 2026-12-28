@@ -119,4 +119,21 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     assert_equal "60", response.headers["Retry-After"]
     assert_match(/wait a minute/, response.body)
   end
+
+  test "each tool called is written down, refusals and faults included, without secrets" do
+    mcp("tools/list")
+    assert_empty AssistantCall.all, "listing the tools reads nothing"
+
+    mcp("tools/call", { name: "list_servers", arguments: { search: "password=hunter2" } })
+    mcp("tools/call", { name: "get_server", arguments: { server: "Nowhere" } })
+    calls = AssistantCall.recent.to_a.reverse
+    assert_equal [ %w[list_servers ok], %w[get_server refused] ], calls.map { |call| [ call.tool, call.outcome ] }
+    assert_equal [ users(:viewer), "Laptop", "127.0.0.1", { "search" => "password=[hidden]" } ], calls.first.values_at(:user, :token_name, :ip, :arguments)
+    assert_operator calls.first.answer_bytes, :>, 10
+
+    stub_method_until_teardown(FleetSummary, :new, ->(*, **) { raise "boom" })
+    mcp("tools/call", { name: "fleet_overview", arguments: {} })
+    assert_equal "error", AssistantCall.recent.first.outcome
+    assert_not_includes response.body, "boom"
+  end
 end

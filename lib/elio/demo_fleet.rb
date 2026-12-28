@@ -174,6 +174,13 @@ module Elio
     end
 
     # What the team set aside, once the health is computed: a disk known to fill up.
+    def build_assistant_calls(admin:, operator:)
+      [ [ operator, "fleet_overview", {}, "ok", 9_400, 41, 6 ], [ operator, "find", { "text" => "shop.example.com" }, "ok", 1_250, 38, 6 ],
+        [ admin, "get_server", { "server" => "web-prod" }, "refused", 96, 4, 90 ], [ admin, "exposed_ports", { "show" => "unfiltered" }, "ok", 3_100, 22, 91 ] ].each do |user, tool, arguments, outcome, bytes, ms, minutes|
+        AssistantCall.create!(user: user, token_name: "Claude Code", ip: "192.0.2.24", tool: tool, arguments: arguments, outcome: outcome, answer_bytes: bytes, duration_ms: ms, created_at: minutes.minutes.ago)
+      end
+    end
+
     def build_muted_problems(backup, admin:)
       reason = Array(backup.reload.health_reasons).find { |problem| problem["key"] == "health.disk" }
       MutedProblem.mute!(backup, reason, user: admin, note: "Larger disk ordered, delivered in January") if reason

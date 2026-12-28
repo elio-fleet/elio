@@ -16,6 +16,7 @@ class User < ApplicationRecord
   has_many :public_keys, -> { order(:name) }, dependent: :nullify, inverse_of: :user
 
   has_many :access_tokens, dependent: :destroy
+  has_many :assistant_calls, dependent: :nullify
 
   # What each permission level allows (see Authorization):
   # - view: see everything (dashboard, servers, keys, public_keys, activity)
