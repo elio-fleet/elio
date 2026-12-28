@@ -10,9 +10,9 @@ class McpController < ActionController::API
 
   before_action -> { head :not_found }, unless: -> { Assistant.enabled? }
   # Wrong tokens, per IP; then the requests of each token.
-  rate_limit to: 20, within: 1.minute, store: Throttled::STORE, name: "mcp_refused", unless: -> { access_token }, with: -> { head :too_many_requests }
+  rate_limit to: 20, within: 1.minute, store: Throttled::STORE, name: "mcp_refused", unless: -> { access_token }, with: -> { too_many_requests }
   before_action :require_token
-  rate_limit to: 120, within: 1.minute, store: Throttled::STORE, name: "mcp", by: -> { access_token.id }, with: -> { head :too_many_requests }
+  rate_limit to: 120, within: 1.minute, store: Throttled::STORE, name: "mcp", by: -> { access_token.id }, with: -> { too_many_requests }
 
   def handle
     access_token.used!(ip: request.remote_ip)
@@ -35,6 +35,12 @@ class McpController < ActionController::API
     return if access_token
 
     response.headers["WWW-Authenticate"] = 'Bearer realm="Elio"'
-    head :unauthorized
+    render plain: "Elio refused this access token: missing, expired or revoked.", status: :unauthorized
+  end
+
+  # The clients show the text to the model, which then knows it only has to wait.
+  def too_many_requests
+    response.headers["Retry-After"] = "60"
+    render plain: "Too many requests to Elio: wait a minute, then try again.", status: :too_many_requests
   end
 end

@@ -4,14 +4,14 @@ class Assistant::Tools::ListDnsRecords < Assistant::Tool
   PROBLEMS = %w[outside_fleet unattached conflicting dangling].freeze
 
   describe "list_dns_records", "The A, AAAA and CNAME records Elio reads from the DNS sources, and the server each one leads to.", category: "extensions",
-           properties: { server: SERVER, search: SEARCH.merge(description: "Part of the name or of the value; an IP address gives every name that leads to it."), zone: { type: "string" },
+           properties: { server: SERVER, search: SEARCH.merge(description: "Part of the name, of the value or of the name of the server; an IP address gives every name that leads to it."), zone: { type: "string" },
                          problem: { type: "string", enum: PROBLEMS, description: "outside_fleet: an address of no server; unattached: leads to no server; conflicting: differs between two sources; " \
                                                                                  "dangling: a CNAME to a name that does not exist." }, page: PAGE }
 
   def self.available?(categories) = super && categories.include?("addresses") && Dns.enabled?
 
   def answer(server: nil, search: nil, zone: nil, problem: nil, page: 1)
-    records = DnsRecord.includes(:server).order(:zone, :name, :record_type, :source, :value)
+    records = DnsRecord.preload(:server).order(:zone, :name, :record_type, :source, :value)
     records = records.where(server: find_server(server)) if server
     records = records.where(zone: zone.downcase) if zone
     records = records.merge(DnsRecord.public_send(problem)) if problem
@@ -25,6 +25,6 @@ class Assistant::Tools::ListDnsRecords < Assistant::Tool
 
   def search(records, text)
     names = DnsRecord.names_pointing_to(text)
-    names ? records.where(name: names) : records.where("dns_records.name ILIKE :q OR dns_records.value ILIKE :q", q: JournalSearch.like(text.strip))
+    names ? records.where(name: names) : records.left_joins(:server).where("dns_records.name ILIKE :q OR dns_records.value ILIKE :q OR servers.name ILIKE :q", q: JournalSearch.like(text.strip))
   end
 end

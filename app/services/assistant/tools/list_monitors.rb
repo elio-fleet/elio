@@ -1,7 +1,7 @@
 # The probes of Uptime Kuma.
 class Assistant::Tools::ListMonitors < Assistant::Tool
   describe "list_monitors", "The Uptime Kuma probes: state, response time, uptime, days left on the certificate, and the server each one watches.", category: "extensions",
-           properties: { server: SERVER, state: { type: "string", enum: UptimeKumaMonitor::STATUSES.values }, search: SEARCH.merge(description: "Part of the name of the probe."), page: PAGE }
+           properties: { server: SERVER, state: { type: "string", enum: UptimeKumaMonitor::STATUSES.values }, search: SEARCH.merge(description: "Part of the name of the probe or of its server."), page: PAGE }
 
   def self.available?(categories) = super && Integration.enabled?(:uptime_kuma)
 
@@ -9,7 +9,7 @@ class Assistant::Tools::ListMonitors < Assistant::Tool
     monitors = UptimeKumaMonitor.includes(:server).by_name
     monitors = monitors.where(server: find_server(server)) if server
     monitors = monitors.where(status: UptimeKumaMonitor::STATUSES.key(state)) if state
-    monitors = monitors.select { |monitor| text_found?(search, monitor.name) } if search
+    monitors = monitors.select { |monitor| text_found?(search, monitor.name, monitor.server&.name) } if search
     { **paged(:monitors, monitors, page) { |monitor| row(monitor) }, synchronized_at: time(Integration.find_by(kind: "uptime_kuma")&.last_synced_at), url: link(routes.monitors_path) }
   end
 

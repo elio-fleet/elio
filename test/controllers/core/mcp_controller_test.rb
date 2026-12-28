@@ -36,7 +36,7 @@ class McpControllerTest < ActionDispatch::IntegrationTest
       mcp("tools/list", token: token)
       assert_response :unauthorized
       assert_match(/Bearer/, response.headers["WWW-Authenticate"])
-      assert_empty response.body
+      assert_equal "Elio refused this access token: missing, expired or revoked.", response.body
     end
     users(:viewer).deactivate!
     mcp("tools/list")
@@ -116,5 +116,7 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     119.times { mcp("ping") }
     mcp("ping")
     assert_response :too_many_requests
+    assert_equal "60", response.headers["Retry-After"]
+    assert_match(/wait a minute/, response.body)
   end
 end
