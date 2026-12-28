@@ -38,6 +38,24 @@ en:
         connect: "Connect an assistant"
         connect_html: "Create a token in %{account}, then:"
         my_account: "My account"
+        see_calls: "See the calls"
+    assistant_calls:
+      index:
+        title: "Calls of the assistants"
+        intro: "What each assistant asked Elio, with whose token: the tool and its parameters, not the question typed nor the answer. Kept as long as the journal."
+        all_users: "All users"
+        user: "User"
+        filter: "Filter"
+        when: "When"
+        tool: "Tool"
+        parameters: "Parameters"
+        answer: "Answer"
+        deleted_user: "Deleted user"
+        calls: "calls"
+        none: "No assistant has asked anything yet."
+        outcomes:
+          refused: "Refused"
+          error: "Error"
     users:
       index:
         actions_of: Actions of %{email}

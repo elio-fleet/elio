@@ -11,11 +11,21 @@ class Inventory::PortAnalysis
     def key = "#{port}/#{proto}"
     def public? = scope == "public"
 
+    # The firewall of the server does not filter it.
+    def unfiltered? = firewall.in?(%w[open docker])
+
     # Listens in IPv6 and not in IPv4 ("*" and "0.0.0.0" are not IPv6 addresses).
     def ipv6_only? = addresses.any? && addresses.all? { |address| address.include?(":") && !address.include?(".") }
   end
 
   RULE = %r{\A(\d+(?:[:,]\d+)*)(?:/(tcp|udp))?\z}
+
+  # [[server, public port]] of several analyses, the unexpected then the unfiltered ones first.
+  def self.exposed(analyses, port: nil)
+    rows = analyses.flat_map { |analysis| analysis.public_ports.map { |entry| [ analysis.server, entry ] } }
+    rows.select! { |_, entry| entry.port == port } if port
+    rows.sort_by { |server, entry| [ entry.unexpected ? 0 : 1, entry.unfiltered? ? 0 : 1, entry.port, server.name ] }
+  end
 
   attr_reader :server, :firewall
 

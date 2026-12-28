@@ -3,13 +3,14 @@
 <h2 class="text-base font-semibold"><%= t(".title") %></h2>
 <p class="mt-1 mb-6 text-sm text-ink-3"><%= t(".intro") %></p>
 
-<%= form_with url: two_factor_challenge_path, class: "space-y-5" do |f| %>
+<%= form_with url: two_factor_challenge_path, class: "space-y-5", data: { controller: "filled-submit", filled_submit_enabled_value: !request.post?, action: "submit->filled-submit#sent" } do |f| %>
   <% if request.post? %>
     <p id="error_explanation" class="rounded-md border border-crit/40 bg-crit-soft px-4 py-3 text-sm text-crit-ink"><%= t(".invalid") %> <%= t(".attempts_left", count: @user.attempts_left, duration: User.lock_duration) %></p>
   <% end %>
   <div>
     <%= f.label :code, t(".code"), class: "label" %>
     <%= f.text_field :code, required: true, autofocus: true, autocomplete: "one-time-code", inputmode: "numeric", spellcheck: false,
+          data: { filled_submit_target: "field", action: "keydown->filled-submit#typed paste->filled-submit#typed input->filled-submit#filled change->filled-submit#filled" },
           class: "input mt-1 text-center font-mono text-lg tracking-widest" %>
   </div>
   <%= f.submit t(".submit"), class: "btn btn-primary w-full" %>

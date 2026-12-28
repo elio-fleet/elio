@@ -38,11 +38,12 @@ class Assistant::Tool
 
     def available?(categories) = category.nil? || categories.include?(category)
 
-    # The same as a tool of the SDK, for one request.
-    def definition(categories:, base_url:)
+    # The same as a tool of the SDK, for one request; `call_log` (Assistant::CallLog) writes down its use.
+    def definition(categories:, base_url:, call_log: nil)
       tool = new(categories: categories, base_url: base_url)
-      MCP::Tool.define(name: tool_name, description: @description, input_schema: @schema, annotations: ANNOTATIONS) do |server_context: nil, **arguments|
-        tool.respond(arguments)
+      name = tool_name
+      MCP::Tool.define(name: name, description: @description, input_schema: @schema, annotations: ANNOTATIONS) do |server_context: nil, **arguments|
+        call_log ? call_log.record(name, arguments) { tool.respond(arguments) } : tool.respond(arguments)
       end
     end
   end
@@ -91,7 +92,7 @@ class Assistant::Tool
   def servers_in(server: nil, group: nil)
     return [ find_server(server) ] if server
 
-    (group ? Server.in_group(find_group(group)) : Server.all).order(:name).includes(:inventory_snapshots).to_a
+    (group ? Server.in_group(find_group(group)) : Server.all).order(:name).includes(:inventory_snapshots, :server_groups).to_a
   end
 
   # Of how many servers a category of the inventory was read, since when, and
@@ -113,10 +114,13 @@ class Assistant::Tool
   # an event or a command often names one.
   def shareable(value) = reads?(:addresses) ? value : Assistant::Addresses.hide_all(value)
 
-  # Searched as it is shown: a search must not confirm what is masked.
+  # Searched as it is shown: a search must not confirm what is masked. Only
+  # the texts that match are masked: a fleet has tens of thousands of them.
   def text_found?(query, *texts)
     needle = query.to_s.strip.downcase
-    texts.flatten.compact.any? { |text| shareable(Assistant::Secrets.mask(text.to_s)).downcase.include?(needle) }
+    texts.flatten.compact.any? do |text|
+      text.to_s.downcase.include?(needle) && shareable(Assistant::Secrets.mask(text.to_s)).downcase.include?(needle)
+    end
   end
 
   # The problems of a server that the categories allow to tell, and how many

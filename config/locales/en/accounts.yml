@@ -40,7 +40,7 @@ en:
         one: "%{count} day"
         other: "%{count} days"
       current_password: Current password
-      hint: The token is shown only once. Changing your password revokes all your tokens.
+      hint: "The token is shown only once. Changing your password revokes all your tokens. The administrators see what your assistants ask Elio."
       submit: Create the token
     my_accesses:
       title: My temporary accesses

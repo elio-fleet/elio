@@ -94,4 +94,14 @@ class Assistant::SecurityToolsTest < ActiveSupport::TestCase
     assert_includes ask("list_ssh_access")["servers_never_read"], "Database"
     assert_not_includes ask("list_ssh_access", categories: %w[ssh_access]).to_json, "203.0.113.9"
   end
+
+  test "when the SSH sources leave Elio out, the suggested rules keep its access and the answer says so" do
+    inventory!(@web, "ports", { "listening" => [], "firewall" => { "tool" => "ufw", "active" => true } })
+    inventory!(@web, "network", { "elio_address" => "203.0.113.5" })
+    SshSource.create!(name: "Office", cidr: "192.0.2.0/24")
+
+    answer = ask("server_firewall", server: "Web")
+    assert_equal true, answer["elio_not_in_ssh_allowed_from"]
+    assert_match(/allow from 203\.0\.113\.5 /, answer["suggested_ufw_rules"])
+  end
 end
