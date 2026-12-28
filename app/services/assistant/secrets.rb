@@ -40,12 +40,5 @@ module Assistant::Secrets
   def self.mask(text) = PATTERNS.reduce(text) { |masked, pattern| masked.gsub(pattern) { "#{Regexp.last_match(1)}#{HIDDEN}" } }
 
   # The same for every text of an answer, whatever its depth.
-  def self.mask_all(value)
-    case value
-    when String then mask(value)
-    when Array then value.map { |item| mask_all(item) }
-    when Hash then value.transform_values { |item| mask_all(item) }
-    else value
-    end
-  end
+  def self.mask_all(value) = Assistant::Texts.map(value) { |text| mask(text) }
 end

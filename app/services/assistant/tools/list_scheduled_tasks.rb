@@ -12,7 +12,7 @@ class Assistant::Tools::ListScheduledTasks < Assistant::Tool
     tasks = servers.flat_map { |one| Inventory::ScheduledTask.of(one) }
     tasks.select!(&:"#{state}?") if state
     tasks.select! { |task| text_found?(search, task.name, task.command, task.source, task.user, task.timer&.dig("unit")) } if search
-    { **paged(:tasks, tasks.sort_by(&:sort_key), page) { |task| row(task) }, reading: coverage(servers, "scheduled_tasks"),
+    { **paged(:tasks, tasks.sort_by(&:sort_key), page) { |task| shareable(row(task)) }, reading: coverage(servers, "scheduled_tasks"),
       **named(:servers_with_unreadable_user_crontabs, servers.select { |one| one.inventory("scheduled_tasks")&.data&.dig("user_crontabs") == "unreadable" }),
       url: link(routes.scheduled_tasks_path) }
   end
