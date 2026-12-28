@@ -17,7 +17,7 @@ class Assistant::Tools::ListSshAccess < Assistant::Tool
     accesses.select! { |access| text_found?(key, access.name, access.owner, access.key.name, access.key.fingerprint) } if key
     accesses.select! { |access| shown?(access, show) } if show
     { **paged(:accesses, accesses, page) { |access| shareable(row(access)) }, oldest_reading_at: time(snapshots.map(&:read_at).min),
-      **named(:servers_never_read, servers - snapshots.map(&:server)), url: link(routes.public_keys_path) }
+      **named(:servers_never_read, servers - snapshots.map(&:server), MAX_UNREAD), url: link(routes.public_keys_path) }
   end
 
   private
