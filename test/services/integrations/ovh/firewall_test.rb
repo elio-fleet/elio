@@ -24,6 +24,23 @@ class Integrations::Ovh::FirewallTest < ActiveSupport::TestCase
     assert_nil verdict("tcp", 22, nil)
   end
 
+  test "only what decides for a new connection from anywhere counts" do
+    deny = { "sequence" => 19, "action" => "deny", "protocol" => "ipv4" }
+    rule = ->(action = "permit", **more) { { "sequence" => 0, "action" => action, "protocol" => "tcp" }.merge(more.stringify_keys) }
+    answer = ->(*rules) { verdict("tcp", 22, { "enabled" => true, "rules" => rules }) }
+
+    assert_equal :deny, answer.(rule.(tcpOption: "established"), deny), "the answers to its own connections only"
+    assert_equal :deny, answer.(rule.(fragments: true), deny)
+    assert_equal :permit, answer.(rule.(tcpOption: "syn"), deny)
+    assert_equal :restricted, answer.(rule.(sourcePort: "eq 53"), deny)
+    assert_equal :permit, answer.(rule.("deny", source: "192.0.2.7/32")), "one address refused does not protect from the others"
+    assert_equal :permit, answer.(rule.("deny", sourcePort: "eq 53")), "nor one source port"
+    assert_equal :permit, answer.(rule.(source: "192.0.2.7/32")), "nothing refuses the others"
+    assert_equal :permit, answer.(rule.(source: "192.0.2.7/32"), rule.(sequence: 1), deny)
+    assert_equal :deny, answer.(deny.merge("sequence" => 0), rule.(source: "192.0.2.7/32", sequence: 1)), "a rule after the refusal is never read"
+    assert_equal :restricted, answer.(rule.(source: "192.0.2.7/32"), rule.(tcpOption: "established", sequence: 1), deny)
+  end
+
   test "an IPv6 address is not covered: the OVH network firewall filters only IPv4" do
     assert_equal :not_covered, Integrations::Ovh::Firewall.verdict({ "enabled" => true, "rules" => RULES }, "tcp", 22, ip: "2001:db8::10")
     assert_equal :not_covered, Integrations::Ovh::Firewall.verdict(nil, "tcp", 22, ip: "2001:db8::/64")
