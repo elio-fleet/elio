@@ -6,14 +6,13 @@
 # ?sort=cves|age|size orders the images (most CVEs, oldest, biggest first);
 # the unused images and the disk space they take, by server, come below.
 # ?tab=containers: every container of the fleet, ?show= one kind of them
-# (CONTAINER_FILTERS). ?tab=cves: the vulnerabilities of the images, by image
+# (Inventory::ContainerKind). ?tab=cves: the vulnerabilities of the images, by image
 # then by package, with the commands that update a fixable image on each server.
 class DockerController < ApplicationController
   PER_PAGE = 100
   IMAGES_PER_PAGE = 20
   TABS = %w[images containers cves].freeze
   SORTS = %w[cves age size].freeze
-  CONTAINER_FILTERS = %w[trouble host_access public].freeze
   # The CVEs of an image, counted in SQL, with the servers and containers
   # that run it; its packages are loaded when it is unfolded (#image_cves).
   ImageVulnerabilities = Data.define(:image, :cve_count, :fixable_count, :severity, :max_score, :servers, :package_count, :uses) do
@@ -62,7 +61,7 @@ class DockerController < ApplicationController
     return index_cves(servers, dockers) if @tab == "cves"
     return index_containers(dockers) if @tab == "containers"
 
-    @troubled = dockers.flat_map { |server, data| Array(data["containers"]).select { |container| container["looping"] || container["health"] == "unhealthy" || container["stopped_long"] }.map { |container| [ server, container ] } }
+    @troubled = dockers.flat_map { |server, data| Array(data["containers"]).select { |container| Inventory::ContainerKind.match?(container, "trouble") }.map { |container| [ server, container ] } }
     @troubled.sort_by! { |server, container| [ container["stopped_long"] && !container["looping"] && container["health"] != "unhealthy" ? 1 : 0, server.name, container["name"] ] }
     @repositories = repositories(dockers)
     @repositories.select! { |repository| repository.name.downcase.include?(@q.downcase) } if @q.present?
@@ -77,17 +76,6 @@ class DockerController < ApplicationController
                  image_cves: @image_vulnerability_count, vulnerable_images: image_rows.distinct.count(:image), image_fixable: image_rows.fixable.distinct.count(:cve) }
     @pager = paginate(@repositories.sort_by { |repository| sort_key(repository) }, per_page: PER_PAGE)
     @repositories = @pager.records
-  end
-
-  # Whether a container is of this kind (CONTAINER_FILTERS): to watch (looping,
-  # unhealthy, stopped for long), root on the host (privileged or Docker
-  # socket), or with a port published on every interface.
-  def self.container_kind?(container, kind)
-    case kind
-    when "trouble" then container["looping"] || container["health"] == "unhealthy" || container["stopped_long"]
-    when "host_access" then container["privileged"] || container["docker_socket"]
-    when "public" then Array(container["ports"]).any? { |port| port["exposure"] == "all" }
-    end.present?
   end
 
   private
@@ -106,9 +94,9 @@ class DockerController < ApplicationController
   def index_containers(dockers)
     containers = dockers.flat_map { |server, data| Array(data["containers"]).map { |container| [ server, container ] } }
     @summary = { servers: dockers.size, containers: containers.size, running: containers.count { |_, container| container["state"] == "running" },
-                 **CONTAINER_FILTERS.to_h { |kind| [ kind.to_sym, containers.count { |_, container| self.class.container_kind?(container, kind) } ] } }
-    @show = params[:show].presence_in(CONTAINER_FILTERS)
-    containers.select! { |_, container| self.class.container_kind?(container, @show) } if @show
+                 **Inventory::ContainerKind::ALL.to_h { |kind| [ kind.to_sym, containers.count { |_, container| Inventory::ContainerKind.match?(container, kind) } ] } }
+    @show = params[:show].presence_in(Inventory::ContainerKind::ALL)
+    containers.select! { |_, container| Inventory::ContainerKind.match?(container, @show) } if @show
     if @q.present?
       query = @q.downcase
       containers.select! { |_, container| container.values_at("name", "image", "project", "service").compact.any? { |text| text.downcase.include?(query) } }

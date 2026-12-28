@@ -1,6 +1,6 @@
 ### Added
 
-- **Access of AI assistants** (*Settings → AI assistant*, off by default): an assistant such as Claude Code connects to `/mcp` (Model Context Protocol) with an access token. It only reads what Elio has already collected. An administrator chooses what may be read, by category; keys, passwords and credentials never are. It can ask for the overview of the fleet, the list of the servers, a server in detail and the history of its load, memory and disk.
+- **Access of AI assistants** (*Settings → AI assistant*, off by default): an assistant such as Claude Code connects to `/mcp` (Model Context Protocol) with an access token. It only reads what Elio has already collected. An administrator chooses what may be read, by category; keys, passwords and credentials never are. It can ask for the overview of the fleet, the list of the servers, a server in detail and the history of its load, memory and disk; the packages and pending updates, the systemd units, the scheduled tasks and the Docker containers. What looks like a password or a token in a command, a note or an address is hidden.
 
 ### Upgrading
 
