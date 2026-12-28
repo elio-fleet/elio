@@ -35,6 +35,7 @@ class Assistant::SecurityToolsTest < ActiveSupport::TestCase
   test "a CVE tells the servers it touches and how to fix it, an unknown one is refused" do
     cve!(@web, "CVE-2026-0001", "openssl", "critical", fixed: "1.1")
     cve!(@db, "CVE-2026-0001", "musl", "critical", origin: "image", image: "shop:1", fixed: "1.1")
+    ScoreProvider.all_providers
     CveScore.create!(cve: "CVE-2026-0001", provider_key: "nvd", score: 9.8, severity: "critical", fetched_at: Time.current, data: { "references" => [ { "url" => "https://www.debian.org/security/2026/dsa-1", "kind" => "advisory" } ] })
     @web.muted_problems.create!(subject: MutedProblem.item_subject("cve", "CVE-2026-0001"), reason: reason("health.cve"), note: "waiting for Monday")
 
@@ -42,6 +43,7 @@ class Assistant::SecurityToolsTest < ActiveSupport::TestCase
     assert_equal %w[Database Web], answer["servers"].map { |server| server["name"] }
     assert_match(/apt-get update/, answer["servers"].last.dig("fixes", 0, "commands").to_s)
     assert_equal "waiting for Monday", answer["servers"].last.dig("set_aside", "note")
+    assert_equal [ 9.8 ], answer["scores"].map { |score| score["score"] }
     assert_equal [ "https://www.debian.org/security/2026/dsa-1" ], answer["references"]
 
     closed = ask("get_vulnerability", cve: "CVE-2026-0001", categories: %w[vulnerabilities])
