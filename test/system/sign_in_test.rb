@@ -71,4 +71,16 @@ class SignInTest < ApplicationSystemTestCase
     click_on "Vérifier"
     assert_text "Connexion réussie."
   end
+
+  # Some managers fill the page as soon as it opens.
+  test "signing out does not sign in again by itself" do
+    visit new_user_session_path
+    fill_like_a_manager("user[email]" => "viewer@example.com", "user[password]" => "password1234")
+    assert_selector "h1", text: "Vue d'ensemble"
+    click_on "Déconnexion"
+    assert_selector "h2", text: "Connexion"
+    fill_like_a_manager("user[email]" => "viewer@example.com", "user[password]" => "password1234")
+    sleep 0.6
+    assert_selector "h2", text: "Connexion"
+  end
 end

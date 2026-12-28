@@ -12,7 +12,7 @@ class Assistant::Tools::ListServices < Assistant::Tool
     units = servers.flat_map { |one| units_of(one, state) }
     units.select! { |_, _, unit| text_found?(search, unit["name"], unit["description"]) } if search
     units.sort_by!.with_index { |(kind, _, _), index| [ STATES.index(kind), index ] }
-    { **paged(:units, units, page) { |kind, one, unit| row(kind, one, unit) }, reading: coverage(servers, "services"),
+    { **paged(:units, units, page) { |kind, one, unit| shareable(row(kind, one, unit)) }, reading: coverage(servers, "services"),
       url: link(server ? routes.server_path(servers.sole) : routes.servers_path) }
   end
 

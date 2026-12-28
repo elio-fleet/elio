@@ -68,4 +68,25 @@ class Assistant::SafetyTest < ActiveSupport::TestCase
     texts = tools.map { |tool| ask(tool, categories: [], **ARGUMENTS.fetch(tool, {})).to_json }.join
     [ "203.0.113.7", "web.internal", "openssl", "backup", "CVE-", "shop", "Alice" ].each { |hidden| assert_not_includes texts, hidden }
   end
+
+  test "with the addresses off, no tool gives one away" do
+    address = "203.0.113.7"
+    @web.update_columns(ip_addresses: [ address ])
+    registry = "#{address}:5000/shop:1"
+    @web.inventory_snapshots.where(category: %w[docker services]).delete_all
+    inventory!(@web, "docker", { "docker" => "ok", "images" => [], "containers" => [ { "name" => "shop", "image" => registry, "image_id" => "x", "state" => "running",
+                                                                                          "ports" => [ { "address" => address, "host" => "80" } ] } ] })
+    inventory!(@web, "services", { "units" => [ { "name" => "vpn.service", "active" => "active", "description" => "Tunnel to #{address}" } ] })
+    inventory!(@web, "network", { "routes" => [ "default via #{address}" ] })
+    Inventory::Package.where(name: "openssl").update_all(origin: "http://#{address}/debian")
+    ServerVulnerability.create!(server: @web, source: "debian", origin: "image", image: registry, cve: "CVE-2026-0001", source_package: "openssl", severity: "high", fixed_version: "2")
+    @web.notes.create!(user: users(:one), body: "moved from #{address}")
+
+    categories = Assistant::CATEGORIES - %w[addresses]
+    Assistant::Endpoint.tools(categories, base_url: "https://elio.example").map(&:name_value).each do |tool|
+      assert_not_includes ask(tool, categories: categories, **ARGUMENTS.fetch(tool, {})).to_json, address, tool
+    end
+    assert_not_includes ask("list_vulnerabilities", categories: categories, origin: "image").to_json, address
+    assert_not_includes ask("list_vulnerabilities", categories: categories, origin: "image", by: "cve").to_json, address
+  end
 end

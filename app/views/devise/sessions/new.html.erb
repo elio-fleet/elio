@@ -2,7 +2,7 @@
 
 <h2 class="mb-5 text-base font-semibold"><%= t("auth.sign_in.title") %></h2>
 
-<%= form_for(resource, as: resource_name, url: session_path(resource_name), html: { class: "space-y-5", data: { controller: "filled-submit", filled_submit_enabled_value: !request.post?, action: "submit->filled-submit#sent" } }) do |f| %>
+<%= form_for(resource, as: resource_name, url: session_path(resource_name), html: { class: "space-y-5", data: { controller: "filled-submit", filled_submit_enabled_value: !request.post? && !params[:signed_out], action: "submit->filled-submit#sent" } }) do |f| %>
   <div>
     <%= f.label :email, t("auth.fields.email"), class: "label" %>
     <%= f.email_field :email, autofocus: true, autocomplete: "username", required: true,

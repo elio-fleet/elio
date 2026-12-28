@@ -17,7 +17,8 @@ module Assistant::Secrets
     # -----BEGIN … PRIVATE KEY-----, cut or not
     /(-----BEGIN [A-Z ]{0,40}PRIVATE KEY-----).*?(?:-----END [A-Z ]{0,40}PRIVATE KEY-----|\z)/m,
     # https://user:password@host, https://token@host
-    %r{(\b[a-z][a-z0-9+.-]{0,20}://)[^\s/@"']+(?=@)}i,
+    # (up to the last @ before the path: a password may hold one)
+    %r{(\b[a-z][a-z0-9+.-]{0,20}://)[^\s/"']+(?=@)}i,
     # Addresses that are secrets themselves: webhooks, pings, push monitors
     %r{(hooks\.slack\.com/(?:services|workflows)/|discord(?:app)?\.com/api/webhooks/|hc-ping\.com/|/api/push/|api\.telegram\.org/bot)[^\s"'?]+}i,
     # Authorization: Bearer …
@@ -33,8 +34,12 @@ module Assistant::Secrets
     /(\b(?:mysql|mysqldump|mysqladmin|mariadb|mariadb-dump)\b[^|;&]{0,200}?\s-p)[^\s-]\S*/i,
     /(\bsshpass\s+-p\s*)#{VALUE}/i,
     /(\bcurl\b[^|;&]{0,300}?\s(?:-u|--user)[\s=]*["']?[^\s:"']{1,80}:)[^\s"']+/i,
-    # Tokens known by their form, wherever they are
-    /()\b(?:gh[pousr]_|github_pat_|glpat-|xox[abprs]-|sk-|AKIA|#{AccessToken::PREFIX})[A-Za-z0-9_-]{12,}/
+    # redis-cli -a hunter2, docker login -u user -p hunter2
+    /(\bredis-cli\b[^|;&]{0,200}?\s-a\s+)#{VALUE}/i,
+    /(\b(?:docker|podman)\s+login\b[^|;&]{0,200}?\s-p[\s=]*)#{VALUE}/i,
+    # Tokens known by their form, wherever they are; then the signed ones (JWT)
+    /()\b(?:gh[pousr]_|github_pat_|glpat-|xox[abprs]-|sk-|[sr]k_live_|dckr_pat_|npm_|hf_|AIza|AKIA|#{AccessToken::PREFIX})[A-Za-z0-9_-]{12,}/,
+    /()\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/
   ].freeze
 
   def self.mask(text) = PATTERNS.reduce(text) { |masked, pattern| masked.gsub(pattern) { "#{Regexp.last_match(1)}#{HIDDEN}" } }
