@@ -21,7 +21,7 @@ class McpControllerTest < ActionDispatch::IntegrationTest
   def modern(method, params = {})
     meta = { "io.modelcontextprotocol/protocolVersion" => "2026-07-28", "io.modelcontextprotocol/clientCapabilities" => {},
              "io.modelcontextprotocol/clientInfo" => { name: "test", version: "1" } }
-    mcp(method, params.merge(_meta: meta), version: "2026-07-28", "Mcp-Method" => method)
+    mcp(method, params.merge(_meta: meta), version: "2026-07-28", "Mcp-Method" => method, **({ "Mcp-Name" => params[:name] } if params[:name]).to_h)
   end
 
   test "off: nothing is there, even with a valid token" do
@@ -57,6 +57,16 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     mcp("tools/list")
     assert_kind_of Array, response.parsed_body.dig("result", "tools")
     assert_equal "127.0.0.1", @token.reload.last_used_ip
+  end
+
+  test "a tool answers, with the categories of the settings" do
+    AppSetting.current.update!(assistant_categories: [])
+    mcp("tools/call", { name: "get_server", arguments: { server: "Web" } })
+    answer = JSON.parse(response.parsed_body.dig("result", "content", 0, "text"))
+    assert_equal [ "Web", nil, "http://www.example.com/servers/#{servers(:web).id}" ], answer.values_at("name", "network", "url")
+
+    modern("tools/call", { name: "list_servers", arguments: { stat: "ok" } })
+    assert response.parsed_body.dig("result", "isError"), "an unknown parameter is refused"
   end
 
   test "a client connects without the handshake" do
