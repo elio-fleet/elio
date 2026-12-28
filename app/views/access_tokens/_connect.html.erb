@@ -1,0 +1,16 @@
+<%# How to connect an assistant (local: token): the address, and the command of Claude Code. %>
+<dl class="mt-4 space-y-3 text-sm">
+  <div>
+    <dt class="label"><%= t("access_tokens.connect.address") %></dt>
+    <dd><code class="mcp-address mt-1 block font-mono text-xs break-all"><%= mcp_url %></code></dd>
+  </div>
+  <div data-controller="clipboard">
+    <dt class="label"><%= t("access_tokens.connect.claude_code") %></dt>
+    <dd class="mt-1 flex items-center gap-3">
+      <input type="text" readonly value="<%= %(claude mcp add --transport http elio #{mcp_url} --header "Authorization: Bearer #{token}") %>" data-clipboard-target="source"
+             aria-label="<%= t("access_tokens.connect.claude_code") %>" class="mcp-command block w-full min-w-0 rounded-md border border-line bg-subtle px-3 py-2 font-mono text-xs text-ink">
+      <%= render "settings/copy_button" %>
+    </dd>
+  </div>
+</dl>
+<p class="mt-3 text-xs text-ink-3"><%= t("access_tokens.connect.others") %></p>

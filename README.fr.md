@@ -30,7 +30,7 @@
 
 Elio suit un parc de serveurs Debian et Ubuntu depuis un seul endroit : lesquels vont bien, ce qui tourne dessus, quels paquets sont vulnérables et comment les corriger, qui a une clé SSH dessus. Rien à installer sur les serveurs : Elio s'y connecte avec sa propre clé SSH et lance une courte liste de **commandes en lecture seule**, toutes écrites dans un seul fichier à relire — [`config/ssh_commands.yml`](config/ssh_commands.yml).
 
-> **Bêta.** Elio est jeune (`v0.6.0-beta`). Il tourne sur de vrais serveurs, mais attendez-vous à quelques aspérités, et lisez les [limites connues](#limites-connues).
+> **Bêta.** Elio est jeune (`v0.7.0-beta`). Il tourne sur de vrais serveurs, mais attendez-vous à quelques aspérités, et lisez les [limites connues](#limites-connues).
 
 ## Fonctionnalités
 
@@ -44,6 +44,7 @@ Elio suit un parc de serveurs Debian et Ubuntu depuis un seul endroit : lesquels
 | **Alertes** | Ce qui demande votre attention, par gravité, sur la vue d'ensemble, chacun avec quoi faire ; un **journal des événements avec une recherche** (texte, période, gravité, type ; un lien par événement ; export CSV / JSON pour un audit) ; notifications Slack, Discord, Mattermost ou Rocket.Chat, email ou webhook signé (HTTP simple autorisé par canal pour un service interne), regroupées par type, et par serveur si besoin, sur un délai au choix (les critiques tout de suite), non envoyées si le problème a pris fin entre-temps ; résumé quotidien à l'heure de votre choix. |
 | **Automatisations** | Chaque collecte tourne à la fréquence et aux heures voulues, sur tout le parc ou par groupe (en laissant de côté certains groupes si besoin), suivie en direct dans l'onglet *Exécutions* du *Journal*. |
 | **Extensions** | **Uptime Kuma** (sondes rattachées à chaque serveur), **OVHcloud** (IP, firewall réseau, enregistrements DNS, services), **Technitium DNS** (zones et enregistrements), **Gandi** (enregistrements LiveDNS, domaines et leur expiration), **Coolify** (ce qu'il fait tourner sur chaque serveur, déploiements, sauvegardes ; une connexion par équipe) et des **sources DNS manuelles** (enregistrements collés en CSV), en lecture seule, avec **un DNS du parc** et des **prompts pour une IA** (sondes à créer, règles de firewall) qui se terminent par vos propres consignes. |
+| **Assistant IA** | Un assistant (Claude Code…) peut **interroger le parc** par le Model Context Protocol : en lecture seule, désactivé par défaut, avec un jeton par personne et les catégories de votre choix — voir [Assistants IA](#assistants-ia). |
 | **Équipe** | Rôles (admin, opérateur, lecture), invitations, double authentification obligatoire, **des notes sur chaque serveur** (Markdown) dans son journal, recherche ⌘K partout, thèmes clair et sombre, la même mise en page partout (un seul Enregistrer par page de paramètres, les actions dangereuses derrière un menu et une confirmation). |
 
 | | |
@@ -66,6 +67,8 @@ Elio suit un parc de serveurs Debian et Ubuntu depuis un seul endroit : lesquels
 | **Firewall** : celui du serveur et celui d'OVH, port par port, IPv6 compris | **Règles proposées** : sources SSH, IPv6 entrant |
 | ![Conteneurs du parc](docs/screenshots/fr/docker-containers.png) | ![Commandes lancées par Elio](docs/screenshots/fr/server-commands.png) |
 | **Tous les conteneurs du parc** : root sur l'hôte, ports publics | **Commandes lancées par Elio** sur un serveur, mot pour mot |
+| ![Réglages de l'assistant IA](docs/screenshots/fr/assistant.png) | ![Appels des assistants](docs/screenshots/fr/assistant-calls.png) |
+| **Assistant IA** : désactivé par défaut, vous choisissez ce qu'il peut lire | **Appels des assistants** : qui a demandé quoi, et quand |
 
 L'interface existe en **anglais et en français**. Chaque utilisateur choisit sa langue dans *Mon compte* ; sinon Elio suit le navigateur, puis la langue par défaut de l'installation (*Paramètres → Général*). Les canaux de notification et les invitations ont leur propre langue. Ajouter une langue, c'est ajouter un dossier de traductions : voir [CONTRIBUTING.md](CONTRIBUTING.md#translating-elio).
 
@@ -234,6 +237,24 @@ Les extensions qui lisent du DNS (OVHcloud avec son produit DNS, Technitium DNS,
 - *Aperçu* montre ce qui sera lu et chaque ligne refusée avec sa raison, sans rien enregistrer. **Chaque enregistrement remplace tous ceux de la source** : collez à nouveau toute la liste pour la mettre à jour. Supprimer la source supprime ses enregistrements.
 - Ses enregistrements vont dans le [DNS du parc](#dns-du-parc), sous le nom de la source ; chaque changement est noté dans le journal.
 
+## Assistants IA
+
+Un assistant qui parle le **Model Context Protocol** (Claude Code, par exemple) peut interroger votre parc : « que faut-il corriger en premier ? », « qui sert ce domaine ? », « quels serveurs ont un port ouvert à tous ? », « que s'est-il passé sur ce serveur cette nuit ? ». Désactivé par défaut.
+
+- **Activez-le** dans *Paramètres → Assistant IA*, et choisissez ce qui peut être lu, par catégorie : adresses, paquets, services et tâches planifiées, Docker, vulnérabilités, ports et firewall, accès SSH, notes, journal, extensions. Le nom, les groupes, le système et la santé des serveurs sont toujours lisibles. Une catégorie décochée retire ses questions, et ses données de toutes les réponses.
+- **Connectez-le** : chaque utilisateur crée un jeton dans *Mon compte → Jetons d'accès* (30, 90 ou 365 jours, affiché une seule fois, révocable), puis pour Claude Code :
+
+  ```sh
+  claude mcp add --transport http elio https://<votre domaine>/mcp --header "Authorization: Bearer elio_…"
+  ```
+
+- **Prompts tout prêts** : les prompts de la page d'un serveur (sondes à créer, règles de firewall, procédure de mise à jour, durcissement de SSH) sont aussi proposés dans l'assistant ; dans Claude Code, `/mcp__elio__harden_ssh <serveur>`. Chacun demande les catégories dont il est fait.
+- **Lecture seule** : l'assistant lit ce qu'Elio a déjà collecté. Il ne déclenche jamais de connexion à un serveur et ne modifie rien. Les commandes (une mise à jour, une règle de firewall) sont données pour que vous les lanciez.
+- **Tracé** : les administrateurs voient ce que chaque assistant a demandé, quand et avec le jeton de qui (*Paramètres → Assistant IA → Appels*) : l'outil et ses paramètres, pas la réponse.
+- **Jamais lisibles** : clés privées, mots de passe, jetons, identifiants des extensions et des canaux de notification. Ce qui ressemble à un mot de passe ou à un jeton dans une commande, une note ou un événement est masqué aussi ; cela reconnaît les formes courantes, pas tout.
+- **Où vont les données** : chez le fournisseur du modèle, sauf si le modèle tourne chez vous. Les notes, événements et noms sont des textes écrits par des personnes et des serveurs : un assistant qui a aussi des outils capables d'agir pourrait être trompé par l'un d'eux. Ne lui donnez que les catégories nécessaires.
+- Elio n'accepte que des jetons, pas OAuth : l'assistant doit joindre Elio sur votre réseau. Les connecteurs de claude.ai, qui se connectent depuis Internet, ne fonctionnent pas.
+
 ## Sécurité
 
 - La clé SSH d'Elio, les clés d'API, les webhooks et les secrets 2FA sont **chiffrés en base** et jamais renvoyés au navigateur.
@@ -257,6 +278,7 @@ Les extensions qui lisent du DNS (OVHcloud avec son produit DNS, Technitium DNS,
 - Les extensions OVHcloud et Gandi ont été construites sur des réponses d'API enregistrées ou documentées, pas encore essayées sur un vrai compte (Uptime Kuma 2.5, Technitium DNS 15.6 et Coolify ont été essayés sur de vraies instances). L'API de Coolify ne donne pas les sauvegardes des bases à l'intérieur d'un service (le PostgreSQL de n8n…).
 - CVE des images Docker sans Trivy ni Grype : images Debian et Ubuntu seulement (pas Alpine). Trivy a été essayé sur un vrai serveur, Grype pas encore.
 - Paquets EFI signés (grub, shim, fwupd) : vérifiés sur les données réelles des dépôts, pas encore sur un vrai serveur EFI.
+- L'accès des assistants IA a été essayé avec Claude Code, sur un parc de démonstration et sur neuf vraies machines ; pas encore avec d'autres assistants.
 - Debian note peu de ses CVE : les notes viennent des fournisseurs que vous activez (NVD, Red Hat, CVE.org par défaut).
 
 ## Développement

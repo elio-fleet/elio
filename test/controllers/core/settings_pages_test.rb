@@ -17,7 +17,7 @@ class SettingsPagesTest < ActionDispatch::IntegrationTest
     { settings_path => "Général", settings_notifications_path => "Notifications", settings_users_path => "Utilisateurs", settings_automations_path => "Automatisations",
       settings_vulnerabilities_path => "Vulnérabilités", settings_docker_path => "Docker", settings_firewall_path => "Firewall", settings_integrations_path => "Extensions" }.each do |path, label|
       get path
-      assert_select "nav.settings-nav a", 8
+      assert_select "nav.settings-nav a", 9
       assert_select "nav.settings-nav a[aria-current=page]", label
       assert_select "nav.main-nav a[aria-current=page]", "Paramètres"
     end

@@ -11,6 +11,13 @@ class PurgeActivitiesJobTest < ActiveJob::TestCase
     assert Activity.exists?(recent.id)
   end
 
+  test "the calls of the assistants go with the ordinary activities" do
+    call = ->(at) { AssistantCall.create!(user: users(:one), token_name: "Laptop", tool: "find", outcome: "ok", duration_ms: 1, created_at: at) }
+    old, recent = call.(366.days.ago), call.(300.days.ago)
+    PurgeActivitiesJob.perform_now
+    assert_equal [ false, true ], [ old, recent ].map { |record| AssistantCall.exists?(record.id) }
+  end
+
   test "the retention can be changed or disabled" do
     old = travel_to(40.days.ago) { Activity.record!(:server_created, server: servers(:web)) }
 

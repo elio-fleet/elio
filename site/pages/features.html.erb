@@ -179,11 +179,12 @@
 <section id="team" class="mx-auto mt-20 max-w-6xl px-5">
   <p class="eyebrow"><%= t en: "Team", fr: "Équipe" %></p>
   <h2 class="mt-3 text-2xl font-semibold"><%= t en: "Made to be shared, safely", fr: "Fait pour être partagé, sans risque" %></h2>
-  <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+  <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
     <% [ [ t(en: "Roles", fr: "Rôles"), t(en: "Administrators, operators and read-only users.", fr: "Administrateurs, opérateurs et lecture seule.") ],
          [ t(en: "Two-factor authentication", fr: "Double authentification"), t(en: "TOTP and backup codes, mandatory by default for admins and operators.", fr: "TOTP et codes de secours, obligatoire par défaut pour les admins et opérateurs.") ],
          [ t(en: "Invitations", fr: "Invitations"), t(en: "No public sign-up: the first account, then invitations only.", fr: "Pas d'inscription publique : le premier compte, puis des invitations.") ],
          [ t(en: "Notes", fr: "Notes"), t(en: "What the team should know about a server, in Markdown: on a server, a group or the whole fleet, pinned if needed.", fr: "Ce que l'équipe doit savoir d'un serveur, en Markdown : sur un serveur, un groupe ou tout le parc, épinglé au besoin.") ],
+         [ t(en: "AI assistant", fr: "Assistant IA"), t(en: "Claude Code and other MCP clients can question the fleet: read-only, off by default, with a token per person and the categories you choose.", fr: "Claude Code et d'autres clients MCP peuvent interroger le parc : en lecture seule, désactivé par défaut, avec un jeton par personne et les catégories de votre choix.") ],
          [ t(en: "Everywhere", fr: "Partout"), t(en: "⌘K search, light, dark and high-contrast themes, works on a phone. Interface in English and French.", fr: "Recherche ⌘K, thèmes clair, sombre et à fort contraste, utilisable sur téléphone. Interface en anglais et en français.") ] ].each do |title, text| -%>
       <div class="card p-5"><h3 class="font-semibold"><%= title %></h3><p class="mt-1.5 text-sm text-ink-2"><%= text %></p></div>
     <% end -%>

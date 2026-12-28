@@ -131,4 +131,18 @@ class Inventory::Collectors::PortsTest < ActiveSupport::TestCase
     open_nft = "table inet filter {\n\tchain input {\n\t\ttype filter hook input priority filter; policy accept;\n\t}\n}\n"
     assert_equal({ "tool" => "none", "active" => false }, Collector.parse_firewall("ufw" => "absent", "nft" => open_nft, "iptables" => "absent"))
   end
+
+  test "a link-local address, with its interface after the brackets, is not public" do
+    entries = Inventory::Collectors::Ports.parse_ss(<<~SS)
+      udp UNCONN 0 0 [fe80::be24:11ff:fe0d:fdac]%eth0:546 [::]:*
+      udp UNCONN 0 0 [fe80::1%eth1]:547 [::]:*
+      udp UNCONN 0 0 127.0.0.53%lo:53 0.0.0.0:*
+      tcp LISTEN 0 0 [::]:22 [::]:*
+    SS
+    assert_equal [ [ 22, "::", "public" ], [ 53, "127.0.0.53", "local" ], [ 546, "fe80::be24:11ff:fe0d:fdac", "private" ], [ 547, "fe80::1", "private" ] ],
+                 entries.map { |entry| entry.values_at("port", "address", "scope") }
+
+    before = { "listening" => [ { "port" => 546, "proto" => "udp", "address" => "fe80::1]", "scope" => "public" } ] }
+    assert_empty Inventory::Collectors::Ports.changes(before, { "listening" => entries.reject { |entry| entry["port"] == 22 } }), "the correction is not a closed port"
+  end
 end

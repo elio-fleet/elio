@@ -1,0 +1,45 @@
+<% content_for :title, t("title", page: "#{t("settings.nav.assistant")} · #{t("settings.nav.title")}") %>
+<% page = capture do %>
+
+<%= form_with model: @setting, url: settings_assistant_path, method: :patch do |f| %>
+  <section id="assistant-access" class="card p-5">
+    <h2 class="font-semibold"><%= t(".title") %></h2>
+    <p class="mt-1 text-sm text-ink-3"><%= t(".intro") %></p>
+    <label class="mt-4 flex items-start gap-2 text-sm"><%= f.check_box :assistant_enabled, class: "mt-0.5" %>
+      <span><%= t(".enable") %> <span class="block text-xs text-ink-3"><%= t(".enable_hint") %></span></span></label>
+    <p class="assistant-provider mt-4 rounded-md bg-warn-soft px-3 py-2 text-sm text-warn-ink"><%= t(".provider") %></p>
+    <% unless request.ssl? %>
+      <p class="assistant-http mt-2 rounded-md bg-warn-soft px-3 py-2 text-sm text-warn-ink"><%= t(".http") %></p>
+    <% end %>
+  </section>
+
+  <section id="assistant-categories" class="card mt-4 p-5">
+    <h2 class="font-semibold"><%= t(".categories") %></h2>
+    <p class="mt-1 text-xs text-ink-3"><%= t(".categories_intro") %></p>
+    <div class="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+      <% Assistant::CATEGORIES.each do |category| %>
+        <label class="flex items-start gap-2"><%= check_box_tag "app_setting[assistant_categories][]", category, @setting.assistant_categories.include?(category), id: "assistant_category_#{category}", class: "mt-0.5" %>
+          <span><%= Assistant.category_label(category) %> <span class="block text-xs text-ink-3"><%= Assistant.category_hint(category) %></span></span></label>
+      <% end %>
+    </div>
+    <p class="mt-4 text-xs text-ink-3"><%= t(".never") %></p>
+  </section>
+
+  <div class="mt-4"><%= f.submit t("words.save"), class: "btn btn-primary" %></div>
+<% end %>
+
+<% if @setting.assistant_enabled? %>
+  <section id="assistant-connect" class="card p-5">
+    <h2 class="font-semibold"><%= t(".connect") %></h2>
+    <p class="mt-1 text-sm text-ink-3"><%= t(".connect_html", account: link_to(t(".my_account"), account_path(anchor: "access-tokens"), class: "text-accent hover:underline")) %></p>
+    <%= render "access_tokens/connect", token: "#{AccessToken::PREFIX}…" %>
+  </section>
+<% end %>
+
+<section id="assistant-calls-link" class="card p-5">
+  <h2 class="font-semibold"><%= t("settings.assistant_calls.index.title") %></h2>
+  <p class="mt-1 text-sm text-ink-3"><%= t("settings.assistant_calls.index.intro") %></p>
+  <p class="mt-3"><%= link_to t(".see_calls"), settings_assistant_calls_path, class: "btn btn-secondary" %></p>
+</section>
+<% end %>
+<%= render "settings/frame", page: page %>

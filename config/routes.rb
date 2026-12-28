@@ -7,6 +7,7 @@ Rails.application.routes.draw do
     patch :default_key_account
   end
   resources :account_keys, only: %i[create destroy], path: "account/keys"
+  resources :access_tokens, only: %i[create destroy], path: "account/tokens"
   resource :account_email, only: %i[update destroy], path: "account/email" do
     get :confirm
   end
@@ -75,6 +76,7 @@ Rails.application.routes.draw do
         post :require_password_change
       end
     end
+    resources :access_tokens, only: :destroy, path: "users/tokens"
     resources :invitations, only: %i[create destroy] do
       post :resend, on: :member
     end
@@ -88,6 +90,8 @@ Rails.application.routes.draw do
       patch :move, on: :member
     end
     resource :language, only: :update
+    resource :assistant, only: %i[show update]
+    resources :assistant_calls, only: :index, path: "assistant/calls"
     resource :docker, only: %i[show update], controller: "docker" do
       post :check
       resource :registry, only: %i[create destroy], controller: "docker_registries" do
@@ -175,6 +179,10 @@ Rails.application.routes.draw do
   # Health check: 200 as soon as the app runs (Docker, proxies); the detailed
   # health in JSON with the token of ELIO_HEALTH_TOKEN (see HealthController).
   get "up" => "health#show", as: :rails_health_check
+
+  # AI assistants (Model Context Protocol), with an access token. GET and DELETE
+  # belong to the protocol: the SDK answers them.
+  match "mcp" => "mcp#handle", via: %i[get post delete], as: :mcp
 
   # Content Security Policy violation reports of the browsers (no sign in).
   post "csp-reports" => "csp_reports#create", as: :csp_reports

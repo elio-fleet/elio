@@ -161,6 +161,9 @@ class EnglishInterfaceTest < ActionDispatch::IntegrationTest
     assert_english docker_path(tab: "cves"), except: data
     assert_english settings_vulnerabilities_path, except: data
     assert_english settings_docker_path, except: data
+    AppSetting.current.update!(assistant_enabled: true)
+    assert_english settings_assistant_path, except: data
+    assert_english settings_assistant_calls_path
     assert_english new_settings_score_provider_path, except: data
   end
 

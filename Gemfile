@@ -77,6 +77,8 @@ gem "devise-i18n", "~> 1.13"
 # Two-factor authentication (TOTP) with QR codes
 gem "rotp", "~> 6.4"
 gem "rqrcode", "~> 3.1"
+# The access point of the AI assistants (Model Context Protocol, /mcp)
+gem "mcp", "~> 1.15"
 # CSV import of servers (no longer a default gem since Ruby 3.4)
 gem "csv"
 # Ubuntu vulnerability feed (OSV archive, read entry by entry)

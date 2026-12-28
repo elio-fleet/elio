@@ -21,8 +21,41 @@ fr:
       users: Utilisateurs
       vulnerabilities: Vulnérabilités
       docker: Docker
+      assistant: "Assistant IA"
       firewall: Firewall
       extensions: Extensions
+    assistants:
+      show:
+        title: "Accès des assistants IA"
+        intro: "Un assistant comme Claude Code peut interroger Elio sur le parc (Model Context Protocol). Il lit seulement ce qu'Elio a déjà relevé : il ne change rien et n'ouvre aucune connexion SSH."
+        enable: "Laisser les assistants IA lire Elio"
+        enable_hint: "Chaque utilisateur crée ensuite un jeton d'accès dans Mon compte. Une fois désactivé, les jetons n'ouvrent plus rien."
+        provider: "Ce qu'un assistant lit est envoyé au fournisseur de son modèle, hors de votre réseau, sauf si le modèle tourne chez vous."
+        http: "Cette page est servie en HTTP : les jetons passeraient en clair sur votre réseau. Servez Elio en HTTPS."
+        categories: "Ce qu'ils peuvent lire"
+        categories_intro: "Le nom, les groupes, le système et la santé des serveurs sont toujours lisibles. Le reste dépend de vous, pour tous les jetons."
+        never: "Jamais lisibles : clés privées, mots de passe, jetons, identifiants des extensions et des canaux de notification. Dans les notes, événements et commandes, ce qui ressemble à un secret est masqué, sous ses formes courantes seulement : un mot de passe écrit dans une phrase serait lu."
+        connect: "Connecter un assistant"
+        connect_html: "Créez un jeton dans %{account}, puis :"
+        my_account: "Mon compte"
+        see_calls: "Voir les appels"
+    assistant_calls:
+      index:
+        title: "Appels des assistants"
+        intro: "Ce que chaque assistant a demandé à Elio, et avec le jeton de qui : l’outil et ses paramètres, pas la question tapée ni la réponse. Conservé aussi longtemps que le journal."
+        all_users: "Tous les utilisateurs"
+        user: "Utilisateur"
+        filter: "Filtrer"
+        when: "Quand"
+        tool: "Outil"
+        parameters: "Paramètres"
+        answer: "Réponse"
+        deleted_user: "Utilisateur supprimé"
+        calls: "appels"
+        none: "Aucun assistant n’a encore rien demandé."
+        outcomes:
+          refused: "Refusé"
+          error: "Erreur"
     users:
       index:
         actions_of: Actions de %{email}
@@ -55,6 +88,8 @@ fr:
         security: Sécurité
         admin_two_factor: Double authentification obligatoire pour les administrateurs
         operator_two_factor: "… et pour les opérateurs (ils modifient les clés des serveurs)"
+        access_tokens: Jetons d'accès
+        access_tokens_intro: Les programmes qui lisent Elio au nom d'un utilisateur.
         users_intro: Rôle et accès à Elio.
         you: " (vous)"
         deactivated: Désactivé
@@ -75,9 +110,9 @@ fr:
         journal: Ses actions dans le journal
         must_change_password: Doit changer son mot de passe
         require_password_change: Demander un nouveau mot de passe
-        require_password_change_confirm: "%{email} devra choisir un nouveau mot de passe, différent de l'actuel, avant de continuer dans Elio."
+        require_password_change_confirm: "%{email} devra choisir un nouveau mot de passe, différent de l'actuel, avant de continuer dans Elio. Ses jetons d'accès cessent de fonctionner maintenant et sont révoqués avec le nouveau mot de passe."
         require: Demander
-        deactivate_confirm: "%{email} ne pourra plus se connecter et sera déconnecté immédiatement."
+        deactivate_confirm: "%{email} ne pourra plus se connecter et sera déconnecté immédiatement. Ses jetons d'accès sont révoqués."
         users: utilisateurs
         roles: Rôles
         roles_intro: Ce que chaque rôle peut faire dans Elio. Une action interdite n'apparaît pas dans les menus et elle est refusée si la page est ouverte directement.
@@ -115,3 +150,38 @@ fr:
       ignored_groups: 'Groupes non concernés par « sans nom DNS » :'
       save: Enregistrer les alertes DNS
       saved: Alertes DNS enregistrées.
+  assistants_controller:
+    saved: "Accès des assistants IA enregistré."
+  assistant:
+    no_category: "seulement les serveurs et leur santé"
+    categories:
+      addresses:
+        label: "Adresses et noms d'hôte"
+        hint: "adresses IP, noms d'hôte, réseau"
+      packages:
+        label: "Paquets et mises à jour"
+        hint: "versions installées, mises à jour en attente"
+      services:
+        label: "Services et tâches planifiées"
+        hint: "unités systemd, tâches cron et timers avec leurs commandes"
+      docker:
+        label: "Docker"
+        hint: "conteneurs, images, nouvelles versions"
+      vulnerabilities:
+        label: "Vulnérabilités"
+        hint: "CVE des serveurs et des images, correctifs"
+      firewall:
+        label: "Ports et firewall"
+        hint: "ports ouverts, règles, sources SSH, firewall OVHcloud"
+      ssh_access:
+        label: "Accès SSH"
+        hint: "comptes, clés publiques, accès temporaires, clés inconnues"
+      notes:
+        label: "Notes"
+        hint: "les notes laissées sur les serveurs, telles quelles"
+      journal:
+        label: "Journal"
+        hint: "événements du parc, avec l'email de leur auteur"
+      extensions:
+        label: "Extensions"
+        hint: "sondes, DNS, hébergement, Coolify, pour les extensions actives"

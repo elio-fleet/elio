@@ -10,9 +10,23 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_330000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "access_tokens", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "name", null: false
+    t.string "digest", null: false
+    t.string "last_characters", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "last_used_at"
+    t.string "last_used_ip"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["digest"], name: "index_access_tokens_on_digest", unique: true
+    t.index ["user_id"], name: "index_access_tokens_on_user_id"
+  end
 
   create_table "account_snapshots", force: :cascade do |t|
     t.bigint "server_id", null: false
@@ -85,6 +99,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_330000) do
     t.integer "connect_timeout"
     t.string "image_vulnerability_alert_severity"
     t.string "expected_time_zone"
+    t.boolean "assistant_enabled", default: false, null: false
+    t.jsonb "assistant_categories", default: ["addresses", "packages", "services", "docker", "vulnerabilities", "firewall", "ssh_access", "notes", "journal", "extensions"], null: false
+  end
+
+  create_table "assistant_calls", force: :cascade do |t|
+    t.bigint "user_id"
+    t.string "token_name", null: false
+    t.string "ip"
+    t.string "tool", null: false
+    t.jsonb "arguments", default: {}, null: false
+    t.string "outcome", null: false
+    t.integer "duration_ms", null: false
+    t.integer "answer_bytes", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.index ["created_at"], name: "index_assistant_calls_on_created_at"
+    t.index ["user_id"], name: "index_assistant_calls_on_user_id"
   end
 
   create_table "automations", force: :cascade do |t|
@@ -724,10 +754,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_330000) do
     t.index ["source"], name: "index_vulnerability_feeds_on_source", unique: true
   end
 
+  add_foreign_key "access_tokens", "users", on_delete: :cascade
   add_foreign_key "account_snapshots", "servers", on_delete: :cascade
   add_foreign_key "activities", "public_keys", on_delete: :nullify
   add_foreign_key "activities", "servers", on_delete: :nullify
   add_foreign_key "activities", "users", on_delete: :nullify
+  add_foreign_key "assistant_calls", "users", on_delete: :nullify
   add_foreign_key "background_task_items", "background_tasks", on_delete: :cascade
   add_foreign_key "background_task_items", "servers", on_delete: :nullify
   add_foreign_key "background_tasks", "automations", on_delete: :nullify

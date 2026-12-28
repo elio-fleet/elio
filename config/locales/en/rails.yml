@@ -4,10 +4,14 @@ en:
       server: Server
       server_group: Server group
       public_key: Keyring key
+      access_token: Access token
       user: User
       notification_channel: Notification channel
       automation: Automation
     attributes:
+      access_token:
+        name: Name
+        lifetime: The validity
       app_setting:
         ufw_ipv6_ports: The ports open in IPv6
         activity_retention_days: The retention of the events
@@ -65,6 +69,11 @@ en:
         health_threshold_range: must be between 1 and 100 % (the load between 0.1 and 50)
         health_threshold_order: must have each warning below its critical
       models:
+        access_token:
+          attributes:
+            base:
+              too_many: "You already have %{count} tokens: revoke one first."
+              wrong_password: The current password is wrong.
         automation:
           attributes:
             window_end_hour:

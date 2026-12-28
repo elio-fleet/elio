@@ -53,6 +53,8 @@ class ReadmeScreenshots < ApplicationSystemTestCase
     fleet.build_coolify(web, db)
 
     fleet.build_notes(db, admin: users(:one), operator: users(:operator))
+    AppSetting.current.update!(assistant_enabled: true)
+    fleet.build_assistant_calls(admin: users(:one), operator: users(:operator))
     Server.find_each(&:refresh_health!)
     Activity.record!(:vulnerability_found, server: db, user: nil, count: 2, cves: %w[CVE-2024-45491 CVE-2024-45492], packages: %w[expat], image: "nginx:1.27")
     Activity.record!(:port_opened, server: db, user: nil, port: "6432/tcp", process: "docker-proxy")
@@ -131,6 +133,16 @@ class ReadmeScreenshots < ApplicationSystemTestCase
       shoot.("keyring-outside", public_keys_path(kind: "outside"))
       shoot.("coolify", server_path(web, tab: "coolify"))
       shoot.("journal-search", activities_path(q: "web-prod-1", from: 7.days.ago.to_date.iso8601, to: Date.current.iso8601))
+      # As served behind a reverse proxy, over HTTPS.
+      shoot.("assistant", settings_assistant_path) do
+        execute_script(<<~JS)
+          document.querySelector(".assistant-http")?.remove()
+          document.querySelector(".mcp-address").textContent = "https://elio.example.com/mcp"
+          const command = document.querySelector(".mcp-command")
+          command.value = command.value.replace(/http:\\S+/, "https://elio.example.com/mcp")
+        JS
+      end
+      shoot.("assistant-calls", settings_assistant_calls_path)
     end
   end
 end

@@ -1,0 +1,21 @@
+<% content_for :title, t("title", page: t(".title")) %>
+
+<div class="max-w-3xl">
+  <%= page_header t(".title"), crumbs: [ [ t("nav.account"), account_path ], t(".title") ] %>
+  <div class="card border-warn/40 p-5" data-controller="clipboard">
+    <p class="text-sm text-ink-2"><%= t(".keep_html", name: @new_token.name) %></p>
+    <input type="text" readonly value="<%= @new_token.plain_token %>" data-clipboard-target="source" aria-label="<%= t(".token") %>"
+           class="access-token mt-4 block w-full rounded-md border border-line bg-subtle px-3 py-2 font-mono text-sm text-ink">
+    <p class="mt-2 text-xs text-ink-3"><%= t(".expires_on", date: l(@new_token.expires_at.to_date, format: :long)) %></p>
+    <div class="mt-4 flex items-center justify-between gap-3">
+      <%= render "settings/copy_button" %>
+      <%= link_to t(".saved"), account_path(anchor: "access-tokens"), class: "btn btn-primary" %>
+    </div>
+  </div>
+  <% if Assistant.enabled? %>
+    <section id="connect" class="card mt-4 p-5">
+      <h2 class="text-sm font-semibold"><%= t(".connect") %></h2>
+      <%= render "access_tokens/connect", token: @new_token.plain_token %>
+    </section>
+  <% end %>
+</div>

@@ -139,6 +139,18 @@
   <%= render "shared/pagination", pager: @pager, noun: t(".users") %>
 </section>
 
+<% if @access_tokens.any? %>
+  <section id="access-tokens" class="card p-5">
+    <h2 class="text-sm font-semibold"><%= t(".access_tokens") %></h2>
+    <p class="mt-1 text-xs text-ink-3"><%= t(".access_tokens_intro") %></p>
+    <ul class="mt-4 divide-y divide-line rounded-md border border-line">
+      <% @access_tokens.each do |token| %>
+        <%= render "access_tokens/token", token: token, url: settings_access_token_path(token), owner: true %>
+      <% end %>
+    </ul>
+  </section>
+<% end %>
+
 <section id="roles" class="card p-5">
   <h2 class="text-sm font-semibold"><%= t(".roles") %></h2>
   <p class="mt-1 text-xs text-ink-3"><%= t(".roles_intro") %></p>
