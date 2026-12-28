@@ -237,7 +237,7 @@ The extensions that read DNS (OVHcloud with its DNS product, Technitium DNS, Gan
 
 ## AI assistants
 
-An assistant that speaks the **Model Context Protocol** (Claude Code, for example) can question your fleet: "what should I patch first?", "which servers have a port open to everyone?", "what happened on this server last night?". Off by default.
+An assistant that speaks the **Model Context Protocol** (Claude Code, for example) can question your fleet: "what should I patch first?", "who serves this domain?", "which servers have a port open to everyone?", "what happened on this server last night?". Off by default.
 
 - **Turn it on** in *Settings → AI assistant*, and choose what may be read, by category: addresses, packages, services and scheduled tasks, Docker, vulnerabilities, ports and firewall, SSH access, notes, journal, extensions. The name, groups, system and health of the servers are always readable. A category turned off removes its questions and its data from every answer.
 - **Connect**: each user creates a token in *My account → Access tokens* (30, 90 or 365 days, shown once, revocable), then for Claude Code:
@@ -246,7 +246,9 @@ An assistant that speaks the **Model Context Protocol** (Claude Code, for exampl
   claude mcp add --transport http elio https://<your domain>/mcp --header "Authorization: Bearer elio_…"
   ```
 
+- **Ready-made prompts**: the prompts of the server page (probes to create, firewall rules, update procedure, SSH hardening) are offered by the assistant too; in Claude Code, `/mcp__elio__harden_ssh <server>`. Each needs the categories it is made of.
 - **Read-only**: the assistant reads what Elio has already collected. It never triggers a connection to a server, and changes nothing. Commands (an update, a firewall rule) are given for you to run.
+- **Traced**: the administrators see what each assistant asked, when and with whose token (*Settings → AI assistant → Calls*): the tool and its parameters, not the answer.
 - **Never readable**: private keys, passwords, tokens, credentials of the extensions and of the notification channels. What looks like a password or a token in a command, a note or an event is hidden too; this recognizes the usual forms, not everything.
 - **Where the data goes**: to the provider of the model, unless the model runs on your side. Notes, events and names are texts written by people and servers: an assistant that also has tools able to act could be misled by one of them. Give it only the categories it needs.
 - Elio only accepts tokens, not OAuth: the assistant must reach Elio on your network. The connectors of claude.ai, which connect from the Internet, do not work.
@@ -274,7 +276,7 @@ An assistant that speaks the **Model Context Protocol** (Claude Code, for exampl
 - The OVHcloud and Gandi extensions were built on recorded or documented API answers, not tried on a real account yet (Uptime Kuma 2.5, Technitium DNS 15.6 and Coolify were tried on real instances). Coolify's API does not give the backups of the databases inside a service (n8n's PostgreSQL…).
 - Container image CVEs without Trivy or Grype: Debian and Ubuntu based images only (not Alpine). Trivy was tried on a real server, Grype not yet.
 - Signed EFI packages (grub, shim, fwupd) were checked against real repository data, not on a real EFI server yet.
-- The access of AI assistants was tried with Claude Code, on a demonstration fleet; not with other assistants yet.
+- The access of AI assistants was tried with Claude Code, on a demonstration fleet and on nine real machines; not with other assistants yet.
 - Debian rates few of its CVEs: the scores come from the providers you enable (NVD, Red Hat, CVE.org by default).
 
 ## Development

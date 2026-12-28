@@ -91,6 +91,7 @@ Rails.application.routes.draw do
     end
     resource :language, only: :update
     resource :assistant, only: %i[show update]
+    resources :assistant_calls, only: :index, path: "assistant/calls"
     resource :docker, only: %i[show update], controller: "docker" do
       post :check
       resource :registry, only: %i[create destroy], controller: "docker_registries" do

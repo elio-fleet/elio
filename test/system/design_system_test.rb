@@ -28,7 +28,7 @@ class DesignSystemTest < ApplicationSystemTestCase
       vulnerabilities_path, packages_path, packages_path(view: "servers"), docker_path, docker_path(tab: "containers"), docker_path(tab: "cves"), ports_path, scheduled_tasks_path,
       muted_problems_path, public_keys_path, new_public_key_path, public_key_path(public_keys(:alice)), activities_path, tasks_path,
       settings_path, settings_users_path, settings_notifications_path, settings_automations_path, settings_vulnerabilities_path,
-      settings_docker_path, settings_assistant_path, settings_firewall_path, new_ssh_key_path, settings_integrations_path, edit_settings_integration_path("coolify"),
+      settings_docker_path, settings_assistant_path, settings_assistant_calls_path, settings_firewall_path, new_ssh_key_path, settings_integrations_path, edit_settings_integration_path("coolify"),
       new_settings_integration_connection_path("coolify"), coolify_path, server_path(web, tab: "coolify"), account_path,
       edit_settings_integration_path("manual_dns"), new_settings_integration_connection_path("manual_dns"), settings_manual_dns_records_path(@dns_source), new_settings_manual_dns_record_path(@dns_source), activities_path(q: "web"),
       activity_path(Activity.record!(:server_unreachable, server: web)) ]

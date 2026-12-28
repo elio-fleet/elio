@@ -10,6 +10,7 @@ class DemoFleetTest < ActiveSupport::TestCase
     fleet.build_extensions_offline(built[:web], built[:db])
     fleet.build_dns_and_firewall(built[:db])
     fleet.build_notes(built[:db], admin: users(:one), operator: users(:operator))
+    fleet.build_assistant_calls(admin: users(:one), operator: users(:operator))
 
     assert_equal %w[backup db-prod monitoring staging web-prod-1 web-prod-2 worker-1], Server.order(:name).pluck(:name)
     assert built[:db].inventory("docker").collected?
