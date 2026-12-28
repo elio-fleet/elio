@@ -34,7 +34,7 @@ fr:
         http: "Cette page est servie en HTTP : les jetons passeraient en clair sur votre réseau. Servez Elio en HTTPS."
         categories: "Ce qu'ils peuvent lire"
         categories_intro: "Le nom, les groupes, le système et la santé des serveurs sont toujours lisibles. Le reste dépend de vous, pour tous les jetons."
-        never: "Jamais lisibles : clés privées, mots de passe, jetons, identifiants des extensions et des canaux de notification. Une note, un événement ou une commande est un texte libre : il peut contenir une adresse, ou un secret que quelqu'un y a écrit."
+        never: "Jamais lisibles : clés privées, mots de passe, jetons, identifiants des extensions et des canaux de notification. Dans les notes, événements et commandes, ce qui ressemble à un secret est masqué, sous ses formes courantes seulement : un mot de passe écrit dans une phrase serait lu."
         connect: "Connecter un assistant"
         connect_html: "Créez un jeton dans %{account}, puis :"
         my_account: "Mon compte"
