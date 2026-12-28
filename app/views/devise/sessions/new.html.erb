@@ -2,16 +2,18 @@
 
 <h2 class="mb-5 text-base font-semibold"><%= t("auth.sign_in.title") %></h2>
 
-<%= form_for(resource, as: resource_name, url: session_path(resource_name), html: { class: "space-y-5" }) do |f| %>
+<%= form_for(resource, as: resource_name, url: session_path(resource_name), html: { class: "space-y-5", data: { controller: "filled-submit", filled_submit_enabled_value: !request.post?, action: "submit->filled-submit#sent" } }) do |f| %>
   <div>
     <%= f.label :email, t("auth.fields.email"), class: "label" %>
-    <%= f.email_field :email, autofocus: true, autocomplete: "email", required: true,
+    <%= f.email_field :email, autofocus: true, autocomplete: "username", required: true,
+          data: { filled_submit_target: "field", action: "keydown->filled-submit#typed paste->filled-submit#typed input->filled-submit#filled change->filled-submit#filled" },
           class: "input mt-1" %>
   </div>
 
   <div>
     <%= f.label :password, t("auth.fields.password"), class: "label" %>
     <%= f.password_field :password, autocomplete: "current-password", required: true,
+          data: { filled_submit_target: "field", action: "keydown->filled-submit#typed paste->filled-submit#typed input->filled-submit#filled change->filled-submit#filled" },
           class: "input mt-1" %>
   </div>
 
