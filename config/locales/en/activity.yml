@@ -190,6 +190,12 @@ en:
       two_factor_backup_code_used:
         label: Backup code used
         description: A user has signed in with a backup code.
+      access_token_created:
+        label: Access token created
+        description: A user created a token that lets a program read Elio in their name.
+      access_token_revoked:
+        label: Access token revoked
+        description: A user or an administrator revoked an access token.
       public_key_created:
         label: Key added to the keyring
         description: A key has been added to the keyring.
@@ -409,6 +415,8 @@ en:
       two_factor_backup_code_used:
         one: "%{email} signed in with a backup code (%{count} left)"
         other: "%{email} signed in with a backup code (%{count} left)"
+      access_token_created: Access token “%{name}” created for %{email}, until %{date}
+      access_token_revoked: Access token “%{name}” of %{email} revoked
       public_key_created: Key “%{name}” added to the keyring
       public_key_owner_set: Key “%{name}” given to %{owner}
       public_key_owner_removed: Key “%{name}” given to nobody
