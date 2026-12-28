@@ -2,6 +2,7 @@
 class Assistant::Tools::ServerFirewall < Assistant::Tool
   describe "server_firewall", "What one server exposes and what filters it: listening ports, firewall and its rules, expected ports, addresses allowed to SSH, OVHcloud network firewall, " \
                               "and the ufw rules Elio suggests (for a human to run: Elio never applies them). " \
+                              "A port of scope public listens on every interface or on a public address: a router or another firewall may still stand between it and the Internet. " \
                               "Per port, firewall is: allowed, blocked, open (nothing filters it), docker (published by Docker, which bypasses the firewall), " \
                               "docker_user (published by Docker, its DOCKER-USER chain may filter it) or unknown (not readable).", category: "firewall",
            properties: { server: SERVER }, required: [ :server ]

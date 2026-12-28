@@ -3,15 +3,15 @@ class Assistant::Tools::ListContainers < Assistant::Tool
   SHOW = [ *Inventory::ContainerKind::ALL, "updates" ].freeze
 
   describe "list_containers", "The Docker containers of the servers: image, state, restarts, health, published ports, volumes, and the newer version of their image.", category: "docker",
-           properties: { server: SERVER, group: GROUP, search: SEARCH.merge(description: "Part of the name, the image or the Compose project."),
+           properties: { server: SERVER, group: GROUP, search: SEARCH.merge(description: "Part of the name, the image, the Compose project or the name of the server."),
                          show: { type: "string", enum: SHOW, description: "trouble: restarting in a loop, unhealthy or stopped for long; host_access: privileged or with the Docker socket; " \
-                                                                          "public: a port published on every interface; updates: a newer image exists." }, page: PAGE }
+                                                                          "public: a port published on every interface of the server (not necessarily reachable from the Internet); updates: a newer image exists." }, page: PAGE }
 
   def answer(server: nil, group: nil, search: nil, show: nil, page: 1)
     servers = servers_in(server: server, group: group)
     containers = servers.flat_map { |one| containers_of(one) }
     @updates = ImageUpdate.for_images(containers.filter_map(&:last))
-    containers.select! { |_, container, _| text_found?(search, container.values_at("name", "image", "project", "service")) } if search
+    containers.select! { |one, container, _| text_found?(search, one.name, container.values_at("name", "image", "project", "service")) } if search
     containers.select! { |_, container, image| show == "updates" ? newer?(image) : Inventory::ContainerKind.match?(container, show) } if show
     containers.sort_by! { |one, container, _| [ Inventory::ContainerKind.match?(container, "trouble") ? 0 : 1, one.name.downcase, container["name"].to_s ] }
     { **paged(:containers, containers, page) { |one, container, image| row(one, container, image) }, reading: coverage(servers, "docker"),
