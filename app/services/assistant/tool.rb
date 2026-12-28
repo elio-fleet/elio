@@ -17,7 +17,9 @@ class Assistant::Tool
   class Refused < StandardError; end
 
   PER_PAGE = 50
-  MAX_NAMES = 30
+  # Names of servers in one row, and in the reading of a whole answer.
+  MAX_NAMES = 10
+  MAX_UNREAD = 30
   SERVER = { type: "string", description: "Name of the server in Elio (list_servers gives them)." }.freeze
   GROUP = { type: "string", description: "Name of a group of servers." }.freeze
   SEARCH = { type: "string", minLength: 1, maxLength: 100 }.freeze
@@ -97,14 +99,14 @@ class Assistant::Tool
   def coverage(servers, category)
     read, unread = servers.partition { |server| server.inventory(category)&.collected? }
     dates = read.map { |server| server.inventory(category).collected_at }
-    { servers_read: read.size, oldest_reading_at: time(dates.min), newest_reading_at: time(dates.max), **named(:servers_never_read, unread) }.compact
+    { servers_read: read.size, oldest_reading_at: time(dates.min), newest_reading_at: time(dates.max), **named(:servers_never_read, unread, MAX_UNREAD) }.compact
   end
 
   # The names of some servers, cut on a big fleet (the count is always whole).
-  def named(key, servers)
+  def named(key, servers, limit = MAX_NAMES)
     return {} if servers.empty?
 
-    { key => servers.first(MAX_NAMES).map(&:name), "#{key}_count": (servers.size if servers.size > MAX_NAMES) }.compact
+    { key => servers.first(limit).map(&:name), "#{key}_count": (servers.size if servers.size > limit) }.compact
   end
 
   # The same texts without their addresses when these are not shared: a rule,

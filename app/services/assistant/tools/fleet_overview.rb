@@ -1,10 +1,10 @@
 # Where to start: the figures of the fleet and the servers with a problem.
 class Assistant::Tools::FleetOverview < Assistant::Tool
-  describe "fleet_overview", "Start here: how many servers there are by state and group, what is pending, and the servers that have a problem, the most serious first. " \
+  describe "fleet_overview", "Start here: how many servers there are by state and group, what is pending, and the servers that have a problem, the most serious first (20 at most: list_servers with a state gives them all). " \
                              "States: ok, warn (to watch), crit (critical), off (unreachable), unknown (never inventoried)."
 
   ORDER = { "off" => 0, "crit" => 1, "warn" => 2 }.freeze
-  SHOWN = 50
+  SHOWN = 20
 
   def answer
     servers = Server.includes(:inventory_snapshots, :server_groups).order(:name).to_a
@@ -28,6 +28,7 @@ class Assistant::Tools::FleetOverview < Assistant::Tool
 
   def unknown_keys(servers)
     names = servers.to_h { |server| [ server.id, server.name ] }
-    KeyInsights.new.orphans_by_server_id.filter_map { |id, keys| [ names[id], keys.size ] if names[id] && keys.any? }.to_h
+    found = KeyInsights.new.orphans_by_server_id.filter_map { |id, keys| [ names[id], keys.size ] if names[id] && keys.any? }.sort_by { |name, count| [ -count, name ] }
+    { servers: found.size, by_server: found.first(SHOWN).to_h }
   end
 end
