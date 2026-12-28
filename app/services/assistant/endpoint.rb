@@ -15,7 +15,8 @@ class Assistant::Endpoint
   TEXT
 
   # Every tool, in the order an assistant reads them (always the same: clients cache the list).
-  TOOLS = %w[FleetOverview ListServers GetServer HealthHistory].freeze
+  TOOLS = %w[FleetOverview ListServers GetServer HealthHistory
+             SearchPackages PendingUpdates ListServices ListScheduledTasks ListContainers].freeze
 
   def self.tool_classes = TOOLS.map { |name| Assistant::Tools.const_get(name) }
 

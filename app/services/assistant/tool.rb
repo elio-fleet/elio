@@ -17,7 +17,10 @@ class Assistant::Tool
   class Refused < StandardError; end
 
   PER_PAGE = 50
+  MAX_NAMES = 30
   SERVER = { type: "string", description: "Name of the server in Elio (list_servers gives them)." }.freeze
+  GROUP = { type: "string", description: "Name of a group of servers." }.freeze
+  SEARCH = { type: "string", minLength: 1, maxLength: 100 }.freeze
   PAGE = { type: "integer", minimum: 1, description: "Page of the results, from 1." }.freeze
   ANNOTATIONS = { read_only_hint: true, destructive_hint: false, idempotent_hint: true, open_world_hint: false }.freeze
 
@@ -49,7 +52,7 @@ class Assistant::Tool
 
   def respond(arguments)
     data = I18n.with_locale(:en) { answer(**arguments) }
-    MCP::Tool::Response.new([ { type: "text", text: JSON.generate(data.compact) } ])
+    MCP::Tool::Response.new([ { type: "text", text: JSON.generate(Assistant::Secrets.mask_all(data.compact)) } ])
   rescue Refused => error
     MCP::Tool::Response.new([ { type: "text", text: error.message } ], error: true)
   end
@@ -80,6 +83,34 @@ class Assistant::Tool
   def paged(key, collection, page, per_page: PER_PAGE)
     pager = Paginator.new(collection, page: page, per_page: per_page)
     { total: pager.total, page: pager.page, pages: pager.pages, key => pager.records.map { |record| yield record } }
+  end
+
+  # The servers a question is about: one, those of a group, or all.
+  def servers_in(server: nil, group: nil)
+    return [ find_server(server) ] if server
+
+    (group ? Server.in_group(find_group(group)) : Server.all).order(:name).includes(:inventory_snapshots).to_a
+  end
+
+  # Of how many servers a category of the inventory was read, since when, and
+  # which ones were not: an empty list must not pass for "there is none".
+  def coverage(servers, category)
+    read, unread = servers.partition { |server| server.inventory(category)&.collected? }
+    dates = read.map { |server| server.inventory(category).collected_at }
+    { servers_read: read.size, oldest_reading_at: time(dates.min), newest_reading_at: time(dates.max), **named(:servers_never_read, unread) }.compact
+  end
+
+  # The names of some servers, cut on a big fleet (the count is always whole).
+  def named(key, servers)
+    return {} if servers.empty?
+
+    { key => servers.first(MAX_NAMES).map(&:name), "#{key}_count": (servers.size if servers.size > MAX_NAMES) }.compact
+  end
+
+  # Searched as it is shown: a search must not confirm what is masked.
+  def text_found?(query, *texts)
+    needle = query.to_s.strip.downcase
+    texts.flatten.compact.any? { |text| Assistant::Secrets.mask(text.to_s).downcase.include?(needle) }
   end
 
   # The problems of a server that the categories allow to tell, and how many
