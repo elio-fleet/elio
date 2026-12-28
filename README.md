@@ -246,6 +246,7 @@ An assistant that speaks the **Model Context Protocol** (Claude Code, for exampl
   claude mcp add --transport http elio https://<your domain>/mcp --header "Authorization: Bearer elio_…"
   ```
 
+- **Ready-made prompts**: the prompts of the server page (probes to create, firewall rules, update procedure, SSH hardening) are offered by the assistant too; in Claude Code, `/mcp__elio__harden_ssh <server>`. Each needs the categories it is made of.
 - **Read-only**: the assistant reads what Elio has already collected. It never triggers a connection to a server, and changes nothing. Commands (an update, a firewall rule) are given for you to run.
 - **Traced**: the administrators see what each assistant asked, when and with whose token (*Settings → AI assistant → Calls*): the tool and its parameters, not the answer.
 - **Never readable**: private keys, passwords, tokens, credentials of the extensions and of the notification channels. What looks like a password or a token in a command, a note or an event is hidden too; this recognizes the usual forms, not everything.
