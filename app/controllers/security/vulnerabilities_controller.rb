@@ -10,10 +10,6 @@ class VulnerabilitiesController < ApplicationController
   EPSS_THRESHOLDS = %w[1 10 50].freeze
   # The concentration line is shown when one package holds at least this share of the CVEs.
   CONCENTRATION = 0.5
-  Row = Data.define(:cve, :severity, :packages, :servers, :images, :fixable, :description, :source, :distro_status) do
-    def rank = [ fixable ? 0 : 1, -Vulnerability.severity_rank(severity), -servers.size, cve ]
-    def url = Vulnerability.url(cve, source)
-  end
 
   # Everything about a CVE: description, the score of each provider with its
   # vector (asked at once when a provider never answered), exploitation, its
@@ -119,14 +115,6 @@ class VulnerabilitiesController < ApplicationController
     { package: package, count: count, share: count.to_f / total } if counts.size > 1 && count >= total * CONCENTRATION
   end
 
-  # A CVE without an EPSS goes last, in the usual order.
-  def sorted(rows)
-    return rows.sort_by(&:rank) unless @sort == "epss"
-
-    epss = CveRating.where(cve: rows.map(&:cve)).where.not(epss: nil).pluck(:cve, :epss).to_h
-    rows.sort_by { |row| [ -epss.fetch(row.cve, -1), *row.rank ] }
-  end
-
   def list(scope)
     @feeds = VulnerabilityFeed.where.not(refreshed_at: nil).order(:source).to_a
 
@@ -144,23 +132,12 @@ class VulnerabilitiesController < ApplicationController
       return
     end
 
-    values = scope.group(:cve).pluck(
-      :cve, PackageVulnerabilities::WORST_SEVERITY,
-      Arel.sql("ARRAY_AGG(DISTINCT server_vulnerabilities.source_package)"), Arel.sql("ARRAY_AGG(DISTINCT server_vulnerabilities.server_id)"),
-      Arel.sql("ARRAY_AGG(DISTINCT server_vulnerabilities.image) FILTER (WHERE server_vulnerabilities.image IS NOT NULL)"),
-      Arel.sql("BOOL_OR(server_vulnerabilities.fixed_version IS NOT NULL)"), Arel.sql("MAX(server_vulnerabilities.description)"), Arel.sql("MIN(server_vulnerabilities.source)"),
-      Arel.sql("MAX(server_vulnerabilities.distro_status) FILTER (WHERE server_vulnerabilities.fixed_version IS NULL)")
-    )
-    servers = Server.where(id: values.flat_map { |row| row[3] }.uniq).index_by(&:id)
-    rows = values.map do |cve, severity, packages, server_ids, images, fixable, description, source, distro_status|
-      Row.new(cve: cve, severity: severity, packages: packages.sort, servers: server_ids.filter_map { |id| servers[id] }.sort_by(&:name),
-              images: Array(images).sort, fixable: fixable, description: description, source: source,
-              distro_status: (distro_status unless fixable))
-    end
-    @summary = { cves: rows.size, fixable: rows.count(&:fixable), servers: servers.size,
+    list = CveList.new(scope)
+    rows = list.rows
+    @summary = { cves: rows.size, fixable: rows.count(&:fixable), servers: rows.flat_map(&:servers).uniq.size,
                  serious: rows.count { |row| row.fixable && row.severity.in?(%w[critical high]) } }
     @concentration = concentration(scope, @summary[:cves])
-    @pager = paginate(sorted(rows), per_page: PER_PAGE)
+    @pager = paginate(@sort == "epss" ? list.by_epss : list.ranked, per_page: PER_PAGE)
     @rows = @pager.records
     @ratings = CveRating.for(@rows.map(&:cve))
   end

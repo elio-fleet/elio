@@ -107,10 +107,14 @@ class Assistant::Tool
     { key => servers.first(MAX_NAMES).map(&:name), "#{key}_count": (servers.size if servers.size > MAX_NAMES) }.compact
   end
 
+  # The same texts without their addresses when these are not shared: a rule,
+  # an event or a command often names one.
+  def shareable(value) = reads?(:addresses) ? value : Assistant::Addresses.hide_all(value)
+
   # Searched as it is shown: a search must not confirm what is masked.
   def text_found?(query, *texts)
     needle = query.to_s.strip.downcase
-    texts.flatten.compact.any? { |text| Assistant::Secrets.mask(text.to_s).downcase.include?(needle) }
+    texts.flatten.compact.any? { |text| shareable(Assistant::Secrets.mask(text.to_s)).downcase.include?(needle) }
   end
 
   # The problems of a server that the categories allow to tell, and how many
