@@ -1,5 +1,5 @@
 # One question an AI assistant asked Elio (/mcp): who, with which token, which
-# tool and parameters, and how it ended. Never the answer, only its size.
+# tool (or prompt) and parameters, and how it ended. Never the answer, only its size.
 # Written by Assistant::CallLog, read in Settings → AI assistant → Calls.
 class AssistantCall < ApplicationRecord
   # ok; refused: the tool told the assistant why (an unknown server…); error: a fault of Elio.

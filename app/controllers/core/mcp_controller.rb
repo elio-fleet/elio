@@ -16,7 +16,8 @@ class McpController < ActionController::API
 
   def handle
     access_token.used!(ip: request.remote_ip)
-    status, headers, body = Assistant::Endpoint.new(call_log: Assistant::CallLog.new(token: access_token, ip: request.remote_ip)).call(request)
+    call_log = Assistant::CallLog.new(token: access_token, ip: request.remote_ip)
+    status, headers, body = Assistant::Endpoint.new(call_log: call_log, locale: user_locale).call(request)
     headers.each { |name, value| response.headers[name] = value }
     response.headers["Cache-Control"] = "no-store"
     self.status = status
@@ -30,6 +31,8 @@ class McpController < ActionController::API
 
     @access_token = authenticate_with_http_token { |token, _options| AccessToken.authenticate(token) }
   end
+
+  def user_locale = Elio::Locales.find(access_token.user.locale) || Elio::Locales.find(AppSetting.current.default_locale) || I18n.default_locale
 
   def require_token
     return if access_token

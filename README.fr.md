@@ -246,6 +246,7 @@ Un assistant qui parle le **Model Context Protocol** (Claude Code, par exemple) 
   claude mcp add --transport http elio https://<votre domaine>/mcp --header "Authorization: Bearer elio_…"
   ```
 
+- **Prompts tout prêts** : les prompts de la page d'un serveur (sondes à créer, règles de firewall, procédure de mise à jour, durcissement de SSH) sont aussi proposés dans l'assistant ; dans Claude Code, `/mcp__elio__harden_ssh <serveur>`. Chacun demande les catégories dont il est fait.
 - **Lecture seule** : l'assistant lit ce qu'Elio a déjà collecté. Il ne déclenche jamais de connexion à un serveur et ne modifie rien. Les commandes (une mise à jour, une règle de firewall) sont données pour que vous les lanciez.
 - **Tracé** : les administrateurs voient ce que chaque assistant a demandé, quand et avec le jeton de qui (*Paramètres → Assistant IA → Appels*) : l'outil et ses paramètres, pas la réponse.
 - **Jamais lisibles** : clés privées, mots de passe, jetons, identifiants des extensions et des canaux de notification. Ce qui ressemble à un mot de passe ou à un jeton dans une commande, une note ou un événement est masqué aussi ; cela reconnaît les formes courantes, pas tout.

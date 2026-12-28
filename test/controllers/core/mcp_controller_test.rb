@@ -136,4 +136,26 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     assert_equal "error", AssistantCall.recent.first.outcome
     assert_not_includes response.body, "boom"
   end
+
+  test "the prompts of the server page, in the language of the user, with the categories they need" do
+    users(:viewer).update!(locale: "fr")
+    servers(:web).server_groups.first.update!(prompt_instructions: "Use password=hunter2")
+    mcp("prompts/list")
+    assert_equal %w[harden_ssh propose_firewall_rules propose_monitors update_procedure], response.parsed_body.dig("result", "prompts").map { |prompt| prompt["name"] }.sort
+
+    mcp("prompts/get", { name: "harden_ssh", arguments: { server: "web" } })
+    text = response.parsed_body.dig("result", "messages", 0, "content", "text")
+    assert_equal I18n.with_locale(:fr) { ServerPrompt.new(servers(:web)).ssh }.sub("hunter2", "[hidden]"), text
+    assert_equal [ "harden_ssh", "ok", { "server" => "web" } ], AssistantCall.recent.first.values_at(:tool, :outcome, :arguments)
+
+    mcp("prompts/get", { name: "harden_ssh", arguments: { server: "Nowhere" } })
+    assert_match(/No server is named/, response.parsed_body.dig("error", "message"))
+    assert_equal "refused", AssistantCall.recent.first.outcome
+
+    AppSetting.current.update!(assistant_categories: Assistant::CATEGORIES - %w[ssh_access])
+    mcp("prompts/list")
+    assert_not_includes response.parsed_body.dig("result", "prompts").map { |prompt| prompt["name"] }, "harden_ssh"
+    mcp("prompts/get", { name: "harden_ssh", arguments: { server: "web" } })
+    assert response.parsed_body["error"]
+  end
 end

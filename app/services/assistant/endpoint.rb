@@ -27,7 +27,9 @@ class Assistant::Endpoint
     tool_classes.select { |tool| tool.available?(categories) }.map { |tool| tool.definition(categories: categories, base_url: base_url, call_log: call_log) }
   end
 
-  def initialize(setting: AppSetting.current, call_log: nil)
+  # `locale`: the language of the prompts, which a person reads (the tools answer in English).
+  def initialize(setting: AppSetting.current, call_log: nil, locale: I18n.default_locale)
+    @locale = locale
     @categories = setting.assistant_categories
     @call_log = call_log
   end
@@ -48,7 +50,8 @@ class Assistant::Endpoint
   def server(base_url)
     MCP::Server.new(
       name: "elio", title: "Elio", version: Elio::VERSION, instructions: INSTRUCTIONS,
-      tools: self.class.tools(@categories, base_url: base_url, call_log: @call_log), capabilities: { tools: {} },
+      tools: self.class.tools(@categories, base_url: base_url, call_log: @call_log),
+      prompts: Assistant::Prompt.definitions(categories: @categories, base_url: base_url, locale: @locale, call_log: @call_log), capabilities: { tools: {}, prompts: {} },
       ttl_ms: LIST_TTL.in_milliseconds.to_i, cache_scope: "private",
       configuration: MCP::Configuration.new(exception_reporter: ->(error, _context) { report(error) })
     )
