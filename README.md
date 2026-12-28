@@ -30,7 +30,7 @@
 
 Elio watches a fleet of Debian and Ubuntu servers from one place: which ones are healthy, what runs on them, which packages are vulnerable and how to fix them, who has an SSH key on them. Nothing to install on the servers: Elio logs in with its own SSH key and runs a short list of **read-only commands**, all written in one file you can review — [`config/ssh_commands.yml`](config/ssh_commands.yml).
 
-> **Beta.** Elio is young (`v0.6.0-beta`). It is used on real servers, but expect rough edges, and read the [known limits](#known-limits).
+> **Beta.** Elio is young (`v0.7.0-beta`). It is used on real servers, but expect rough edges, and read the [known limits](#known-limits).
 
 ## Features
 
@@ -67,6 +67,8 @@ Elio watches a fleet of Debian and Ubuntu servers from one place: which ones are
 | **Firewall**: the server's and OVH's, port by port, IPv6 included | **Suggested rules**: SSH sources, incoming IPv6 |
 | ![Containers of the fleet](docs/screenshots/en/docker-containers.png) | ![Commands run by Elio](docs/screenshots/en/server-commands.png) |
 | **Every container of the fleet**: root on the host, public ports | **Commands run by Elio** on a server, word for word |
+| ![AI assistant settings](docs/screenshots/en/assistant.png) | ![Calls of the assistants](docs/screenshots/en/assistant-calls.png) |
+| **AI assistant**: off by default, you choose what it may read | **Calls of the assistants**: who asked what, and when |
 
 The interface is in **English and French**. Each user picks a language in *My account*; otherwise Elio follows the browser, then the default language of the installation (*Settings → General*). Notification channels and invitations have their own language. Adding a language is adding a folder of translations: see [CONTRIBUTING.md](CONTRIBUTING.md#translating-elio).
 

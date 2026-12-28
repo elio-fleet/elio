@@ -4,6 +4,33 @@ All notable changes to Elio. The format follows [Keep a Changelog](https://keepa
 
 ## [Unreleased]
 
+## [0.7.0-beta] — 2026-12-28
+
+### Upgrading from 0.6.0-beta
+
+- **3 migrations**, run on start as usual (two new tables, two new settings). Back up the database first, as always (`pg_dump`, see *Backups* in the README).
+- **Nothing is opened by the update**: `/mcp`, the address of the AI assistants, answers 404 until an administrator turns the access on in *Settings → AI assistant*.
+- **Ports**: those that were shown as public by mistake (546/udp, below) disappear at the next inventory, without a *port closed* event.
+- Elio runs no new command on the servers.
+
+### Added
+
+#### AI assistants
+
+- **Access of AI assistants** (*Settings → AI assistant*, off by default): an assistant such as Claude Code connects to `/mcp` (Model Context Protocol) and questions the fleet. It only reads what Elio has already collected: it changes nothing and never connects to a server.
+- **What it can answer**, with 22 tools: the overview of the fleet, a server and the history of its health; the packages and pending updates, systemd units, scheduled tasks and containers; the vulnerabilities and how to fix them; the exposed ports and the firewalls; the SSH keys and where they are; the journal and the notes; and what the extensions read (probes, DNS, hosting, Coolify). One of them looks for a domain, an address, a port, a commit or a name in everything Elio knows.
+- **You choose what may be read**, by category. Private keys, passwords and credentials never are, and what looks like a secret in a command, a note or an event is hidden.
+- **Access tokens** in *My account*: each person connects their assistant with a token of their own, valid 30, 90 or 365 days. It is shown once (Elio keeps only its SHA-256), its last use is listed, and it can be revoked by its owner or by an administrator (*Settings → Users*). A new password or a deactivation revokes the tokens of the account.
+- **Calls of the assistants** (*Settings → AI assistant → Calls*): the administrators see what each assistant asked, when and with whose token; not the answers. Kept as long as the journal.
+- **Ready-made prompts**: those of the server page (probes, firewall rules, updates, SSH) can be picked from the assistant.
+
+### Fixed
+
+- **Copy buttons**: they did nothing when Elio is served over plain HTTP on a local network, where browsers turn off the usual way to copy.
+- **Ports**: a port listening only on a link-local IPv6 address (the DHCPv6 client, 546/udp) was shown as public, and often as unexpected. The next inventory corrects it.
+- **OVHcloud network firewall**: a port could show *allowed* because of a rule for established connections or fragments only, which opens nothing; worse, a port could show *blocked* when the rule refused a single address or source port. The verdict now tells whether anyone can open a new connection, and the list of the rules shows these limits.
+- **Sign in with a password manager** (1Password, Bitwarden…): once it has filled the email and password, then the two-factor code, Elio signs in without a click on the button. What is typed by hand still waits for the button, and nothing is sent by itself after a refused attempt or a sign out.
+
 ## [0.6.0-beta] — 2026-12-26
 
 ### Upgrading from 0.5.0-beta
@@ -750,7 +777,8 @@ The first public version of Elio, the self-hosted fleet manager for Linux server
 - Image CVEs without Trivy or Grype: Debian and Ubuntu based images only.
 - The interface is in French.
 
-[Unreleased]: https://github.com/elio-fleet/elio/compare/v0.6.0-beta...HEAD
+[Unreleased]: https://github.com/elio-fleet/elio/compare/v0.7.0-beta...HEAD
+[0.7.0-beta]: https://github.com/elio-fleet/elio/compare/v0.6.0-beta...v0.7.0-beta
 [0.6.0-beta]: https://github.com/elio-fleet/elio/compare/v0.5.0-beta...v0.6.0-beta
 [0.5.0-beta]: https://github.com/elio-fleet/elio/compare/v0.4.1-beta...v0.5.0-beta
 [0.4.1-beta]: https://github.com/elio-fleet/elio/compare/v0.4.0-beta...v0.4.1-beta
