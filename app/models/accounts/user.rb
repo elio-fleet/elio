@@ -15,6 +15,7 @@ class User < ApplicationRecord
   # The keyring keys this user said are theirs ("my keys").
   has_many :public_keys, -> { order(:name) }, dependent: :nullify, inverse_of: :user
 
+  has_many :access_tokens, dependent: :destroy
 
   # What each permission level allows (see Authorization):
   # - view: see everything (dashboard, servers, keys, public_keys, activity)
@@ -36,6 +37,9 @@ class User < ApplicationRecord
   # cookies: Devise checks them against `authenticatable_salt`, which changes
   # with the password hash (the session that changed it is signed in again).
   after_update_commit :send_password_changed_email, if: -> { saved_change_to_encrypted_password? && Rails.configuration.x.mail_enabled }
+
+  # They were given out under the old password, maybe by whoever knew it.
+  after_update -> { access_tokens.destroy_all }, if: -> { saved_change_to_encrypted_password? }
 
   scope :active, -> { where(deactivated_at: nil) }
 
@@ -83,7 +87,15 @@ class User < ApplicationRecord
   # Mandatory but not set up yet: the account is sent to set it up first.
   def two_factor_required? = !two_factor_enabled? && two_factor_mandatory?
 
-  def deactivate! = update!(deactivated_at: Time.current)
+  def deactivate!
+    transaction do
+      update!(deactivated_at: Time.current)
+      access_tokens.destroy_all
+    end
+  end
+
+  # Its access tokens work: the same conditions as opening a page once signed in.
+  def token_access? = !deactivated? && !password_change_required? && !two_factor_required?
 
   def reactivate! = update!(deactivated_at: nil)
 

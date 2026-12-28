@@ -27,6 +27,20 @@ en:
       default_account_placeholder: Elio's account
       default_account_hint: Picked first by "Add my key" on a server where Elio read this account (root, deploy…). Empty, or not read on the server, Elio's account.
       save_default_account: Save
+    access_tokens:
+      title: Access tokens
+      intro: A token lets a program, such as an AI assistant, read Elio in your name without your password.
+      none: No token.
+      add: Create a token
+      name: Name
+      name_placeholder: Claude Code on my laptop
+      lifetime: Valid for
+      days:
+        one: "%{count} day"
+        other: "%{count} days"
+      current_password: Current password
+      hint: The token is shown only once. Changing your password revokes all your tokens.
+      submit: Create the token
     my_accesses:
       title: My temporary accesses
       intro: Your keys added for a while on servers ("Add my key") and not ended yet. Extend or remove one from the temporary accesses of its server.
@@ -80,6 +94,23 @@ en:
       current_password: Current password
       change_password: Change the password
       password_change_required: An administrator asked you to choose a new password, different from the current one, before going on in Elio.
+  access_tokens:
+    created:
+      title: New access token
+      keep_html: "Copy the token “%{name}” now: <strong>it will not be shown again</strong>. Whoever has it reads Elio in your name."
+      token: Access token
+      expires_on: Expires on %{date}.
+      saved: I have copied it
+    token:
+      expired: Expired
+      expires_on: Expires on %{date}
+      last_used: "Last used "
+      never_used: Never used
+      revoke: Revoke
+      revoke_label: Revoke the token %{name}
+      revoke_confirm: "The program that uses “%{name}” will no longer be able to read Elio."
+  access_tokens_controller:
+    revoked: The token “%{name}” is revoked.
   users:
     roles:
       admin: Admin

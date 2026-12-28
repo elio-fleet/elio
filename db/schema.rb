@@ -10,9 +10,23 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_330000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "access_tokens", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.string "name", null: false
+    t.string "digest", null: false
+    t.string "last_characters", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "last_used_at"
+    t.string "last_used_ip"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["digest"], name: "index_access_tokens_on_digest", unique: true
+    t.index ["user_id"], name: "index_access_tokens_on_user_id"
+  end
 
   create_table "account_snapshots", force: :cascade do |t|
     t.bigint "server_id", null: false
@@ -724,6 +738,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_330000) do
     t.index ["source"], name: "index_vulnerability_feeds_on_source", unique: true
   end
 
+  add_foreign_key "access_tokens", "users", on_delete: :cascade
   add_foreign_key "account_snapshots", "servers", on_delete: :cascade
   add_foreign_key "activities", "public_keys", on_delete: :nullify
   add_foreign_key "activities", "servers", on_delete: :nullify

@@ -7,6 +7,7 @@ Rails.application.routes.draw do
     patch :default_key_account
   end
   resources :account_keys, only: %i[create destroy], path: "account/keys"
+  resources :access_tokens, only: %i[create destroy], path: "account/tokens"
   resource :account_email, only: %i[update destroy], path: "account/email" do
     get :confirm
   end
@@ -75,6 +76,7 @@ Rails.application.routes.draw do
         post :require_password_change
       end
     end
+    resources :access_tokens, only: :destroy, path: "users/tokens"
     resources :invitations, only: %i[create destroy] do
       post :resend, on: :member
     end

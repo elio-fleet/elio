@@ -14,6 +14,7 @@ module Settings
       @invitations = Invitation.pending.includes(:invited_by).order(created_at: :desc)
       @expired_invitations = Invitation.expired_unanswered.includes(:invited_by).order(expires_at: :desc)
       @invitation = Invitation.new
+      @access_tokens = AccessToken.includes(:user).recent
       @setting = AppSetting.current
     end
 

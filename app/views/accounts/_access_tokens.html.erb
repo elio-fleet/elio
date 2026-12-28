@@ -1,0 +1,38 @@
+<%# The access tokens of the signed-in user (AccessTokensController): list, creation. %>
+<% tokens = current_user.access_tokens.recent.includes(:user).to_a %>
+<% new_token = @new_token || AccessToken.new %>
+<section id="access-tokens" class="card p-5">
+  <h2 class="text-sm font-semibold"><%= t(".title") %></h2>
+  <p class="mt-1 text-sm text-ink-3"><%= t(".intro") %></p>
+
+  <% if tokens.any? %>
+    <ul class="mt-4 divide-y divide-line rounded-md border border-line">
+      <% tokens.each do |token| %>
+        <%= render "access_tokens/token", token: token, url: access_token_path(token), owner: false %>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="access-tokens-empty mt-4 text-sm text-ink-3"><%= t(".none") %></p>
+  <% end %>
+
+  <%= tag.details class: "add-access-token-box mt-4", open: @new_token.present? do %>
+    <summary class="cursor-pointer text-sm font-medium text-accent hover:underline"><%= t(".add") %></summary>
+    <%# Without Turbo: the answer shows the token, it is not a redirect. %>
+    <%= form_with model: new_token, url: access_tokens_path, method: :post, data: { turbo: false }, class: "add-access-token mt-3 space-y-4 rounded-md border border-line p-4" do |f| %>
+      <%= render "shared/form_errors", record: new_token %>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div><%= f.label :name, t(".name"), class: "label" %><%= f.text_field :name, required: true, maxlength: 60, placeholder: t(".name_placeholder"), class: "input mt-1" %></div>
+        <div>
+          <%= f.label :lifetime, t(".lifetime"), class: "label" %>
+          <%= f.select :lifetime, AccessToken::LIFETIMES.map { |days| [ t(".days", count: days), days ] }, {}, class: "input mt-1" %>
+        </div>
+        <div>
+          <%= f.label :current_password, t(".current_password"), class: "label" %>
+          <%= password_field_tag "access_token[current_password]", nil, id: "access_token_current_password", required: true, autocomplete: "current-password", class: "input mt-1" %>
+        </div>
+      </div>
+      <p class="text-xs text-ink-3"><%= t(".hint") %></p>
+      <%= f.submit t(".submit"), class: "btn btn-secondary" %>
+    <% end %>
+  <% end %>
+</section>

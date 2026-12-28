@@ -46,6 +46,7 @@ class AuthorizationTest < ActionDispatch::IntegrationTest
       "own language" => -> { patch locale_account_path, params: { user: { locale: "en" } } },
       "change own email" => -> { patch account_email_path, params: { user: { email: "new@example.com", current_password: "password1234" } } },
       "confirm own email" => -> { get confirm_account_email_path(token: "x") },
+      "create an access token" => -> { post access_tokens_path, params: { access_token: { name: "x", lifetime: 90, current_password: "password1234" } } },
       "cancel own email change" => -> { delete account_email_path },
       "live updates" => -> { get live_path(since: 0), as: :json },
       "servers index" => -> { get servers_path },

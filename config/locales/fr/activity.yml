@@ -190,6 +190,12 @@ fr:
       two_factor_backup_code_used:
         label: Code de secours utilisé
         description: Un utilisateur s'est connecté avec un code de secours.
+      access_token_created:
+        label: Jeton d'accès créé
+        description: Un utilisateur a créé un jeton qui permet à un programme de lire Elio en son nom.
+      access_token_revoked:
+        label: Jeton d'accès révoqué
+        description: Un utilisateur ou un administrateur a révoqué un jeton d'accès.
       public_key_created:
         label: Clé ajoutée au trousseau
         description: Une clé a été ajoutée au trousseau.
@@ -409,6 +415,8 @@ fr:
       two_factor_backup_code_used:
         one: "%{email} s'est connecté avec un code de secours (%{count} restant)"
         other: "%{email} s'est connecté avec un code de secours (%{count} restants)"
+      access_token_created: Jeton d'accès « %{name} » créé pour %{email}, jusqu'au %{date}
+      access_token_revoked: Jeton d'accès « %{name} » de %{email} révoqué
       public_key_created: Clé « %{name} » ajoutée au trousseau
       public_key_owner_set: Clé « %{name} » attribuée à %{owner}
       public_key_owner_removed: Clé « %{name} » attribuée à personne

@@ -1,0 +1,19 @@
+<%# One access token (locals: token, url to revoke it, owner: show whose it is). %>
+<li class="access-token-row flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
+  <%= icon :key, class: "h-4 w-4 text-ink-3" %>
+  <div class="min-w-0 flex-1 basis-60">
+    <p><span class="font-medium text-ink"><%= token.name %></span> <code class="text-xs text-ink-3"><%= token.hint %></code></p>
+    <p class="text-xs text-ink-3">
+      <% if owner %><%= token.user.email %> · <% end %>
+      <% if token.expired? %>
+        <span class="access-token-expired font-medium text-crit-ink"><%= t("access_tokens.token.expired") %></span>
+      <% else %>
+        <%= t("access_tokens.token.expires_on", date: l(token.expires_at.to_date, format: :long)) %>
+      <% end %>
+      · <% if token.last_used_at %><%= relative_time_tag token.last_used_at, prefix: t("access_tokens.token.last_used") %> (<%= token.last_used_ip %>)<% else %><%= t("access_tokens.token.never_used") %><% end %>
+    </p>
+  </div>
+  <%= button_to t("access_tokens.token.revoke"), url, method: :delete, aria: { label: t("access_tokens.token.revoke_label", name: token.name) },
+        class: "ml-auto text-xs font-medium text-ink-3 hover:text-crit-ink",
+        form: { data: { turbo_confirm: t("access_tokens.token.revoke_confirm", name: token.name), confirm_label: t("access_tokens.token.revoke"), confirm_variant: "danger" } } %>
+</li>

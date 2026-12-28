@@ -54,6 +54,8 @@
 
   <%= render "accounts/my_accesses" if current_user.public_keys.any? %>
 
+  <%= render "accounts/access_tokens" %>
+
   <%= render "accounts/language" %>
 
   <%= render "accounts/email" %>

@@ -55,6 +55,8 @@ en:
         security: Security
         admin_two_factor: Two-factor authentication mandatory for administrators
         operator_two_factor: "… and for operators (they change the keys of the servers)"
+        access_tokens: Access tokens
+        access_tokens_intro: The programs that read Elio in the name of a user.
         users_intro: Role and access to Elio.
         you: " (you)"
         deactivated: Deactivated
@@ -75,9 +77,9 @@ en:
         journal: Their actions in the journal
         must_change_password: Must change their password
         require_password_change: Ask for a new password
-        require_password_change_confirm: "%{email} will have to choose a new password, different from the current one, before going on in Elio."
+        require_password_change_confirm: "%{email} will have to choose a new password, different from the current one, before going on in Elio. Their access tokens stop working now and are revoked with the new password."
         require: Ask
-        deactivate_confirm: "%{email} will no longer be able to sign in and will be signed out at once."
+        deactivate_confirm: "%{email} will no longer be able to sign in and will be signed out at once. Their access tokens are revoked."
         users: users
         roles: Roles
         roles_intro: What each role can do in Elio. A forbidden action is hidden from the menus and refused if the page is opened directly.

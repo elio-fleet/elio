@@ -131,6 +131,8 @@ module Activity::Summaries
     two_factor_enabled: proc { Activity::Summaries.t(:two_factor_enabled, email: data["email"]) },
     two_factor_disabled: proc { data["reset_by"] ? Activity::Summaries.t(:two_factor_reset, email: data["email"], by: data["reset_by"]) : Activity::Summaries.t(:two_factor_disabled, email: data["email"]) },
     two_factor_backup_code_used: proc { Activity::Summaries.t(:two_factor_backup_code_used, email: data["email"], count: data["left"].to_i) },
+    access_token_created: proc { Activity::Summaries.t(:access_token_created, name: data["name"], email: data["email"], date: I18n.l(Date.iso8601(data["expires_on"]), format: :long)) },
+    access_token_revoked: proc { Activity::Summaries.t(:access_token_revoked, name: data["name"], email: data["email"]) },
     public_key_created: proc { Activity::Summaries.t(:public_key_created, name: public_key_name) },
     public_key_expiring: proc do
       expires_on = Date.iso8601(data["expires_on"])

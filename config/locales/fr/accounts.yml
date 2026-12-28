@@ -27,6 +27,20 @@ fr:
       default_account_placeholder: Le compte d'Elio
       default_account_hint: Choisi d'abord par « Ajouter ma clé » sur un serveur où Elio a lu ce compte (root, deploy…). Vide, ou non lu sur le serveur, le compte d'Elio.
       save_default_account: Enregistrer
+    access_tokens:
+      title: Jetons d'accès
+      intro: Un jeton permet à un programme, comme un assistant IA, de lire Elio en votre nom sans votre mot de passe.
+      none: Aucun jeton.
+      add: Créer un jeton
+      name: Nom
+      name_placeholder: Claude Code sur mon portable
+      lifetime: Valable
+      days:
+        one: "%{count} jour"
+        other: "%{count} jours"
+      current_password: Mot de passe actuel
+      hint: Le jeton n'est affiché qu'une fois. Changer de mot de passe révoque tous vos jetons.
+      submit: Créer le jeton
     my_accesses:
       title: Mes accès temporaires
       intro: Vos clés ajoutées pour un temps sur des serveurs (« Ajouter ma clé ») et pas encore terminées. Prolongez ou retirez-en une depuis les accès temporaires de son serveur.
@@ -80,6 +94,23 @@ fr:
       current_password: Mot de passe actuel
       change_password: Changer le mot de passe
       password_change_required: Un administrateur vous demande de choisir un nouveau mot de passe, différent de l'actuel, avant de continuer dans Elio.
+  access_tokens:
+    created:
+      title: Nouveau jeton d'accès
+      keep_html: "Copiez le jeton « %{name} » maintenant : <strong>il ne sera plus affiché</strong>. Qui le possède lit Elio en votre nom."
+      token: Jeton d'accès
+      expires_on: Expire le %{date}.
+      saved: Je l'ai copié
+    token:
+      expired: Expiré
+      expires_on: Expire le %{date}
+      last_used: "Dernière utilisation "
+      never_used: Jamais utilisé
+      revoke: Révoquer
+      revoke_label: Révoquer le jeton %{name}
+      revoke_confirm: "Le programme qui utilise « %{name} » ne pourra plus lire Elio."
+  access_tokens_controller:
+    revoked: Le jeton « %{name} » est révoqué.
   users:
     roles:
       admin: Admin

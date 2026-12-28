@@ -4,10 +4,14 @@ fr:
       server: Serveur
       server_group: Groupe de serveurs
       public_key: Clé du trousseau
+      access_token: Jeton d'accès
       user: Utilisateur
       notification_channel: Canal de notification
       automation: Automatisation
     attributes:
+      access_token:
+        name: Nom
+        lifetime: La durée
       app_setting:
         ufw_ipv6_ports: Les ports ouverts en IPv6
         activity_retention_days: La conservation des événements
@@ -65,6 +69,11 @@ fr:
         health_threshold_range: doivent être entre 1 et 100 % (la charge entre 0,1 et 50)
         health_threshold_order: doivent avoir chaque seuil d'attention sous son seuil critique
       models:
+        access_token:
+          attributes:
+            base:
+              too_many: "Vous avez déjà %{count} jetons : révoquez-en un d'abord."
+              wrong_password: Le mot de passe actuel est faux.
         automation:
           attributes:
             window_end_hour:
