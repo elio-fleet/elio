@@ -12,7 +12,14 @@ module OvhHelper
   end
 
   def ovh_firewall_rule(rule)
-    [ rule["sequence"], t(rule["action"] == "permit" ? "ovh_helper.permit" : "ovh_helper.deny"), rule["protocol"], rule["destinationPort"], (rule["source"] && t("ovh_helper.from_source", source: (rule["source"]))) ].compact_blank.join(" ")
+    [ rule["sequence"], t(rule["action"] == "permit" ? "ovh_helper.permit" : "ovh_helper.deny"), rule["protocol"], rule["destinationPort"], (rule["source"] && t("ovh_helper.from_source", source: (rule["source"]))), *ovh_rule_limits(rule) ].compact_blank.join(" ")
+  end
+
+  # What narrows a rule: "established connections only", "source port eq 53", "fragments only".
+  def ovh_rule_limits(rule)
+    [ (t("ovh_helper.source_port", port: rule["sourcePort"]) if rule["sourcePort"].present?),
+      (t("ovh_helper.tcp_options.#{rule["tcpOption"]}", default: rule["tcpOption"]) if rule["tcpOption"].present?),
+      (t("ovh_helper.fragments") if rule["fragments"] == true) ].compact.map { |limit| "(#{limit})" }
   end
 
   def ovh_firewall_badge(verdict)
