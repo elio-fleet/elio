@@ -2,6 +2,7 @@
 class Assistant::Tools::ServerFirewall < Assistant::Tool
   describe "server_firewall", "What one server exposes and what filters it: listening ports, firewall and its rules, expected ports, addresses allowed to SSH, OVHcloud network firewall, " \
                               "and the ufw rules Elio suggests (for a human to run: Elio never applies them). " \
+                              "elio_not_in_ssh_allowed_from: the addresses allowed to SSH leave out the one Elio connects from; the suggested rules add it, so they keep its access. " \
                               "A port of scope public listens on every interface or on a public address: a router or another firewall may still stand between it and the Internet. " \
                               "Per port, firewall is: allowed, blocked, open (nothing filters it), docker (published by Docker, which bypasses the firewall), " \
                               "docker_user (published by Docker, its DOCKER-USER chain may filter it) or unknown (not readable).", category: "firewall",
@@ -28,7 +29,7 @@ class Assistant::Tools::ServerFirewall < Assistant::Tool
       firewall: { summary: analysis.firewall_label, tool: firewall["tool"], active: firewall["active"], default_incoming: firewall["default_incoming"], allowed: firewall["allowed"],
                   docker_user_rules: analysis.docker_user_rules, ipv6_not_filtered: (true if analysis.ipv6_open?) }.compact,
       ssh_allowed_from: server.ssh_sources.map { |source| { name: source.name, address: source.cidr } },
-      suggested_ufw_rules: suggested_rules(analysis), suggested_rules_would_lock_elio_out: (true if analysis.elio_locked_out?)
+      suggested_ufw_rules: suggested_rules(analysis), elio_not_in_ssh_allowed_from: (true if analysis.elio_locked_out?)
     }.compact
   end
 

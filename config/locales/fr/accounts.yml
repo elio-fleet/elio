@@ -40,7 +40,7 @@ fr:
         one: "%{count} jour"
         other: "%{count} jours"
       current_password: Mot de passe actuel
-      hint: Le jeton n'est affiché qu'une fois. Changer de mot de passe révoque tous vos jetons.
+      hint: "Le jeton n'est affiché qu'une fois. Changer de mot de passe révoque tous vos jetons. Les administrateurs voient ce que vos assistants demandent à Elio."
       submit: Créer le jeton
     my_accesses:
       title: Mes accès temporaires
