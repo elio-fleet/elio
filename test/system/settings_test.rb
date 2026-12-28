@@ -45,6 +45,31 @@ class SettingsTest < ApplicationSystemTestCase
     end
   end
 
+  # Browsers have no navigator.clipboard over HTTP; the tests run on 127.0.0.1, where it exists.
+  test "the copy buttons work over plain HTTP too, in a dialog as well" do
+    without_clipboard = <<~JS
+      Object.defineProperty(Navigator.prototype, "clipboard", { value: undefined, configurable: true })
+      document.addEventListener("copy", () => { window.copied = document.activeElement.value })
+    JS
+    visit settings_path
+    execute_script(without_clipboard)
+    within("[data-controller=clipboard]", match: :first) do
+      click_on "Copier"
+      assert_text "Copié"
+      assert_equal find("[data-clipboard-target=source]").value, evaluate_script("window.copied")
+      assert_no_selector "textarea.sr-only", visible: :all
+    end
+
+    visit server_path(servers(:web), tab: "firewall")
+    execute_script(without_clipboard)
+    find(".server-prompt[data-kind=firewall] button.server-prompt-button").click
+    within("dialog[open]") do
+      click_on "Copier"
+      assert_text "Copié"
+      assert_equal find("textarea.server-prompt-text").value, evaluate_script("window.copied")
+    end
+  end
+
   test "choosing a dedicated account and Elio's address updates the command to copy" do
     visit settings_path
 
