@@ -237,7 +237,7 @@ The extensions that read DNS (OVHcloud with its DNS product, Technitium DNS, Gan
 
 ## AI assistants
 
-An assistant that speaks the **Model Context Protocol** (Claude Code, for example) can question your fleet: "what should I patch first?", "which servers have a port open to everyone?", "what happened on this server last night?". Off by default.
+An assistant that speaks the **Model Context Protocol** (Claude Code, for example) can question your fleet: "what should I patch first?", "who serves this domain?", "which servers have a port open to everyone?", "what happened on this server last night?". Off by default.
 
 - **Turn it on** in *Settings → AI assistant*, and choose what may be read, by category: addresses, packages, services and scheduled tasks, Docker, vulnerabilities, ports and firewall, SSH access, notes, journal, extensions. The name, groups, system and health of the servers are always readable. A category turned off removes its questions and its data from every answer.
 - **Connect**: each user creates a token in *My account → Access tokens* (30, 90 or 365 days, shown once, revocable), then for Claude Code:
@@ -274,7 +274,7 @@ An assistant that speaks the **Model Context Protocol** (Claude Code, for exampl
 - The OVHcloud and Gandi extensions were built on recorded or documented API answers, not tried on a real account yet (Uptime Kuma 2.5, Technitium DNS 15.6 and Coolify were tried on real instances). Coolify's API does not give the backups of the databases inside a service (n8n's PostgreSQL…).
 - Container image CVEs without Trivy or Grype: Debian and Ubuntu based images only (not Alpine). Trivy was tried on a real server, Grype not yet.
 - Signed EFI packages (grub, shim, fwupd) were checked against real repository data, not on a real EFI server yet.
-- The access of AI assistants was tried with Claude Code, on a demonstration fleet; not with other assistants yet.
+- The access of AI assistants was tried with Claude Code, on a demonstration fleet and on nine real machines; not with other assistants yet.
 - Debian rates few of its CVEs: the scores come from the providers you enable (NVD, Red Hat, CVE.org by default).
 
 ## Development

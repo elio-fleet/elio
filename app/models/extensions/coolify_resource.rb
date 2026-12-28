@@ -55,6 +55,18 @@ class CoolifyResource < ApplicationRecord
   # Deployments of an application (Integrations::Coolify::Fetch#deployments), newest first.
   def deployments = Array(data["deployments"])
   def last_deployment = deployments.find { |deployment| FINAL_DEPLOYMENTS.include?(deployment["status"]) }
+
+  # The commit of the last deployment that succeeded: what runs, as far as Coolify tells.
+  def current_commit = deployments.find { |deployment| deployment["status"] == "finished" }&.dig("commit").presence
+
+  COMMIT = /\A\h{7,40}\z/
+
+  # Whether it runs this commit, given whole or shortened.
+  def runs_commit?(text)
+    commit, asked = current_commit.to_s.downcase, text.to_s.strip.downcase
+    commit.match?(COMMIT) && asked.match?(COMMIT) && (commit.start_with?(asked) || asked.start_with?(commit))
+  end
+
   # Time a container may take to start after Coolify calls the deployment finished.
   DEPLOYMENT_GRACE = 10.minutes
 
