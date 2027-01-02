@@ -111,7 +111,7 @@ GEM
     concurrent-ruby (1.3.8)
     connection_pool (3.0.3)
     crass (1.0.10)
-    csv (3.3.8)
+    csv (3.4.0)
     date (3.5.1)
     debug (1.13.3)
       irb (~> 1.17)
@@ -216,7 +216,7 @@ GEM
       net-ssh (>= 5.0.0, < 9.0.0)
     net-smtp (0.5.2)
       net-protocol
-    net-ssh (8.3.0)
+    net-ssh (8.3.1)
       logger
       openssl (>= 3.2.0)
     nio4r (2.7.5)
@@ -360,7 +360,7 @@ GEM
       rubocop-performance (>= 1.24)
       rubocop-rails (>= 2.30)
     ruby-progressbar (1.13.0)
-    rubyzip (3.9.0)
+    rubyzip (3.10.2)
     securerandom (0.4.1)
     selenium-webdriver (4.55.0)
       base64 (~> 0.2)
@@ -473,7 +473,7 @@ DEPENDENCIES
   rotp (~> 6.4)
   rqrcode (~> 3.1)
   rubocop-rails-omakase
-  rubyzip (~> 3.0)
+  rubyzip (~> 3.10)
   selenium-webdriver
   solid_cable
   solid_cache
